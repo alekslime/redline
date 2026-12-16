@@ -24,6 +24,10 @@ func _ready() -> void:
 	engine_sound.car = car
 	add_child(engine_sound)
 
+	var squeal := TireSqueal.new()
+	squeal.car = car
+	add_child(squeal)
+
 	cam = ChaseCamera.new()
 	cam.target = car
 	add_child(cam)
