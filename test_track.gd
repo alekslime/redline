@@ -20,6 +20,10 @@ func _ready() -> void:
 	car.position = Vector3(0.0, 1.0, 0.0)
 	add_child(car)
 
+	var engine_sound := EngineSound.new()
+	engine_sound.car = car
+	add_child(engine_sound)
+
 	cam = ChaseCamera.new()
 	cam.target = car
 	add_child(cam)
