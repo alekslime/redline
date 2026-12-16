@@ -11,25 +11,25 @@ extends Node
 @export var scrub_path := "res://audio/tire_scrub.wav"
 
 @export_group("Sound")
-@export_range(0.0, 1.5) var squeal_volume := 0.7
-@export_range(0.0, 1.5) var scrub_volume := 0.5
-@export var squeal_start_speed_kmh := 80.0    ## below this speed there is no cornering squeal (drifts squeal anyway)
-@export var squeal_full_speed_kmh := 130.0    ## at and above this speed the squeal is fully allowed
-@export var drift_min_speed_kmh := 30.0       ## sideways sliding squeals from this speed (matches the smoke)
+@export_range(0.0, 1.5) var squeal_volume := 0.3
+@export_range(0.0, 1.5) var scrub_volume := 0.15
+@export var squeal_start_speed_kmh := 150.0    ## below this speed there is no cornering squeal (drifts squeal anyway)
+@export var squeal_full_speed_kmh := 170.0    ## at and above this speed the squeal is fully allowed
+@export var drift_min_speed_kmh := 120.0       ## sideways sliding squeals from this speed (matches the smoke)
 @export var front_pitch := 1.0                ## 1.0 = the original recording's pitch
 @export var rear_pitch := 1.0
 @export var speed_pitch_range := 0.0          ## optional: raises the note with speed (0 = off)
 
 @export_group("Sensitivity")
-@export var corner_g_start := 0.8             ## sideways g where squeal begins (raise = needs harder cornering)
-@export var corner_g_full := 1.5              ## sideways g where squeal is at full strength
+@export var corner_g_start := 3.8             ## sideways g where squeal begins (raise = needs harder cornering)
+@export var corner_g_full := 4.5              ## sideways g where squeal is at full strength
 @export var build_up_rate := 4.0              ## higher = squeal starts faster (lower = needs a longer sustained turn)
 @export var fade_out_rate := 3.0              ## higher = squeal stops faster after you straighten out
 @export_range(0.0, 1.0) var squeal_start := 0.15   ## final shaping of the squeal volume curve
 @export_range(0.0, 1.0) var squeal_full := 0.7
 @export var lateral_slip_start := 0.18        ## sideways speed / forward speed where the car counts as sliding
 @export var lateral_slip_range := 0.35
-@export var brake_lockup := 0.75              ## squeal under very hard braking at high speed (0 = off)
+@export var brake_lockup := 0.0           ## squeal under very hard braking at high speed (0 = off)
 
 const BUS_NAME := "Master"
 
