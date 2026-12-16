@@ -17,7 +17,7 @@ extends VehicleBody3D
 @export var center_of_mass_offset := Vector3(0.0, 0.42, -0.1)  ## low + slightly forward
 
 @export_group("Engine & Brakes")
-@export var max_engine_force := 90.0          ## per driven wheel. Godot units: ~25-50 suits a 1000 kg car
+@export var max_engine_force := 9999999999999999999999.0          ## per driven wheel. Godot units: ~25-50 suits a 1000 kg car
 @export var top_speed := 80.0                 ## m/s (~290 km/h)
 @export var brake_force := 35.0               ## per wheel. Godot units: ~25-30 is hard braking at 1000 kg
 @export var brake_bias_front := 0.6
