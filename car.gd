@@ -11,7 +11,7 @@ extends VehicleBody3D
 
 @export_group("Lights")
 @export var tail_glow := 0.15                 ## tail lights when not braking
-@export var brake_glow := 6.0                 ## tail lights when braking
+@export var brake_glow := 10.0                 ## tail lights when braking
 
 @export_group("Layout")
 @export var wheelbase := 2.75
@@ -29,7 +29,7 @@ extends VehicleBody3D
 @export var coast_decel := 1.5                ## m/s^2 slowdown when no pedals pressed
 
 @export_group("Engine & Gearbox")
-@export var peak_torque := 330.0              ## Nm
+@export var peak_torque := 900.0              ## Nm
 @export var idle_rpm := 1000.0
 @export var redline_rpm := 7500.0
 @export var upshift_rpm := 7000.0             ## auto mode
@@ -44,8 +44,8 @@ extends VehicleBody3D
 @export var max_steer := 0.5
 @export var min_steer := 0.09
 @export var steer_fade_speed := 60.0
-@export var steer_speed := 3.5
-@export var steer_return_speed := 6.0
+@export var steer_speed := 1.7
+@export var steer_return_speed := 3.0
 
 @export_group("Grip & Suspension")
 @export var front_grip := 2.2                 ## keep grip BELOW the tip-over limit; front > rear = understeer
@@ -62,8 +62,8 @@ extends VehicleBody3D
 @export var drift_max_angle := 40.0           ## degrees
 
 @export_group("Aero")
-@export var downforce := 0.55
-@export var drag := 0.38
+@export var downforce := 0.80
+@export var drag := 0.34
 
 var throttle_in := 0.0
 var contacts := 0
@@ -206,7 +206,7 @@ func _attach_wheel_meshes(model: Node3D) -> void:
 
 func _physics_process(delta: float) -> void:
 	var fwd := -global_transform.basis.z
-	var fwd_speed := fwd.dot(linear_velocity)   # signed, m/s
+	var fwd_speed := fwd.dot(linear_velocity)
 	var speed := absf(fwd_speed)
 
 	throttle_in = Input.get_action_strength("accelerate")
@@ -214,16 +214,28 @@ func _physics_process(delta: float) -> void:
 	var steer_in := Input.get_axis("steer_right", "steer_left")
 	var hand := Input.get_action_strength("handbrake")
 
+	# --- Wheel Brakes ---
+	var braking := brake_in * 35.0
+
+	for w in _front:
+		w.brake = braking * brake_bias_front
+
+	for w in _rear:
+		w.brake = braking * (1.0 - brake_bias_front) + hand * 30.0
+
+	# --- Brake Lights ---
 	if _tail_mat:
-		var braking := brake_in > 0.0 and fwd_speed > -1.0    # off while reversing
-		_tail_mat.emission_energy_multiplier = brake_glow if braking else tail_glow
+		var is_braking := brake_in > 0.0 and fwd_speed > -1.0
+		_tail_mat.emission_energy_multiplier = brake_glow if is_braking else tail_glow
 
 	# --- Gearbox ---
 	in_reverse = brake_in > 0.0 and fwd_speed <= 1.0
 	rpm = maxf(speed / wheel_radius * _total_ratio(gear) * 60.0 / TAU, idle_rpm)
 	_shift_timer = maxf(_shift_timer - delta, 0.0)
+
 	if Input.is_action_just_pressed("toggle_manual"):
 		manual = not manual
+
 	if _shift_timer <= 0.0 and not in_reverse:
 		if manual:
 			if Input.is_action_just_pressed("shift_up") and gear < gear_ratios.size():
@@ -233,68 +245,64 @@ func _physics_process(delta: float) -> void:
 					_shift_to(gear - 1)
 		else:
 			var down_rpm := 3000.0 + 1500.0 * throttle_in
+
 			if rpm > upshift_rpm and gear < gear_ratios.size():
 				_shift_to(gear + 1)
 			elif rpm < down_rpm and gear > 1:
 				_shift_to(gear - 1)
 
-	# --- Decide drive force (+forward) and total brake force ---
+	# --- Engine / Reverse ---
 	var drive := 0.0
-	var brake_total := 0.0
+
 	if throttle_in > 0.0:
-		if fwd_speed < -1.0:
-			brake_total = throttle_in * brake_force_n
-		else:
+		if fwd_speed >= -1.0:
 			drive = _engine_force()
-	if brake_in > 0.0:
-		if fwd_speed > 1.0:
-			brake_total = maxf(brake_total, brake_in * brake_force_n)
-		else:
-			drive = -brake_in * reverse_power_n * clampf(1.0 - speed / 25.0, 0.0, 1.0)
-	if throttle_in == 0.0 and brake_in == 0.0:
-		brake_total = mass * coast_decel
 
-	# Brakes always oppose current motion (fades to zero near standstill)
-	var motion := clampf(fwd_speed / 1.5, -1.0, 1.0)
+	if brake_in > 0.0 and fwd_speed <= 1.0:
+		drive = -brake_in * reverse_power_n * clampf(1.0 - speed / 25.0, 0.0, 1.0)
 
+	# --- Wheel Contacts + Drive Force ---
 	contacts = 0
+
 	for w in _front:
 		if w.is_in_contact():
 			contacts += 1
-			_push(w, fwd * (-motion * brake_total * brake_bias_front * 0.5))
+
 	for w in _rear:
 		if w.is_in_contact():
 			contacts += 1
-			var f := drive * 0.5
-			f -= motion * brake_total * (1.0 - brake_bias_front) * 0.5
-			f -= motion * hand * handbrake_n * 0.5
-			_push(w, fwd * f)
+			_push(w, fwd * drive * 0.5)
 
 	# --- Drift ---
 	var side := global_transform.basis.x.dot(linear_velocity)
-	var angle := atan2(side, maxf(fwd_speed, 0.0)) if speed > 8.0 else 0.0    # 0 = going straight
+	var angle := atan2(side, maxf(fwd_speed, 0.0)) if speed > 8.0 else 0.0
 	var sliding := absf(angle) > 0.2
 
-	# Handbrake breaks the rear loose; throttle keeps it loose while already sliding
 	var loose := maxf(hand, throttle_in if sliding else 0.0)
 	var loose_rate := 8.0 if loose > _handbrake_amount else drift_recovery
 	_handbrake_amount = move_toward(_handbrake_amount, loose, delta * loose_rate)
+
 	for w in _rear:
 		w.wheel_friction_slip = rear_grip * (1.0 - drift_grip_loss * _handbrake_amount)
 
-	# Near the max angle: damp the spin, and past it, nudge the nose back
+	# --- Spin Guard ---
 	var excess := absf(angle) - deg_to_rad(drift_max_angle)
+
 	if excess > -0.25:
 		var turn := angular_velocity.y
+
 		if turn * angle < 0.0:
-			turn = 0.0    # already coming back
+			turn = 0.0
+
 		var push := turn + signf(angle) * maxf(excess, 0.0) * 4.0
 		apply_torque(Vector3.UP * -push * spin_guard * mass)
 
-	# --- Speed-sensitive steering (full lock available while sliding, to countersteer) ---
+	# --- Speed-Sensitive Steering ---
 	var limit := lerpf(max_steer, min_steer, clampf(speed / steer_fade_speed, 0.0, 1.0))
+
 	if sliding:
 		limit = max_steer
+
 	var target := steer_in * limit
 	var rate := steer_speed if absf(target) > absf(steering) else steer_return_speed
 	steering = move_toward(steering, target, rate * delta)
@@ -303,6 +311,7 @@ func _physics_process(delta: float) -> void:
 	apply_central_force(-global_transform.basis.y * downforce * speed * speed)
 	apply_central_force(-linear_velocity * linear_velocity.length() * drag)
 
+	# --- Reset ---
 	if Input.is_action_just_pressed("reset_car"):
 		reset_upright()
 
