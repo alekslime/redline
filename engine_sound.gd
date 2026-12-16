@@ -33,21 +33,22 @@ extends Node
 @export_range(0.0, 1.0) var limiter_cut_level := 0.3   ## loudness during each cut
 
 ## [file name, base pitch of the loop in Hz, bank: 0 = both, 1 = on-throttle, 2 = off-throttle]
+## Idle is listed at (idle rpm / top rpm) x TOP_PITCH so it plays as recorded at idle.
 const LOOPS := [
-	["idle", 10.2, 0],
-	["free28", 28.63, 0],
-	["free52", 52.49, 0],
-	["on36", 35.91, 1],
-	["on38", 38.21, 1],
-	["on45", 45.01, 1],
-	["on48", 47.87, 1],
-	["on50", 50.31, 1],
-	["off33", 33.21, 2],
-	["off36", 35.63, 2],
-	["off41", 41.27, 2],
-	["off47", 47.34, 2],
+	["idle", 42.0, 0],
+	["on145", 150.0, 1],
+	["on190", 205.3, 1],
+	["on230", 231.5, 1],
+	["on255", 260.0, 1],
+	["on275", 272.0, 1],
+	["on292", 291.7, 1],
+	["off150", 154.9, 2],
+	["off195", 214.9, 2],
+	["off235", 239.9, 2],
+	["off258", 255.0, 2],
+	["off280", 278.0, 2],
 ]
-const TOP_PITCH := 52.5   ## base pitch (Hz) that rpm_at_top_pitch maps to
+const TOP_PITCH := 293.0   ## base pitch (Hz) that rpm_at_top_pitch maps to
 const BUS_NAME := "EngineBus"
 const POP_COUNT := 8
 const POP_VOICES := 10
@@ -122,7 +123,7 @@ func _process(delta: float) -> void:
 	var rpm := _rpm_smooth
 	var rpm_t := clampf((rpm - car.idle_rpm) / (car.redline_rpm - car.idle_rpm), 0.0, 1.0)
 	_update_limiter(delta)
-	var bt := clampf(rpm / rpm_at_top_pitch * TOP_PITCH, 3.0, 80.0)   # target base pitch
+	var bt := clampf(rpm / rpm_at_top_pitch * TOP_PITCH, 20.0, 450.0)   # target base pitch
 	bt *= 1.0 - 0.05 * (1.0 - _lim_gain)                               # slight pitch dip on each limiter cut
 
 	var w := PackedFloat32Array()
@@ -257,7 +258,6 @@ func _add_weights(list: Array[int], bt: float, mult: float, w: PackedFloat32Arra
 			return
 
 
-@warning_ignore("integer_division")
 func _load_loop(path: String) -> AudioStream:
 	var s := load(path) as AudioStreamWAV
 	if s == null:
@@ -265,8 +265,7 @@ func _load_loop(path: String) -> AudioStream:
 		return null
 	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	s.loop_begin = 0
-	var bytes_per_frame := (2 if s.format == AudioStreamWAV.FORMAT_16_BITS else 1) * (2 if s.stereo else 1)
-	s.loop_end = s.data.size() / bytes_per_frame
+	s.loop_end = int(s.get_length() * s.mix_rate)   # works for compressed imports too
 	return s
 
 
