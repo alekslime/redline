@@ -41,7 +41,7 @@ func _process(delta: float) -> void:
 	var desired := target + behind * 6.5 + Vector3.UP * 2.2
 	cam.global_position = cam.global_position.lerp(desired, 1.0 - exp(-6.0 * delta))
 	cam.look_at(target + Vector3.UP * 1.0)
-	speed_label.text = "%d km/h" % roundi(car.speed_kmh())
+	speed_label.text = car.debug_text()
 
 
 func _build_world() -> void:
