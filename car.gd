@@ -6,7 +6,7 @@ extends VehicleBody3D
 ## Forward is -Z (Godot VehicleBody3D convention). Positive steering = left.
 
 @export var model_scene: PackedScene          ## drag maserati_gt3.glb here
-@export var model_yaw_degrees := 0.0        ## flip to 0 if the car drives backwards visually
+@export var model_yaw_degrees := 180.0        ## keep at 180: GLB nose faces +Z, physics forward is -Z
 
 @export_group("Layout")
 @export var wheelbase := 2.75                 ## front-to-rear axle distance (m)
@@ -17,11 +17,11 @@ extends VehicleBody3D
 @export var center_of_mass_offset := Vector3(0.0, 0.42, -0.1)  ## low + slightly forward
 
 @export_group("Engine & Brakes")
-@export var max_engine_force := 5200.0        ## per driven (rear) wheel, in N
+@export var max_engine_force := 90.0          ## per driven wheel. Godot units: ~25-50 suits a 1000 kg car
 @export var top_speed := 80.0                 ## m/s (~290 km/h)
-@export var brake_force := 60.0               ## per-wheel max brake impulse (tune with mass)
+@export var brake_force := 35.0               ## per wheel. Godot units: ~25-30 is hard braking at 1000 kg
 @export var brake_bias_front := 0.6
-@export var handbrake_force := 70.0
+@export var handbrake_force := 35.0
 @export_range(0.0, 1.0) var traction_control := 0.6
 
 @export_group("Steering")
