@@ -1,0 +1,66 @@
+class_name Minimap
+extends Control
+## Track outline with an arrow for the car, bottom left. Set `circuit` and `car` (test_track.gd does).
+## North is up. Drawing numbers are pixels of the 1672x941 design.
+
+@export var circuit: Circuit
+@export var car: Car
+@export var scale_factor := 648.0 / 941.0
+
+const BOX := Vector2(220.0, 230.0)
+
+var _pts := PackedVector2Array()
+var _min := Vector2.ZERO
+var _k := 1.0
+var _off := Vector2.ZERO
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	var m := Vector2(40.0, 60.0) * scale_factor
+	offset_left = m.x
+	offset_right = m.x + BOX.x * scale_factor
+	offset_bottom = -m.y
+	offset_top = -m.y - BOX.y * scale_factor
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if circuit:
+		_build()
+
+
+func _build() -> void:
+	var pts3 := circuit.line_points()
+	var lo := Vector2(1e9, 1e9)
+	var hi := Vector2(-1e9, -1e9)
+	for p in pts3:
+		lo = lo.min(Vector2(p.x, p.z))
+		hi = hi.max(Vector2(p.x, p.z))
+	var size := hi - lo
+	_k = minf((BOX.x - 24.0) / size.x, (BOX.y - 24.0) / size.y)
+	_off = (BOX - size * _k) * 0.5
+	_min = lo
+	for p in pts3:
+		_pts.append(_map(Vector3(p.x, 0.0, p.z)))
+
+
+func _map(p: Vector3) -> Vector2:
+	return (Vector2(p.x, p.z) - _min) * _k + _off
+
+
+func _process(_delta: float) -> void:
+	queue_redraw()
+
+
+func _draw() -> void:
+	if car == null or _pts.size() < 2:
+		return
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * scale_factor)
+	var loop := _pts.duplicate()
+	loop.append(_pts[0])
+	draw_polyline(loop, Color(0, 0, 0, 0.45), 8.0, true)
+	draw_polyline(loop, Color(0.85, 0.88, 0.92, 0.9), 4.0, true)
+	draw_circle(_pts[0], 5.0, Color.WHITE)
+	var f := -car.global_transform.basis.z
+	var a := atan2(f.z, f.x)
+	var c := _map(car.global_position)
+	draw_set_transform(c * scale_factor, a, Vector2.ONE * scale_factor)
+	draw_colored_polygon(PackedVector2Array([Vector2(13, 0), Vector2(-9, -9), Vector2(-4, 0), Vector2(-9, 9)]), Color.WHITE)
