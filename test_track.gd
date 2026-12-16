@@ -63,6 +63,19 @@ func _ready() -> void:
 	top_bar.squeal = squeal
 	layer.add_child(top_bar)
 
+	if circuit:
+		var laps := LapPanel.new()
+		laps.circuit = circuit
+		layer.add_child(laps)
+		var map := Minimap.new()
+		map.circuit = circuit
+		map.car = car
+		layer.add_child(map)
+
+	var aids := DriverAids.new()
+	aids.car = car
+	layer.add_child(aids)
+
 	var gauge := Speedometer.new()
 	gauge.car = car
 	layer.add_child(gauge)
