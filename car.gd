@@ -17,12 +17,23 @@ extends VehicleBody3D
 @export var center_of_mass_offset := Vector3(0.0, 0.25, -0.1)
 
 @export_group("Drive (real newtons)")
-@export var engine_power_n := 11000.0         ## total rear push at launch (~8 m/s^2 for 1300 kg)
-@export var top_speed := 80.0                 ## m/s (~290 km/h)
+@export var reverse_power_n := 4500.0        ## total push when reversing
 @export var brake_force_n := 15000.0          ## total over 4 wheels (~1.2 g)
 @export var brake_bias_front := 0.6
 @export var handbrake_n := 6000.0
 @export var coast_decel := 1.5                ## m/s^2 slowdown when no pedals pressed
+
+@export_group("Engine & Gearbox")
+@export var peak_torque := 330.0              ## Nm
+@export var idle_rpm := 1000.0
+@export var redline_rpm := 7500.0
+@export var upshift_rpm := 7000.0             ## auto mode
+@export var launch_rpm := 3500.0              ## clutch slip in 1st gear for strong launches
+@export var gear_ratios: Array[float] = [3.6, 2.4, 1.75, 1.35, 1.08, 0.88]
+@export var final_drive := 3.4
+@export var drivetrain_efficiency := 0.9
+@export var shift_time := 0.15                ## seconds of torque cut per shift
+@export var manual := false                   ## press M in-game to toggle; E = up, Q = down
 
 @export_group("Steering")
 @export var max_steer := 0.5
@@ -45,6 +56,13 @@ extends VehicleBody3D
 
 var throttle_in := 0.0
 var contacts := 0
+var gear := 1
+var rpm := 1000.0
+var in_reverse := false
+var _shift_timer := 0.0
+
+const _TQ_RPM: Array[float] = [1000.0, 2500.0, 4000.0, 5500.0, 6500.0, 7300.0, 7800.0]
+const _TQ_VAL: Array[float] = [0.6, 0.85, 1.0, 1.0, 0.93, 0.75, 0.0]
 var _front: Array[VehicleWheel3D] = []
 var _rear: Array[VehicleWheel3D] = []
 var _handbrake_amount := 0.0
@@ -105,6 +123,26 @@ func _physics_process(delta: float) -> void:
 	var steer_in := Input.get_axis("steer_right", "steer_left")
 	var hand := Input.get_action_strength("handbrake")
 
+	# --- Gearbox ---
+	in_reverse = brake_in > 0.0 and fwd_speed <= 1.0
+	rpm = maxf(speed / wheel_radius * _total_ratio(gear) * 60.0 / TAU, idle_rpm)
+	_shift_timer = maxf(_shift_timer - delta, 0.0)
+	if Input.is_action_just_pressed("toggle_manual"):
+		manual = not manual
+	if _shift_timer <= 0.0 and not in_reverse:
+		if manual:
+			if Input.is_action_just_pressed("shift_up") and gear < gear_ratios.size():
+				_shift_to(gear + 1)
+			elif Input.is_action_just_pressed("shift_down") and gear > 1:
+				if rpm * gear_ratios[gear - 2] / gear_ratios[gear - 1] < redline_rpm:
+					_shift_to(gear - 1)
+		else:
+			var down_rpm := 3000.0 + 1500.0 * throttle_in
+			if rpm > upshift_rpm and gear < gear_ratios.size():
+				_shift_to(gear + 1)
+			elif rpm < down_rpm and gear > 1:
+				_shift_to(gear - 1)
+
 	# --- Decide drive force (+forward) and total brake force ---
 	var drive := 0.0
 	var brake_total := 0.0
@@ -112,12 +150,12 @@ func _physics_process(delta: float) -> void:
 		if fwd_speed < -1.0:
 			brake_total = throttle_in * brake_force_n
 		else:
-			drive = throttle_in * engine_power_n * _power_curve(speed)
+			drive = _engine_force()
 	if brake_in > 0.0:
 		if fwd_speed > 1.0:
 			brake_total = maxf(brake_total, brake_in * brake_force_n)
 		else:
-			drive = -brake_in * engine_power_n * 0.4 * clampf(1.0 - speed / 25.0, 0.0, 1.0)
+			drive = -brake_in * reverse_power_n * clampf(1.0 - speed / 25.0, 0.0, 1.0)
 	if throttle_in == 0.0 and brake_in == 0.0:
 		brake_total = mass * coast_decel
 
@@ -162,8 +200,37 @@ func _push(w: VehicleWheel3D, force: Vector3) -> void:
 	apply_force(force, offset)
 
 
-func _power_curve(speed: float) -> float:
-	return clampf(1.0 - pow(speed / top_speed, 2.0), 0.0, 1.0)
+func _total_ratio(g: int) -> float:
+	return gear_ratios[g - 1] * final_drive
+
+
+func _shift_to(g: int) -> void:
+	gear = g
+	_shift_timer = shift_time
+
+
+func _engine_force() -> float:
+	if _shift_timer > 0.0:
+		return 0.0   # torque cut while the gearbox changes gear
+	var lookup := rpm
+	if gear == 1:
+		lookup = maxf(rpm, launch_rpm)
+	var torque := peak_torque * _torque_factor(lookup)
+	return throttle_in * torque * _total_ratio(gear) / wheel_radius * drivetrain_efficiency
+
+
+func _torque_factor(r: float) -> float:
+	if r <= _TQ_RPM[0]:
+		return _TQ_VAL[0]
+	for i in range(1, _TQ_RPM.size()):
+		if r <= _TQ_RPM[i]:
+			var t: float = (r - _TQ_RPM[i - 1]) / (_TQ_RPM[i] - _TQ_RPM[i - 1])
+			return lerpf(_TQ_VAL[i - 1], _TQ_VAL[i], t)
+	return 0.0
+
+
+func gear_label() -> String:
+	return "R" if in_reverse else str(gear)
 
 
 func speed_kmh() -> float:
@@ -171,7 +238,7 @@ func speed_kmh() -> float:
 
 
 func debug_text() -> String:
-	return "%d km/h   throttle %.1f   wheels on ground %d/4" % [roundi(speed_kmh()), throttle_in, contacts]
+	return "%d km/h   gear %s   %d rpm   %s   wheels %d/4" % [roundi(speed_kmh()), gear_label(), roundi(rpm), "MANUAL" if manual else "AUTO", contacts]
 
 
 func reset_upright() -> void:
@@ -189,6 +256,9 @@ func _ensure_inputs() -> void:
 		"steer_right": [KEY_D, KEY_RIGHT],
 		"handbrake": [KEY_SPACE],
 		"reset_car": [KEY_R],
+		"shift_up": [KEY_E],
+		"shift_down": [KEY_Q],
+		"toggle_manual": [KEY_M],
 	}
 	for action in bindings:
 		if InputMap.has_action(action):
