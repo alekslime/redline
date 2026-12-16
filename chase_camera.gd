@@ -13,7 +13,7 @@ enum Mode { CHASE, FAR, HOOD }
 @export_group("Chase")
 @export var distance_near := 4.4               ## distance behind car at standstill
 @export var distance_far := 6.4                ## distance behind car at full speed
-@export var height := 1.4
+@export var height := 1.8
 @export var look_height := 0.9
 @export var look_ahead := 3.0                 ## metres to look ahead at full speed
 @export var heading_speed := 3.0              ## how fast the camera swings behind the car
