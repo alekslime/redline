@@ -51,6 +51,12 @@ extends VehicleBody3D
 @export var damping_relaxation := 3.6
 @export var roll_influence := 0.05
 
+@export_group("Drift")
+@export var drift_grip_loss := 0.5           ## rear grip lost in a slide (higher = slidier)
+@export var drift_recovery := 1.5             ## how fast grip returns off throttle (lower = longer slides)
+@export var spin_guard := 8.0                 ## resists spinning past drift_max_angle (0 = off)
+@export var drift_max_angle := 40.0           ## degrees
+
 @export_group("Aero")
 @export var downforce := 0.55
 @export var drag := 0.38
@@ -240,13 +246,31 @@ func _physics_process(delta: float) -> void:
 			f -= motion * hand * handbrake_n * 0.5
 			_push(w, fwd * f)
 
-	# Handbrake breaks rear grip loose for rotation
-	_handbrake_amount = move_toward(_handbrake_amount, hand, delta * 8.0)
-	for w in _rear:
-		w.wheel_friction_slip = rear_grip * (1.0 - 0.55 * _handbrake_amount)
+	# --- Drift ---
+	var side := global_transform.basis.x.dot(linear_velocity)
+	var angle := atan2(side, maxf(fwd_speed, 0.0)) if speed > 8.0 else 0.0    # 0 = going straight
+	var sliding := absf(angle) > 0.2
 
-	# --- Speed-sensitive steering ---
+	# Handbrake breaks the rear loose; throttle keeps it loose while already sliding
+	var loose := maxf(hand, throttle_in if sliding else 0.0)
+	var loose_rate := 8.0 if loose > _handbrake_amount else drift_recovery
+	_handbrake_amount = move_toward(_handbrake_amount, loose, delta * loose_rate)
+	for w in _rear:
+		w.wheel_friction_slip = rear_grip * (1.0 - drift_grip_loss * _handbrake_amount)
+
+	# Near the max angle: damp the spin, and past it, nudge the nose back
+	var excess := absf(angle) - deg_to_rad(drift_max_angle)
+	if excess > -0.25:
+		var turn := angular_velocity.y
+		if turn * angle < 0.0:
+			turn = 0.0    # already coming back
+		var push := turn + signf(angle) * maxf(excess, 0.0) * 4.0
+		apply_torque(Vector3.UP * -push * spin_guard * mass)
+
+	# --- Speed-sensitive steering (full lock available while sliding, to countersteer) ---
 	var limit := lerpf(max_steer, min_steer, clampf(speed / steer_fade_speed, 0.0, 1.0))
+	if sliding:
+		limit = max_steer
 	var target := steer_in * limit
 	var rate := steer_speed if absf(target) > absf(steering) else steer_return_speed
 	steering = move_toward(steering, target, rate * delta)
