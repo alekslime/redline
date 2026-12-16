@@ -68,6 +68,9 @@ var _overrun_left := 0.0      # seconds of lift-off crackle remaining
 var _overrun_len := 1.0
 var _shift_burst := false     # true while the short upshift crackle plays (throttle stays down then)
 var _pop_timer := 0.0
+var _cluster_left := 0       # pops still to fire in the current quick group
+var _bag: Array[int] = []    # small-pop order, reshuffled so none repeats back to back
+var _last_pop := -1
 var _lim_phase := 0.0
 var _lim_gain := 1.0
 var _lim_was_cut := false
@@ -162,12 +165,15 @@ func _update_crackle(delta: float, rpm: float, rpm_t: float) -> void:
 	var gear := car.gear
 	if crackle_enabled and not _pops.is_empty():
 		if _prev_throttle > 0.4 and throttle < 0.1 and rpm > crackle_min_rpm:
-			_overrun_len = lerpf(0.5, 1.8, rpm_t)
-			_overrun_left = _overrun_len
-			_pop_timer = 0.0
+			# every lift-off differs: length, delay before the first pop, sometimes nothing
+			_overrun_len = lerpf(0.4, 1.8, rpm_t) * randf_range(0.5, 1.4)
+			_overrun_left = _overrun_len if randf() < 0.8 else 0.0
+			_pop_timer = randf_range(0.0, 0.25)
+			_cluster_left = 0
 			_shift_burst = false
-		if gear > _prev_gear and rpm > crackle_min_rpm and throttle > 0.3:
-			_overrun_len = 0.35
+		if gear > _prev_gear and rpm > crackle_min_rpm and throttle > 0.3 and randf() < 0.6:
+			_overrun_len = randf_range(0.08, 0.3)
+			_cluster_left = 0
 			_overrun_left = maxf(_overrun_left, _overrun_len)
 			_shift_burst = true
 		if throttle > 0.3 and not _shift_burst:
@@ -180,14 +186,38 @@ func _update_crackle(delta: float, rpm: float, rpm_t: float) -> void:
 			_overrun_left -= delta
 			if _pop_timer <= 0.0:
 				var fade := clampf(_overrun_left / _overrun_len, 0.0, 1.0)
-				_play_pop((0.35 + 0.65 * rpm_t) * (0.4 + 0.6 * fade) * randf_range(0.6, 1.0), randf() < 0.2 * rpm_t)
-				_pop_timer = randf_range(0.03, 0.16) / (0.5 + rpm_t)
+				var strength := (0.35 + 0.65 * rpm_t) * (0.4 + 0.6 * fade)
+				# mostly quiet pops, now and then a loud one
+				_play_pop(strength * lerpf(0.25, 1.0, pow(randf(), 2.0)), randf() < 0.12 * rpm_t)
+				_next_pop_in_cluster()
 		elif throttle < 0.05 and rpm > crackle_min_rpm + 1500.0 and car.speed_kmh() > 30.0 and decel_crackle > 0.0:
 			if _pop_timer <= 0.0:
-				_play_pop(0.3 + 0.3 * rpm_t, false)
-				_pop_timer = randf_range(0.3, 1.2) / decel_crackle
+				_play_pop((0.3 + 0.3 * rpm_t) * randf_range(0.4, 1.0), false)
+				_next_pop_in_cluster()
+				if _cluster_left == 0:
+					_pop_timer = randf_range(0.3, 1.8) / decel_crackle
 	_prev_throttle = throttle
 	_prev_gear = gear
+
+
+## Pops come in irregular groups: a few close together, then a gap.
+func _next_pop_in_cluster() -> void:
+	if _cluster_left > 0:
+		_cluster_left -= 1
+	else:
+		_cluster_left = randi_range(0, 4)
+	_pop_timer = randf_range(0.018, 0.06) if _cluster_left > 0 else randf_range(0.1, 0.4)
+
+
+func _small_pop_index() -> int:
+	if _bag.is_empty():
+		for i in mini(5, _pops.size()):
+			_bag.append(i)
+		_bag.shuffle()
+		if _bag.size() > 1 and _bag.back() == _last_pop:
+			_bag.reverse()
+	_last_pop = _bag.pop_back()
+	return _last_pop
 
 
 func _play_pop(strength: float, big: bool) -> void:
@@ -195,9 +225,9 @@ func _play_pop(strength: float, big: bool) -> void:
 		return
 	var p := _pop_players[_pop_next]
 	_pop_next = (_pop_next + 1) % _pop_players.size()
-	var idx := randi_range(5, mini(7, _pops.size() - 1)) if big and _pops.size() > 5 else randi() % mini(5, _pops.size())
+	var idx := randi_range(5, mini(7, _pops.size() - 1)) if big and _pops.size() > 5 else _small_pop_index()
 	p.stream = _pops[idx]
-	p.pitch_scale = randf_range(0.85, 1.2)
+	p.pitch_scale = randf_range(0.7, 1.35)
 	p.volume_db = linear_to_db(clampf(strength * crackle_volume, 0.01, 2.0))
 	p.play()
 
