@@ -1,7 +1,8 @@
 class_name TireSqueal
 extends Node
-## Tire squeal + skid scrub for the car. Loudness follows how far the tires are past their grip,
-## measured from the wheels' own skid info and from the car's sideways slide.
+## Tire squeal + skid scrub for the car. It follows cornering load (sideways g) at high speed, so the
+## squeal builds while you hold a fast turn and fades when you straighten out, like real life.
+## Wheel skid info and sideways sliding also add to it.
 ## It only plays at high speed (see squeal_start_speed_kmh). Front and rear tires have separate voices.
 ## Needs res://audio/tire_squeal.wav and res://audio/tire_scrub.wav. Set `car` (test_track.gd does).
 
@@ -12,15 +13,19 @@ extends Node
 @export_group("Sound")
 @export_range(0.0, 1.5) var squeal_volume := 0.7
 @export_range(0.0, 1.5) var scrub_volume := 0.5
-@export var squeal_start_speed_kmh := 90.0    ## below this speed there is no squeal at all
-@export var squeal_full_speed_kmh := 150.0    ## at and above this speed the squeal is fully allowed
+@export var squeal_start_speed_kmh := 80.0    ## below this speed there is no squeal at all
+@export var squeal_full_speed_kmh := 130.0    ## at and above this speed the squeal is fully allowed
 @export var front_pitch := 1.0                ## 1.0 = the original recording's pitch
 @export var rear_pitch := 1.0
 @export var speed_pitch_range := 0.0          ## optional: raises the note with speed (0 = off)
 
 @export_group("Sensitivity")
-@export_range(0.0, 1.0) var squeal_start := 0.5    ## tire slip where squeal begins to fade in (higher = later)
-@export_range(0.0, 1.0) var squeal_full := 0.9
+@export var corner_g_start := 0.8             ## sideways g where squeal begins (raise = needs harder cornering)
+@export var corner_g_full := 1.5              ## sideways g where squeal is at full strength
+@export var build_up_rate := 4.0              ## higher = squeal starts faster (lower = needs a longer sustained turn)
+@export var fade_out_rate := 3.0              ## higher = squeal stops faster after you straighten out
+@export_range(0.0, 1.0) var squeal_start := 0.15   ## final shaping of the squeal volume curve
+@export_range(0.0, 1.0) var squeal_full := 0.7
 @export var lateral_slip_start := 0.18        ## sideways speed / forward speed where the car counts as sliding
 @export var lateral_slip_range := 0.35
 @export var brake_lockup := 0.75              ## squeal under very hard braking at high speed (0 = off)
@@ -32,6 +37,7 @@ var _rear_player: AudioStreamPlayer
 var _scrub_player: AudioStreamPlayer
 var _front := 0.0
 var _rear := 0.0
+var cornering_g := 0.0        ## sideways g right now (shown on the test track HUD for tuning)
 
 
 func _ready() -> void:
@@ -71,8 +77,14 @@ func _process(delta: float) -> void:
 
 	# The car sliding sideways is mostly the rear letting go
 	var slide := clampf((lat / (along + 2.0) - lateral_slip_start) / lateral_slip_range, 0.0, 1.0)
-	var rear_target := maxf(rear_skid, slide)
-	var front_target := front_skid
+	# Cornering load: sideways acceleration = forward speed x yaw rate
+	var yaw := car.angular_velocity.dot(car.global_transform.basis.y)
+	var lat_g := absf(yaw * along) / 9.81
+	cornering_g = lat_g
+	var corner := clampf((lat_g - corner_g_start) / maxf(corner_g_full - corner_g_start, 0.01), 0.0, 1.0)
+
+	var rear_target := maxf(maxf(rear_skid, slide), corner * 0.85)
+	var front_target := maxf(front_skid, corner)
 
 	# Optional extra: lockup squeal under very hard braking
 	if brake_lockup > 0.0 and Input.get_action_strength("brake") > 0.9 and fwd.dot(v) > 0.0:
@@ -82,9 +94,9 @@ func _process(delta: float) -> void:
 	front_target *= gate
 	rear_target *= gate
 
-	# Quick to start squealing, slower to let go
-	_front = lerpf(_front, front_target, 1.0 - exp(-(24.0 if front_target > _front else 7.0) * delta))
-	_rear = lerpf(_rear, rear_target, 1.0 - exp(-(24.0 if rear_target > _rear else 7.0) * delta))
+	# Needs a sustained turn to build up, and lingers a moment after you straighten out
+	_front = lerpf(_front, front_target, 1.0 - exp(-(build_up_rate if front_target > _front else fade_out_rate) * delta))
+	_rear = lerpf(_rear, rear_target, 1.0 - exp(-(build_up_rate if rear_target > _rear else fade_out_rate) * delta))
 
 	var speed_t := clampf(speed / 60.0, 0.0, 1.0)
 	var speed_pitch := 1.0 + speed_pitch_range * speed_t
@@ -92,7 +104,7 @@ func _process(delta: float) -> void:
 	_set_voice(_rear_player, _rear, rear_pitch * speed_pitch, squeal_volume)
 
 	# Scrub: gravelly texture under moderate and heavy slip
-	var scrub := smoothstep(0.35, 0.85, maxf(_front, _rear))
+	var scrub := smoothstep(0.3, 0.8, maxf(_front, _rear))
 	_scrub_player.volume_db = linear_to_db(maxf(scrub * scrub_volume, 0.0001))
 	_scrub_player.pitch_scale = 1.0
 
