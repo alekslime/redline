@@ -62,9 +62,9 @@ extends VehicleBody3D
 @export var drift_max_angle := 40.0           ## degrees
 
 @export_group("Driver aids (1 = TC, 2 = ABS, 3 = ESP)")
-@export var tc_on := true                     ## cuts power when the rear tyres spin
-@export var abs_on := true                    ## stops the wheels locking under braking
-@export var esp_on := true                    ## catches slides that did not come from the handbrake
+@export var tc_on := false                    ## cuts power when the rear tyres spin
+@export var abs_on := false                   ## stops the wheels locking under braking
+@export var esp_on := false                   ## catches slides that did not come from the handbrake
 @export var esp_angle := 0.10                 ## radians of slip angle ESP allows (~6 degrees)
 @export var esp_strength := 6.0               ## how hard ESP pulls the car straight
 
