@@ -3,7 +3,8 @@ extends Node
 ## Sample-based engine sound built from your engine_capture recording.
 ## 12 seamless loops (idle, free-rev, on-throttle pulls, off-throttle decel) are blended by rpm,
 ## pitch-matched, and cross-faded between the on-throttle and off-throttle banks by the throttle.
-## Put all engine_*.wav files in res://audio/ and set `car` (test_track.gd already does).
+## Also: exhaust crackle (pops on lift-off, upshifts and long decel) and a rev limiter at redline.
+## Put all engine_*.wav and pop_*.wav files in res://audio/ and set `car` (test_track.gd already does).
 
 @export var car: Car
 @export var audio_dir := "res://audio/"
@@ -19,6 +20,17 @@ extends Node
 @export var max_pitch := 2.0
 @export var filter_closed_hz := 9000.0
 @export var filter_open_hz := 20000.0
+
+@export_group("Crackle")
+@export var crackle_enabled := true
+@export_range(0.0, 1.5) var crackle_volume := 0.8
+@export var crackle_min_rpm := 3500.0          ## no crackle below this rpm
+@export_range(0.0, 1.0) var decel_crackle := 0.5   ## how often it burbles while engine-braking at high rpm (0 = off)
+
+@export_group("Rev limiter")
+@export var limiter_enabled := true
+@export var limiter_hz := 13.0                 ## cuts per second at the limiter
+@export_range(0.0, 1.0) var limiter_cut_level := 0.3   ## loudness during each cut
 
 ## [file name, base pitch of the loop in Hz, bank: 0 = both, 1 = on-throttle, 2 = off-throttle]
 const LOOPS := [
@@ -37,6 +49,8 @@ const LOOPS := [
 ]
 const TOP_PITCH := 52.5   ## base pitch (Hz) that rpm_at_top_pitch maps to
 const BUS_NAME := "EngineBus"
+const POP_COUNT := 8
+const POP_VOICES := 10
 
 var _players: Array[AudioStreamPlayer] = []
 var _on_list: Array[int] = []
@@ -44,6 +58,19 @@ var _off_list: Array[int] = []
 var _lowpass: AudioEffectLowPassFilter
 var _rpm_smooth := 1000.0
 var _load := 0.0
+
+var _pops: Array[AudioStream] = []
+var _pop_players: Array[AudioStreamPlayer] = []
+var _pop_next := 0
+var _prev_throttle := 0.0
+var _prev_gear := 1
+var _overrun_left := 0.0      # seconds of lift-off crackle remaining
+var _overrun_len := 1.0
+var _shift_burst := false     # true while the short upshift crackle plays (throttle stays down then)
+var _pop_timer := 0.0
+var _lim_phase := 0.0
+var _lim_gain := 1.0
+var _lim_was_cut := false
 
 
 func _ready() -> void:
@@ -62,6 +89,16 @@ func _ready() -> void:
 			_on_list.append(i)
 		if bank == 0 or bank == 2:
 			_off_list.append(i)
+	for i in POP_COUNT:
+		var ps := load(audio_dir + "pop_%d.wav" % i) as AudioStream
+		if ps:
+			_pops.append(ps)
+		else:
+			push_warning("EngineSound: pop_%d.wav not found in %s (crackle disabled for it)" % [i, audio_dir])
+	for i in POP_VOICES:
+		var pp := AudioStreamPlayer.new()
+		add_child(pp)
+		_pop_players.append(pp)
 	_on_list.sort_custom(func(a: int, b: int) -> bool: return float(LOOPS[a][1]) < float(LOOPS[b][1]))
 	_off_list.sort_custom(func(a: int, b: int) -> bool: return float(LOOPS[a][1]) < float(LOOPS[b][1]))
 
@@ -81,7 +118,9 @@ func _process(delta: float) -> void:
 
 	var rpm := _rpm_smooth
 	var rpm_t := clampf((rpm - car.idle_rpm) / (car.redline_rpm - car.idle_rpm), 0.0, 1.0)
+	_update_limiter(delta)
 	var bt := clampf(rpm / rpm_at_top_pitch * TOP_PITCH, 3.0, 80.0)   # target base pitch
+	bt *= 1.0 - 0.05 * (1.0 - _lim_gain)                               # slight pitch dip on each limiter cut
 
 	var w := PackedFloat32Array()
 	w.resize(LOOPS.size())
@@ -89,7 +128,7 @@ func _process(delta: float) -> void:
 	_add_weights(_on_list, bt, _load, w)
 	_add_weights(_off_list, bt, 1.0 - _load, w)
 
-	var amp := lerpf(volume_idle, volume_full, rpm_t) * lerpf(off_throttle_level, 1.0, _load)
+	var amp := lerpf(volume_idle, volume_full, rpm_t) * lerpf(off_throttle_level, 1.0, _load) * _lim_gain
 	for i in LOOPS.size():
 		var p := _players[i]
 		p.pitch_scale = clampf(bt / float(LOOPS[i][1]), min_pitch, max_pitch)
@@ -97,6 +136,70 @@ func _process(delta: float) -> void:
 
 	var open := clampf(_load * 0.6 + rpm_t * 0.4, 0.0, 1.0)
 	_lowpass.cutoff_hz = lerpf(filter_closed_hz, filter_open_hz, open)
+
+	_update_crackle(delta, rpm, rpm_t)
+
+
+## Rev limiter: at redline with the throttle down, the engine cuts on and off, with a pop on each cut.
+func _update_limiter(delta: float) -> void:
+	var at_limit := limiter_enabled and car.throttle_in > 0.3 and car.rpm >= car.redline_rpm - 80.0
+	var cut := false
+	if at_limit:
+		_lim_phase += delta * limiter_hz
+		cut = fposmod(_lim_phase, 1.0) < 0.4
+	else:
+		_lim_phase = 0.0
+	if cut and not _lim_was_cut:
+		_play_pop(0.9, true)
+	_lim_was_cut = cut
+	_lim_gain = lerpf(_lim_gain, limiter_cut_level if cut else 1.0, 1.0 - exp(-70.0 * delta))
+
+
+## Exhaust crackle: a burst when you lift off at high rpm, a short one on each upshift,
+## and occasional burbles while engine-braking.
+func _update_crackle(delta: float, rpm: float, rpm_t: float) -> void:
+	var throttle := car.throttle_in
+	var gear := car.gear
+	if crackle_enabled and not _pops.is_empty():
+		if _prev_throttle > 0.4 and throttle < 0.1 and rpm > crackle_min_rpm:
+			_overrun_len = lerpf(0.5, 1.8, rpm_t)
+			_overrun_left = _overrun_len
+			_pop_timer = 0.0
+			_shift_burst = false
+		if gear > _prev_gear and rpm > crackle_min_rpm and throttle > 0.3:
+			_overrun_len = 0.35
+			_overrun_left = maxf(_overrun_left, _overrun_len)
+			_shift_burst = true
+		if throttle > 0.3 and not _shift_burst:
+			_overrun_left = 0.0
+		if _overrun_left <= 0.0:
+			_shift_burst = false
+
+		_pop_timer -= delta
+		if _overrun_left > 0.0:
+			_overrun_left -= delta
+			if _pop_timer <= 0.0:
+				var fade := clampf(_overrun_left / _overrun_len, 0.0, 1.0)
+				_play_pop((0.35 + 0.65 * rpm_t) * (0.4 + 0.6 * fade) * randf_range(0.6, 1.0), randf() < 0.2 * rpm_t)
+				_pop_timer = randf_range(0.03, 0.16) / (0.5 + rpm_t)
+		elif throttle < 0.05 and rpm > crackle_min_rpm + 1500.0 and car.speed_kmh() > 30.0 and decel_crackle > 0.0:
+			if _pop_timer <= 0.0:
+				_play_pop(0.3 + 0.3 * rpm_t, false)
+				_pop_timer = randf_range(0.3, 1.2) / decel_crackle
+	_prev_throttle = throttle
+	_prev_gear = gear
+
+
+func _play_pop(strength: float, big: bool) -> void:
+	if _pops.is_empty():
+		return
+	var p := _pop_players[_pop_next]
+	_pop_next = (_pop_next + 1) % _pop_players.size()
+	var idx := randi_range(5, mini(7, _pops.size() - 1)) if big and _pops.size() > 5 else randi() % mini(5, _pops.size())
+	p.stream = _pops[idx]
+	p.pitch_scale = randf_range(0.85, 1.2)
+	p.volume_db = linear_to_db(clampf(strength * crackle_volume, 0.01, 2.0))
+	p.play()
 
 
 ## Spreads `mult` of weight over the two loops (sorted by pitch) that surround target pitch `bt`.
