@@ -39,6 +39,10 @@ func _ready() -> void:
 	speed_label.position = Vector2(24, 20)
 	speed_label.add_theme_font_size_override("font_size", 32)
 	layer.add_child(speed_label)
+
+	var gauge := Speedometer.new()
+	gauge.car = car
+	layer.add_child(gauge)
 	add_child(layer)
 
 
