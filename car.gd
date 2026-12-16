@@ -82,17 +82,18 @@ func _ready() -> void:
 	col.position = Vector3(0.0, 0.62, 0.0)
 	add_child(col)
 
-	if model_scene:
-		var m := model_scene.instantiate() as Node3D
-		m.rotation_degrees.y = model_yaw_degrees
-		add_child(m)
-
 	var hx := track * 0.5
 	var hz := wheelbase * 0.5
 	_front.append(_make_wheel(Vector3(-hx, axle_height, -hz), true))
 	_front.append(_make_wheel(Vector3(hx, axle_height, -hz), true))
 	_rear.append(_make_wheel(Vector3(-hx, axle_height, hz), false))
 	_rear.append(_make_wheel(Vector3(hx, axle_height, hz), false))
+
+	if model_scene:
+		var m := model_scene.instantiate() as Node3D
+		m.rotation_degrees.y = model_yaw_degrees
+		add_child(m)
+		_attach_wheel_meshes(m)
 
 
 func _make_wheel(pos: Vector3, is_front: bool) -> VehicleWheel3D:
@@ -111,6 +112,65 @@ func _make_wheel(pos: Vector3, is_front: bool) -> VehicleWheel3D:
 	w.use_as_traction = false      # we drive the car with our own forces below
 	add_child(w)
 	return w
+
+
+## The model has all four wheels merged into one mesh each (tyre, rim, disc).
+## Split them by corner and move each piece under its physics wheel, so it rolls,
+## steers and follows the suspension.
+func _attach_wheel_meshes(model: Node3D) -> void:
+	var parts: Array = []        # [source node, surface, corner, mesh, transform]
+	var tyres: Array[AABB] = [AABB(), AABB(), AABB(), AABB()]
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		var mat := mi.get_active_material(0)
+		if mat == null:
+			continue
+		var n := mat.resource_name
+		if not ("Tyre" in n or "EXT_RIM" in n or "EXT_Disc" in n):
+			continue
+		var xf := mi.transform
+		var p := mi.get_parent() as Node3D
+		while p != self:
+			xf = p.transform * xf
+			p = p.get_parent() as Node3D
+		var arrays := mi.mesh.surface_get_arrays(0)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var split: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+		for i in range(0, indices.size(), 3):
+			var c := xf * ((verts[indices[i]] + verts[indices[i + 1]] + verts[indices[i + 2]]) / 3.0)
+			var corner := (1 if c.x > 0.0 else 0) + (2 if c.z > 0.0 else 0)
+			for k in 3:
+				split[corner].append(indices[i + k])
+		for corner in 4:
+			arrays[Mesh.ARRAY_INDEX] = split[corner]
+			arrays[Mesh.ARRAY_CUSTOM0] = null    # unused extra UVs on the rim
+			var tmp := ArrayMesh.new()
+			tmp.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			var st := SurfaceTool.new()
+			st.create_from(tmp, 0)
+			st.deindex()     # deindex + index drops the other wheels' vertices
+			st.index()
+			var mesh := st.commit()
+			mesh.surface_set_material(0, mat)
+			parts.append([mi, corner, mesh, xf])
+			if "Tyre" in n:
+				tyres[corner] = xf * mesh.get_aabb()
+
+	var wheels := _front + _rear
+	var mid_z := 0.0
+	for box in tyres:
+		mid_z += box.get_center().z * 0.25
+	model.position.z -= mid_z    # centre the body over the physics wheels
+	for part in parts:
+		var piece := MeshInstance3D.new()
+		piece.mesh = part[2]
+		var xf: Transform3D = part[3]
+		xf.origin -= tyres[part[1]].get_center()
+		piece.transform = xf
+		wheels[part[1]].add_child(piece)
+	for part in parts:
+		(part[0] as MeshInstance3D).visible = false
 
 
 func _physics_process(delta: float) -> void:
