@@ -3,7 +3,7 @@ extends Node
 ## Tire squeal + skid scrub for the car. It follows cornering load (sideways g) at high speed, so the
 ## squeal builds while you hold a fast turn and fades when you straighten out, like real life.
 ## Wheel skid info and sideways sliding also add to it.
-## It only plays at high speed (see squeal_start_speed_kmh). Front and rear tires have separate voices.
+## Cornering squeal only plays at high speed (see squeal_start_speed_kmh); drifts squeal from lower down. Front and rear tires have separate voices.
 ## Needs res://audio/tire_squeal.wav and res://audio/tire_scrub.wav. Set `car` (test_track.gd does).
 
 @export var car: Car
@@ -13,8 +13,9 @@ extends Node
 @export_group("Sound")
 @export_range(0.0, 1.5) var squeal_volume := 0.7
 @export_range(0.0, 1.5) var scrub_volume := 0.5
-@export var squeal_start_speed_kmh := 80.0    ## below this speed there is no squeal at all
+@export var squeal_start_speed_kmh := 80.0    ## below this speed there is no cornering squeal (drifts squeal anyway)
 @export var squeal_full_speed_kmh := 130.0    ## at and above this speed the squeal is fully allowed
+@export var drift_min_speed_kmh := 30.0       ## sideways sliding squeals from this speed (matches the smoke)
 @export var front_pitch := 1.0                ## 1.0 = the original recording's pitch
 @export var rear_pitch := 1.0
 @export var speed_pitch_range := 0.0          ## optional: raises the note with speed (0 = off)
@@ -93,6 +94,9 @@ func _process(delta: float) -> void:
 	var gate := smoothstep(squeal_start_speed_kmh / 3.6, squeal_full_speed_kmh / 3.6, speed)
 	front_target *= gate
 	rear_target *= gate
+	# A drift squeals even at low speed
+	var drift_gate := smoothstep(drift_min_speed_kmh / 3.6, (drift_min_speed_kmh + 15.0) / 3.6, speed)
+	rear_target = maxf(rear_target, slide * drift_gate)
 
 	# Needs a sustained turn to build up, and lingers a moment after you straighten out
 	_front = lerpf(_front, front_target, 1.0 - exp(-(build_up_rate if front_target > _front else fade_out_rate) * delta))
