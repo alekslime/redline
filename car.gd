@@ -7,6 +7,7 @@ extends VehicleBody3D
 
 @export var model_scene: PackedScene          ## drag maserati_gt3.glb here
 @export var model_yaw_degrees := 180.0        ## keep 180: GLB nose faces +Z, physics forward is -Z
+@export var body_lift := 0.10                 ## raises the body over the wheels; lower = lower stance
 
 @export_group("Layout")
 @export var wheelbase := 2.75
@@ -161,12 +162,16 @@ func _attach_wheel_meshes(model: Node3D) -> void:
 	var mid_z := 0.0
 	for box in tyres:
 		mid_z += box.get_center().z * 0.25
-	model.position.z -= mid_z    # centre the body over the physics wheels
+	var shift := Vector3(0.0, body_lift, -mid_z)    # centre the body over the physics wheels
+	model.position += shift
 	for part in parts:
 		var piece := MeshInstance3D.new()
 		piece.mesh = part[2]
 		var xf: Transform3D = part[3]
-		xf.origin -= tyres[part[1]].get_center()
+		var hub := tyres[part[1]].get_center()
+		var wheel: VehicleWheel3D = wheels[part[1]]
+		# keep the model's own width and wheelbase; only the height comes from the physics wheel
+		xf.origin += Vector3(shift.x - wheel.position.x, -hub.y, shift.z - wheel.position.z)
 		piece.transform = xf
 		wheels[part[1]].add_child(piece)
 	for part in parts:
