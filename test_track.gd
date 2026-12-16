@@ -6,6 +6,7 @@ extends Node3D
 
 var car: Car
 var cam: ChaseCamera
+var squeal: TireSqueal
 var speed_label: Label
 
 
@@ -24,7 +25,7 @@ func _ready() -> void:
 	engine_sound.car = car
 	add_child(engine_sound)
 
-	var squeal := TireSqueal.new()
+	squeal = TireSqueal.new()
 	squeal.car = car
 	add_child(squeal)
 
@@ -44,7 +45,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if car == null:
 		return
-	speed_label.text = car.debug_text()
+	speed_label.text = car.debug_text() + ("   %.2f g side" % squeal.cornering_g if squeal else "")
 
 
 func _build_world() -> void:
