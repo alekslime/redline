@@ -9,6 +9,10 @@ extends VehicleBody3D
 @export var model_yaw_degrees := 180.0        ## keep 180: GLB nose faces +Z, physics forward is -Z
 @export var body_lift := 0.10                 ## raises the body over the wheels; lower = lower stance
 
+@export_group("Lights")
+@export var tail_glow := 0.15                 ## tail lights when not braking
+@export var brake_glow := 6.0                 ## tail lights when braking
+
 @export_group("Layout")
 @export var wheelbase := 2.75
 @export var track := 1.8
@@ -73,6 +77,7 @@ const _TQ_VAL: Array[float] = [0.6, 0.85, 1.0, 1.0, 0.93, 0.75, 0.0]
 var _front: Array[VehicleWheel3D] = []
 var _rear: Array[VehicleWheel3D] = []
 var _handbrake_amount := 0.0
+var _tail_mat: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -101,6 +106,7 @@ func _ready() -> void:
 		m.rotation_degrees.y = model_yaw_degrees
 		add_child(m)
 		_attach_wheel_meshes(m)
+		_setup_tail_lights(m)
 
 
 func _make_wheel(pos: Vector3, is_front: bool) -> VehicleWheel3D:
@@ -119,6 +125,20 @@ func _make_wheel(pos: Vector3, is_front: bool) -> VehicleWheel3D:
 	w.use_as_traction = false      # we drive the car with our own forces below
 	add_child(w)
 	return w
+
+
+## Gives the rear light mesh its own glowing material so it can brighten under braking.
+func _setup_tail_lights(model: Node3D) -> void:
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		var mat := mi.get_active_material(0) as StandardMaterial3D
+		if mat == null or not "Emissive_Light_Rear" in mat.resource_name:
+			continue
+		_tail_mat = mat.duplicate()
+		_tail_mat.emission_enabled = true
+		_tail_mat.emission = Color(1.0, 0.0, 0.0)
+		_tail_mat.emission_energy_multiplier = tail_glow
+		mi.set_surface_override_material(0, _tail_mat)
 
 
 ## The model has all four wheels merged into one mesh each (tyre, rim, disc).
@@ -193,6 +213,10 @@ func _physics_process(delta: float) -> void:
 	var brake_in := Input.get_action_strength("brake")
 	var steer_in := Input.get_axis("steer_right", "steer_left")
 	var hand := Input.get_action_strength("handbrake")
+
+	if _tail_mat:
+		var braking := brake_in > 0.0 and fwd_speed > -1.0    # off while reversing
+		_tail_mat.emission_energy_multiplier = brake_glow if braking else tail_glow
 
 	# --- Gearbox ---
 	in_reverse = brake_in > 0.0 and fwd_speed <= 1.0
