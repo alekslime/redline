@@ -170,8 +170,8 @@ func _attach_wheel_meshes(model: Node3D) -> void:
 		var xf: Transform3D = part[3]
 		var hub := tyres[part[1]].get_center()
 		var wheel: VehicleWheel3D = wheels[part[1]]
-		# keep the model's own width and wheelbase; only the height comes from the physics wheel
-		xf.origin += Vector3(shift.x - wheel.position.x, -hub.y, shift.z - wheel.position.z)
+		# centre each wheel on its axle so it rolls true; only the model's width is kept
+		xf.origin += Vector3(shift.x - wheel.position.x, -hub.y, -hub.z)
 		piece.transform = xf
 		wheels[part[1]].add_child(piece)
 	for part in parts:

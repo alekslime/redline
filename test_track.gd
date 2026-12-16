@@ -29,6 +29,10 @@ func _ready() -> void:
 	squeal.car = car
 	add_child(squeal)
 
+	var smoke := TireSmoke.new()
+	smoke.car = car
+	add_child(smoke)
+
 	cam = ChaseCamera.new()
 	cam.target = car
 	add_child(cam)
