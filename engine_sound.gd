@@ -27,6 +27,12 @@ extends Node
 @export var crackle_min_rpm := 3500.0          ## no crackle below this rpm
 @export_range(0.0, 1.0) var decel_crackle := 0.5   ## how often it burbles while engine-braking at high rpm (0 = off)
 
+@export_group("Gear shifts")
+@export_range(0.0, 1.0) var clutch_dip := 0.35        ## engine loudness while the clutch is in (1 = no dip)
+@export var clutch_wobble := 0.06                     ## pitch flutter as the clutch bites (0 = off)
+@export var blip_rpm := 1200.0                        ## rev-match blip on downshifts (0 = off)
+@export_range(0.0, 1.0) var clunk_volume := 0.5
+
 @export_group("Rev limiter")
 @export var limiter_enabled := true
 @export var limiter_hz := 13.0                 ## cuts per second at the limiter
@@ -76,9 +82,22 @@ var _lim_phase := 0.0
 var _lim_gain := 1.0
 var _lim_was_cut := false
 
+var _shift_gear := 1
+var _shift_age := 10.0       # seconds since the last gear change
+var _shift_up := true
+var _clutch_time := 0.1      # these three are re-rolled on every shift
+var _shift_amount := 1.0
+var _wobble_hz := 11.0
+var _clunks: Array[AudioStreamWAV] = []
+var _clunk_player: AudioStreamPlayer
+
 
 func _ready() -> void:
 	_setup_bus()
+	for i in 4:
+		_clunks.append(_make_clunk())
+	_clunk_player = AudioStreamPlayer.new()
+	add_child(_clunk_player)
 	for i in LOOPS.size():
 		var p := AudioStreamPlayer.new()
 		p.stream = _load_loop(audio_dir + "engine_%s.wav" % LOOPS[i][0])
@@ -115,12 +134,28 @@ func _process(delta: float) -> void:
 	var r := car.rpm
 	var slow := clampf(1.0 - car.speed_kmh() / 15.0, 0.0, 1.0)
 	r = lerpf(r, maxf(r, lerpf(car.idle_rpm, 4500.0, car.throttle_in)), slow)
-	_rpm_smooth = lerpf(_rpm_smooth, r, 1.0 - exp(-12.0 * delta))
+	# --- Gear changes ---
+	if car.gear != _shift_gear:
+		_start_shift(car.gear > _shift_gear)
+		_shift_gear = car.gear
+	_shift_age += delta
+	var clutch_in := _shift_age < _clutch_time
+	var bite := _shift_age - _clutch_time     # time since the clutch came back
 	var target_load := car.throttle_in
+	var blipping := not _shift_up and _shift_age < _clutch_time + 0.06
+	if blipping:
+		r += blip_rpm * _shift_amount
+		target_load = maxf(target_load, 0.8)
+	elif clutch_in:
+		target_load = 0.0
+	# revs move slower while the clutch is in than when it is engaged
+	_rpm_smooth = lerpf(_rpm_smooth, r, 1.0 - exp(-(7.0 if clutch_in and _shift_up else 14.0) * delta))
 	var rate := 14.0 if target_load > _load else 7.0
 	_load = lerpf(_load, target_load, 1.0 - exp(-rate * delta))
 
 	var rpm := _rpm_smooth
+	if bite > 0.0 and bite < 0.6:
+		rpm *= 1.0 + clutch_wobble * _shift_amount * exp(-9.0 * bite) * sin(TAU * _wobble_hz * bite)
 	var rpm_t := clampf((rpm - car.idle_rpm) / (car.redline_rpm - car.idle_rpm), 0.0, 1.0)
 	_update_limiter(delta)
 	var bt := clampf(rpm / rpm_at_top_pitch * TOP_PITCH, 20.0, 450.0)   # target base pitch
@@ -133,6 +168,8 @@ func _process(delta: float) -> void:
 	_add_weights(_off_list, bt, 1.0 - _load, w)
 
 	var amp := lerpf(volume_idle, volume_full, rpm_t) * lerpf(off_throttle_level, 1.0, _load) * _lim_gain
+	if clutch_in and not blipping:
+		amp *= clutch_dip
 	for i in LOOPS.size():
 		var p := _players[i]
 		p.pitch_scale = clampf(bt / float(LOOPS[i][1]), min_pitch, max_pitch)
@@ -142,6 +179,42 @@ func _process(delta: float) -> void:
 	_lowpass.cutoff_hz = lerpf(filter_closed_hz, filter_open_hz, open)
 
 	_update_crackle(delta, rpm, rpm_t)
+
+
+## Every shift is a little different: clutch time, strength, flutter speed, clunk.
+func _start_shift(up: bool) -> void:
+	_shift_up = up
+	_shift_age = 0.0
+	_clutch_time = randf_range(0.08, 0.18)
+	_shift_amount = randf_range(0.4, 1.4)
+	if randf() < 0.1:
+		_shift_amount = 2.2      # now and then a clumsy one
+		_clutch_time += 0.07
+	_wobble_hz = randf_range(8.0, 14.0)
+	if car.speed_kmh() > 5.0:
+		_clunk_player.stream = _clunks.pick_random()
+		_clunk_player.volume_db = linear_to_db(clampf(clunk_volume * _shift_amount * randf_range(0.6, 1.0), 0.01, 1.5))
+		_clunk_player.pitch_scale = randf_range(0.85, 1.15)
+		_clunk_player.play()
+
+
+## Short gearbox knock, generated here so no sound file is needed.
+func _make_clunk() -> AudioStreamWAV:
+	var rate := 22050
+	var data := PackedByteArray()
+	data.resize(int(rate * 0.09) * 2)
+	var tone := randf_range(80.0, 140.0)
+	var noise := 0.0
+	for i in data.size() / 2:
+		var t := float(i) / rate
+		noise = lerpf(noise, randf_range(-1.0, 1.0), 0.35)
+		var v := sin(TAU * tone * t) * exp(-45.0 * t) * 0.6 + noise * exp(-90.0 * t) * 0.7
+		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 24000.0))
+	var s := AudioStreamWAV.new()
+	s.format = AudioStreamWAV.FORMAT_16_BITS
+	s.mix_rate = rate
+	s.data = data
+	return s
 
 
 ## Rev limiter: at redline with the throttle down, the engine cuts on and off, with a pop on each cut.
