@@ -55,11 +55,18 @@ extends VehicleBody3D
 @export var damping_relaxation := 3.6
 @export var roll_influence := 0.05
 
-@export_group("Drift")
-@export var drift_grip_loss := 0.5           ## rear grip lost in a slide (higher = slidier)
-@export var drift_recovery := 1.5             ## how fast grip returns off throttle (lower = longer slides)
+@export_group("Handbrake drift")
+@export var drift_grip_loss := 0.5           ## rear grip lost while the handbrake is held (higher = slidier)
+@export var drift_recovery := 1.5             ## how fast rear grip returns after releasing the handbrake
 @export var spin_guard := 8.0                 ## resists spinning past drift_max_angle (0 = off)
 @export var drift_max_angle := 40.0           ## degrees
+
+@export_group("Driver aids (1 = TC, 2 = ABS, 3 = ESP)")
+@export var tc_on := true                     ## cuts power when the rear tyres spin
+@export var abs_on := true                    ## stops the wheels locking under braking
+@export var esp_on := true                    ## catches slides that did not come from the handbrake
+@export var esp_angle := 0.10                 ## radians of slip angle ESP allows (~6 degrees)
+@export var esp_strength := 6.0               ## how hard ESP pulls the car straight
 
 @export_group("Aero")
 @export var downforce := 0.80
@@ -70,6 +77,9 @@ var contacts := 0
 var gear := 1
 var rpm := 1000.0
 var in_reverse := false
+var tc_active := false                        ## true while an aid is stepping in (the HUD reads these)
+var abs_active := false
+var esp_active := false
 var _shift_timer := 0.0
 
 const _TQ_RPM: Array[float] = [1000.0, 2500.0, 4000.0, 5500.0, 6500.0, 7300.0, 7800.0]
@@ -214,14 +224,23 @@ func _physics_process(delta: float) -> void:
 	var steer_in := Input.get_axis("steer_right", "steer_left")
 	var hand := Input.get_action_strength("handbrake")
 
-	# --- Wheel Brakes ---
+	for key in ["toggle_tc", "toggle_abs", "toggle_esp"]:
+		if Input.is_action_just_pressed(key):
+			match key:
+				"toggle_tc": tc_on = not tc_on
+				"toggle_abs": abs_on = not abs_on
+				"toggle_esp": esp_on = not esp_on
+
+	# --- Wheel Brakes (ABS eases off any wheel that starts to lock) ---
 	var braking := brake_in * 35.0
+	abs_active = false
 
 	for w in _front:
-		w.brake = braking * brake_bias_front
+		w.brake = braking * brake_bias_front * _abs_factor(w, brake_in)
 
 	for w in _rear:
-		w.brake = braking * (1.0 - brake_bias_front) + hand * 30.0
+		# the handbrake is not run through ABS, so it can still lock the rears
+		w.brake = braking * (1.0 - brake_bias_front) * _abs_factor(w, brake_in) + hand * 30.0
 
 	# --- Brake Lights ---
 	if _tail_mat:
@@ -256,7 +275,7 @@ func _physics_process(delta: float) -> void:
 
 	if throttle_in > 0.0:
 		if fwd_speed >= -1.0:
-			drive = _engine_force()
+			drive = _engine_force() * _tc_factor(hand)
 
 	if brake_in > 0.0 and fwd_speed <= 1.0:
 		drive = -brake_in * reverse_power_n * clampf(1.0 - speed / 25.0, 0.0, 1.0)
@@ -273,17 +292,33 @@ func _physics_process(delta: float) -> void:
 			contacts += 1
 			_push(w, fwd * drive * 0.5)
 
-	# --- Drift ---
+	# --- Drift: only the handbrake loosens the rear end ---
 	var side := global_transform.basis.x.dot(linear_velocity)
 	var angle := atan2(side, maxf(fwd_speed, 0.0)) if speed > 8.0 else 0.0
 	var sliding := absf(angle) > 0.2
 
-	var loose := maxf(hand, throttle_in if sliding else 0.0)
+	var loose := hand
 	var loose_rate := 8.0 if loose > _handbrake_amount else drift_recovery
 	_handbrake_amount = move_toward(_handbrake_amount, loose, delta * loose_rate)
 
 	for w in _rear:
 		w.wheel_friction_slip = rear_grip * (1.0 - drift_grip_loss * _handbrake_amount)
+
+	# --- ESP: catches any slide that is not a handbrake drift ---
+	esp_active = false
+	if esp_on and contacts >= 2 and speed > 6.0 and hand == 0.0 and _handbrake_amount < 0.05:
+		var esp_excess := absf(angle) - esp_angle
+		if esp_excess > 0.0:
+			esp_active = esp_excess > 0.02
+			var b := global_transform.basis
+			var allowed := signf(side) * esp_angle * maxf(fwd_speed, 0.0)
+			var f := clampf((side - allowed) * mass * esp_strength, -mass * 9.0, mass * 9.0)
+			apply_central_force(-b.x * f)
+			var spin := angular_velocity.y
+			if spin * angle < 0.0:
+				spin = 0.0
+			var fix := spin + signf(angle) * esp_excess * 6.0
+			apply_torque(Vector3.UP * -fix * spin_guard * mass)
 
 	# --- Spin Guard ---
 	var excess := absf(angle) - deg_to_rad(drift_max_angle)
@@ -314,6 +349,37 @@ func _physics_process(delta: float) -> void:
 	# --- Reset ---
 	if Input.is_action_just_pressed("reset_car"):
 		reset_upright()
+
+
+## ABS: 1 = full brake. Lower when this wheel is slipping (skidinfo below 1 means it lost grip).
+func _abs_factor(w: VehicleWheel3D, brake_in: float) -> float:
+	if not abs_on or brake_in <= 0.0 or not w.is_in_contact():
+		return 1.0
+	var grip := w.get_skidinfo()
+	if grip >= 0.85:
+		return 1.0
+	abs_active = true
+	return clampf((grip - 0.3) / 0.55, 0.2, 1.0)
+
+
+## TC: 1 = full power. Lower when the rear tyres spin or the car is sliding sideways.
+func _tc_factor(hand: float) -> float:
+	tc_active = false
+	if not tc_on or hand > 0.0:
+		return 1.0
+	var grip := 1.0
+	for w in _rear:
+		if w.is_in_contact():
+			grip = minf(grip, w.get_skidinfo())
+	var k := 1.0
+	if grip < 0.85:
+		k = clampf((grip - 0.4) / 0.45, 0.2, 1.0)
+	var v := linear_velocity
+	var fwd_speed := -global_transform.basis.z.dot(v)
+	var side_slip := absf(global_transform.basis.x.dot(v)) / maxf(absf(fwd_speed), 8.0)
+	k = minf(k, clampf(1.0 - (side_slip - 0.10) * 3.0, 0.3, 1.0))
+	tc_active = k < 0.97
+	return k
 
 
 func _push(w: VehicleWheel3D, force: Vector3) -> void:
@@ -381,6 +447,9 @@ func _ensure_inputs() -> void:
 		"shift_up": [KEY_E],
 		"shift_down": [KEY_Q],
 		"toggle_manual": [KEY_M],
+		"toggle_tc": [KEY_1],
+		"toggle_abs": [KEY_2],
+		"toggle_esp": [KEY_3],
 	}
 	for action in bindings:
 		if InputMap.has_action(action):
