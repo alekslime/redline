@@ -4,7 +4,7 @@ extends Node3D
 
 @export var car: Car
 @export var slip_start := 0.2       ## sideways speed / forward speed where smoke starts (raise = less smoke)
-@export var min_speed_kmh := 30.0
+@export var min_speed_kmh := 20.0
 
 var _puffs: Array[CPUParticles3D] = []
 

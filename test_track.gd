@@ -1,17 +1,25 @@
 extends Node3D
 ## Attach to a plain Node3D root and press F6. Builds a flat test area,
-## spawns the car, adds a chase camera and a speed readout.
+## spawns the car, adds a chase camera and the HUD.
 
 @export var model_scene: PackedScene   ## optional; falls back to res://maserati_gt3.glb
+@export var use_circuit := true         ## drive on res://silverstone.glb; off (or file missing) = flat test area
 
 var car: Car
 var cam: ChaseCamera
 var squeal: TireSqueal
-var speed_label: Label
+var circuit: Circuit
 
 
 func _ready() -> void:
 	_build_world()
+	var on_circuit := use_circuit and ResourceLoader.exists("res://silverstone.glb")
+	if on_circuit:
+		circuit = Circuit.new()
+		add_child(circuit)
+		await circuit.ground_ready()
+	else:
+		_build_flat_ground()
 
 	if model_scene == null:
 		model_scene = load("res://maserati_gt3.glb")
@@ -20,6 +28,8 @@ func _ready() -> void:
 	car.model_scene = model_scene
 	car.position = Vector3(0.0, 1.0, 0.0)
 	add_child(car)
+	if on_circuit:
+		circuit.spawn(car)
 
 	var engine_sound := EngineSound.new()
 	engine_sound.car = car
@@ -48,21 +58,15 @@ func _ready() -> void:
 	cam.make_current()
 
 	var layer := CanvasLayer.new()
-	speed_label = Label.new()
-	speed_label.position = Vector2(24, 20)
-	speed_label.add_theme_font_size_override("font_size", 32)
-	layer.add_child(speed_label)
+	var top_bar := TopBar.new()
+	top_bar.car = car
+	top_bar.squeal = squeal
+	layer.add_child(top_bar)
 
 	var gauge := Speedometer.new()
 	gauge.car = car
 	layer.add_child(gauge)
 	add_child(layer)
-
-
-func _process(_delta: float) -> void:
-	if car == null:
-		return
-	speed_label.text = car.debug_text() + ("   %.2f g side" % squeal.cornering_g if squeal else "")
 
 
 func _build_world() -> void:
@@ -85,6 +89,8 @@ func _build_world() -> void:
 	sun.shadow_enabled = true
 	add_child(sun)
 
+
+func _build_flat_ground() -> void:
 	# Big flat ground
 	var ground := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
