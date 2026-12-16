@@ -1,5 +1,6 @@
 class_name EngineSound
 extends Node
+signal popped(strength: float, big: bool)   # exhaust_flames.gd listens to this
 ## Sample-based engine sound built from your engine_capture recording.
 ## 12 seamless loops (idle, free-rev, on-throttle pulls, off-throttle decel) are blended by rpm,
 ## pitch-matched, and cross-faded between the on-throttle and off-throttle banks by the throttle.
@@ -297,6 +298,7 @@ func _small_pop_index() -> int:
 func _play_pop(strength: float, big: bool) -> void:
 	if _pops.is_empty():
 		return
+	popped.emit(strength, big)
 	var p := _pop_players[_pop_next]
 	_pop_next = (_pop_next + 1) % _pop_players.size()
 	var idx := randi_range(5, mini(7, _pops.size() - 1)) if big and _pops.size() > 5 else _small_pop_index()
