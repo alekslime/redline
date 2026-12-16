@@ -5,7 +5,7 @@ extends Node3D
 @export var model_scene: PackedScene   ## optional; falls back to res://maserati_gt3.glb
 
 var car: Car
-var cam: Camera3D
+var cam: ChaseCamera
 var speed_label: Label
 
 
@@ -20,8 +20,8 @@ func _ready() -> void:
 	car.position = Vector3(0.0, 1.0, 0.0)
 	add_child(car)
 
-	cam = Camera3D.new()
-	cam.fov = 70.0
+	cam = ChaseCamera.new()
+	cam.target = car
 	add_child(cam)
 	cam.make_current()
 
@@ -33,14 +33,9 @@ func _ready() -> void:
 	add_child(layer)
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	if car == null:
 		return
-	var target := car.global_position
-	var behind := car.global_transform.basis.z   # car forward is -Z, so +Z is behind
-	var desired := target + behind * 6.5 + Vector3.UP * 2.2
-	cam.global_position = cam.global_position.lerp(desired, 1.0 - exp(-6.0 * delta))
-	cam.look_at(target + Vector3.UP * 1.0)
 	speed_label.text = car.debug_text()
 
 
