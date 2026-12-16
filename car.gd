@@ -10,11 +10,11 @@ extends VehicleBody3D
 
 @export_group("Layout")
 @export var wheelbase := 2.75
-@export var track := 1.65
+@export var track := 1.8
 @export var wheel_radius := 0.34
 @export var axle_height := 0.55               ## raise/lower to change ride height
 @export var car_mass := 1300.0
-@export var center_of_mass_offset := Vector3(0.0, 0.42, -0.1)
+@export var center_of_mass_offset := Vector3(0.0, 0.25, -0.1)
 
 @export_group("Drive (real newtons)")
 @export var engine_power_n := 11000.0         ## total rear push at launch (~8 m/s^2 for 1300 kg)
@@ -32,12 +32,12 @@ extends VehicleBody3D
 @export var steer_return_speed := 6.0
 
 @export_group("Grip & Suspension")
-@export var front_grip := 3.1                 ## front > rear = stable understeer
-@export var rear_grip := 2.8
-@export var suspension_stiffness := 42.0
-@export var damping_compression := 2.4
-@export var damping_relaxation := 2.9
-@export var roll_influence := 0.15
+@export var front_grip := 2.2                 ## keep grip BELOW the tip-over limit; front > rear = understeer
+@export var rear_grip := 2.0
+@export var suspension_stiffness := 60.0
+@export var damping_compression := 3.0
+@export var damping_relaxation := 3.6
+@export var roll_influence := 0.05
 
 @export_group("Aero")
 @export var downforce := 0.55
