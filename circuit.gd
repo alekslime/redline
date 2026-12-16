@@ -1,0 +1,226 @@
+class_name Circuit
+extends Node3D
+## Silverstone: loads the model, makes the road, kerbs, grass, sand and walls solid,
+## spawns the car on the start line and times laps.
+## Lap gates follow the racing line in circuit_data.gd. T puts the car back on the track.
+
+signal lap_completed(lap_number: int, lap_time: float, is_best: bool)
+
+@export var model_path := "res://silverstone.glb"
+@export var gate_spacing := 400.0         ## metres between timing gates (the lap counts only if all are passed)
+@export var gate_half_width := 45.0       ## how far either side of the line a gate counts
+@export var fall_limit := 40.0            ## metres below the lowest road point before the car is put back
+
+# Surfaces that get collision, matched against the start of the material name.
+const SOLID := ["asphalt", "asph_pitlane", "curb", "grass", "sand", "top2", "barriers1", "tyreswall", "walls2", "jersey"]
+const NOT_SOLID := ["top2_refl"]
+
+var car: Car
+var lap := 1
+var lap_time := 0.0            ## seconds on the current lap
+var last_time := -1.0          ## -1 = none yet
+var best_time := -1.0
+var running := false
+
+var _line := CircuitData.line()
+var _gate_pos := PackedVector3Array()
+var _gate_dir := PackedVector3Array()
+var _next_gate := 0
+var _prev_pos := Vector3.ZERO
+var _min_y := 0.0
+var _solid_count := 0
+
+
+func _ready() -> void:
+	_ensure_input()
+	_load_model()
+	_build_gates()
+	_add_start_line()
+
+
+## Awaiting this lets the physics server register the new collision before the car is placed.
+func ground_ready() -> void:
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+
+
+func _load_model() -> void:
+	var scene := load(model_path) as PackedScene
+	if scene == null:
+		push_error("Circuit: could not load " + model_path)
+		return
+	var root := scene.instantiate()
+	add_child(root)
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var mat := mi.get_active_material(0)
+		var mname := mat.resource_name.to_lower() if mat else ""
+		if not _is_solid(mname):
+			continue
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		cs.shape = mi.mesh.create_trimesh_shape()
+		body.add_child(cs)
+		mi.add_child(body)
+		_solid_count += 1
+
+
+func _is_solid(mname: String) -> bool:
+	for n in NOT_SOLID:
+		if mname.begins_with(n):
+			return false
+	for s in SOLID:
+		if mname.begins_with(s):
+			return true
+	return false
+
+
+func _build_gates() -> void:
+	var n := _line.size()
+	var step := maxi(2, roundi(gate_spacing / 5.0))
+	_min_y = 1e9
+	for p in _line:
+		_min_y = minf(_min_y, p.y)
+	var i := 0
+	while i < n - step / 2:
+		_gate_pos.append(_line[i])
+		_gate_dir.append(_tangent(i))
+		i += step
+
+
+func _tangent(i: int) -> Vector3:
+	var n := _line.size()
+	var t := _line[(i + 1) % n] - _line[(i - 1 + n) % n]
+	t.y = 0.0
+	return t.normalized()
+
+
+func _add_start_line() -> void:
+	var img := Image.create(32, 2, false, Image.FORMAT_RGB8)
+	for x in 32:
+		for y in 2:
+			img.set_pixel(x, y, Color.WHITE if (x + y) % 2 == 0 else Color.BLACK)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = ImageTexture.create_from_image(img)
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	var line := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(16.0, 0.03, 1.2)
+	line.mesh = box
+	line.material_override = mat
+	var d := _gate_dir[0]
+	line.transform = Transform3D(Basis.looking_at(d, Vector3.UP), _gate_pos[0] + Vector3.UP * 0.05)
+	add_child(line)
+
+
+func _ensure_input() -> void:
+	if InputMap.has_action("reset_track"):
+		return
+	InputMap.add_action("reset_track")
+	var e := InputEventKey.new()
+	e.physical_keycode = KEY_T
+	InputMap.action_add_event("reset_track", e)
+
+
+func ground_y(pos: Vector3, fallback: float) -> float:
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 40.0, pos + Vector3.DOWN * 40.0)
+	var hit := space.intersect_ray(q)
+	return hit.position.y if not hit.is_empty() else fallback
+
+
+## Puts the car on the line at point `index`, facing along the track.
+func place_car(c: Car, index: int) -> void:
+	var n := _line.size()
+	index = posmod(index, n)
+	var p := _line[index]
+	var y := ground_y(p, p.y)
+	c.linear_velocity = Vector3.ZERO
+	c.angular_velocity = Vector3.ZERO
+	c.global_transform = Transform3D(Basis.looking_at(_tangent(index), Vector3.UP), Vector3(p.x, y + 0.9, p.z))
+	_prev_pos = c.global_position
+
+
+## Start of the race: 20 m before the start line, so the first lap starts the clock as you cross it.
+func spawn(c: Car) -> void:
+	car = c
+	place_car(c, -4)
+
+
+func nearest_index(pos: Vector3) -> int:
+	var best := 0
+	var best_d := 1e18
+	for i in _line.size():
+		var q := _line[i]
+		var d := (q.x - pos.x) * (q.x - pos.x) + (q.z - pos.z) * (q.z - pos.z)
+		if d < best_d:
+			best_d = d
+			best = i
+	return best
+
+
+func line_points() -> PackedVector3Array:
+	return _line
+
+
+static func format_time(t: float) -> String:
+	if t < 0.0:
+		return "--:--.---"
+	var m := int(t / 60.0)
+	return "%d:%06.3f" % [m, t - m * 60.0]
+
+
+func _physics_process(delta: float) -> void:
+	if car == null:
+		return
+	if Input.is_action_just_pressed("reset_track") or car.global_position.y < _min_y - fall_limit:
+		place_car(car, nearest_index(car.global_position))
+	var pos := car.global_position
+	var before := lap_time
+	if running:
+		lap_time += delta
+	# A gate counts when it is the next one, or the one after (so one missed gate doesn't spoil the lap).
+	var g := _gate_pos.size()
+	var reach := 1 if not running else 2
+	for k in reach:
+		var target := (_next_gate + k) % g
+		var t := _cross(target, _prev_pos, pos)
+		if t < 0.0:
+			continue
+		if target == 0:
+			if running:
+				_finish_lap(before + t * delta)
+			running = true
+			lap_time = (1.0 - t) * delta
+			_next_gate = 1
+		else:
+			_next_gate += k + 1
+		break
+	_prev_pos = pos
+
+
+func _finish_lap(time: float) -> void:
+	last_time = time
+	var is_best := best_time < 0.0 or time < best_time
+	if is_best:
+		best_time = time
+	lap_completed.emit(lap, time, is_best)
+	lap += 1
+
+
+## Returns where between the two positions the gate was crossed (0..1), or -1.
+func _cross(i: int, a: Vector3, b: Vector3) -> float:
+	var d := _gate_dir[i]
+	var ra := a - _gate_pos[i]
+	var rb := b - _gate_pos[i]
+	var da := ra.dot(d)
+	var db := rb.dot(d)
+	if da >= 0.0 or db < 0.0:
+		return -1.0
+	var t := da / (da - db)
+	var hit := ra.lerp(rb, t)
+	if absf(hit.dot(Vector3.UP.cross(d))) > gate_half_width or absf(hit.y) > 25.0:
+		return -1.0
+	return t
