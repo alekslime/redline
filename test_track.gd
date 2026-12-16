@@ -25,6 +25,11 @@ func _ready() -> void:
 	engine_sound.car = car
 	add_child(engine_sound)
 
+	var flames := ExhaustFlames.new()
+	flames.car = car
+	flames.engine = engine_sound
+	add_child(flames)
+
 	squeal = TireSqueal.new()
 	squeal.car = car
 	add_child(squeal)
