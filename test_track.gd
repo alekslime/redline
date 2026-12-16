@@ -68,6 +68,10 @@ func _build_world() -> void:
 	e.background_mode = Environment.BG_SKY
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	e.glow_enabled = true              # bright lights bloom (brake lights, flames)
+	e.glow_hdr_threshold = 1.0
+	e.glow_intensity = 1.0
+	e.glow_bloom = 0.0
 	env.environment = e
 	add_child(env)
 
