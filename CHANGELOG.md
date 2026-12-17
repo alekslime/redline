@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-17, step 6: grip depends on the surface
+- Every wheel reads the ground under it. Share of the car's dry-asphalt grip, in `Circuit.FEEL`:
+  asphalt 1.0 dry / 0.74 wet, kerb 1.0 / 0.62, grass 0.50 / 0.36, sand 0.45 / 0.42.
+- Grass and sand also slow the car: 0.8 + 0.05 per m/s, and 1.5 + 0.16 per m/s (m/s²).
+- Slippery ground limits acceleration and braking. Without TC 15 % of the remaining traction is lost to wheelspin,
+  without ABS up to 20 % of the braking to locked wheels, so the aids are useful there.
+- No squeal, smoke or rubber marks on grass and sand; little squeal on a wet road.
+- On dry asphalt nothing changed (30 test manoeuvres with the Maserati, identical numbers).
+- Measured, Maserati / Zafira: 0-100 wet 4.6 / 10.1 s (dry 1.9 / 10.1); 100-0 wet 116 / 139 m (dry 93 / 94).
+- 1600 wild test runs, both cars, dry and rain: no roll-overs.
+
 ## 2026-12-17, step 5: a race with a start and an end
 - Five red start lights with tones. They go out after a random wait; the car is held until then, but the engine revs.
 - Race length: practice, 1, 3 (default), 5 or 10 laps, chosen above the conditions and saved.

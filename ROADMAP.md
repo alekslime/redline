@@ -1,8 +1,8 @@
 # Roadmap
 
 ## Next, in the order the user agreed on 2026-12-17 (one at a time)
-- [ ] Race start, laps and results (built, waiting to be judged)
-- [ ] Grip that depends on the surface: grass, sand, wet road ("a must")
+- [x] Race start, laps and results
+- [ ] Grip that depends on the surface: grass, sand, wet road (built, waiting to be judged)
 - [ ] Ghost car of the best lap, best times saved per car
 - [ ] Track details: start line, kerbs, stretched grass beside the kerbs
 - [ ] Effects: dust and grass when leaving the road, better tyre smoke
