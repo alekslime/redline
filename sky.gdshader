@@ -10,12 +10,20 @@ uniform vec3 cloud_shade : source_color;
 uniform sampler2D cloud_noise : repeat_enable, filter_linear_mipmap;
 uniform float cloud_cover = 0.3;
 uniform float energy = 1.0;
+uniform float stars = 0.0;
 
 void sky() {
 	float up = EYEDIR.y;
 	vec3 col = mix(horizon_color, top_color, pow(clamp(up, 0.0, 1.0), 0.45));
 	float facing = max(dot(EYEDIR, LIGHT0_DIRECTION), 0.0);
 	vec3 sun_tint = LIGHT0_COLOR * LIGHT0_ENERGY;
+	if (stars > 0.0 && up > 0.0 && !AT_CUBEMAP_PASS) {
+		vec3 g = EYEDIR * 140.0;
+		vec3 cell = floor(g);
+		vec3 h = fract(sin(vec3(dot(cell, vec3(12.9, 78.2, 37.7)), dot(cell, vec3(39.3, 11.1, 83.1)), dot(cell, vec3(73.1, 52.2, 9.1)))) * 43758.5);
+		float d = length(fract(g) - 0.3 - h * 0.4);
+		col += vec3(0.9, 0.95, 1.0) * step(0.985, h.x) * smoothstep(0.2, 0.05, d) * stars * (0.3 + h.y) * smoothstep(0.0, 0.35, up);
+	}
 	if (up > 0.0) {
 		// Seen on a flat layer above, so clouds crowd together towards the horizon like real ones
 		vec2 uv = EYEDIR.xz / (up + 0.12) * 0.13 + 0.35;

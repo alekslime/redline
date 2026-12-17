@@ -20,6 +20,15 @@ extends Resource
 @export var cloud_color := Color.WHITE
 @export var cloud_shade := Color(0.6, 0.65, 0.72)        ## underside of thick cloud
 
+@export_range(0.0, 1.0) var stars := 0.0
+
+@export_group("Weather and lamps")
+@export_range(0.0, 1.0) var rain := 0.0                  ## falling rain and wheel spray
+@export_range(0.0, 1.0) var wetness := 0.0               ## how wet the ground looks (grip does not change)
+@export var headlights := false
+@export var floodlights := 0.0                           ## brightness of the masts along the track; 0 = off
+@export var window_glow := 0.0                           ## lit windows in the buildings
+
 @export_group("Air")
 @export var ambient_energy := 1.0                        ## light in the shadows; lower = more contrast
 @export var haze_color := Color(0.7, 0.8, 0.9)

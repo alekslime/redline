@@ -9,9 +9,22 @@ extends VehicleBody3D
 @export var model_yaw_degrees := 180.0        ## keep 180: GLB nose faces +Z, physics forward is -Z
 @export var body_lift := 0.10                 ## raises the body over the wheels; lower = lower stance
 
+@export_group("Paint")
+@export var paint_color := Color(0.01, 0.01, 0.012)
+@export_range(0.0, 1.0) var paint_metallic := 0.35
+@export_range(0.0, 1.0) var paint_roughness := 0.38   ## of the colour layer; the lacquer on top is smooth
+@export_range(0.0, 1.0) var clearcoat := 1.0
+@export_range(0.0, 1.0) var clearcoat_roughness := 0.04
+
 @export_group("Lights")
 @export var tail_glow := 0.15                 ## tail lights when not braking
 @export var brake_glow := 10.0                 ## tail lights when braking
+@export var tail_glow_dark := 1.6             ## tail lights with the headlights on
+@export var headlight_glow := 6.0             ## how bright the lamps themselves look
+@export var headlight_energy := 30.0          ## how much they light the road
+@export var headlight_range := 130.0
+@export var headlight_spread := 16.0          ## soft extra light on the road just ahead of the car
+@export var headlight_color := Color(0.93, 0.96, 1.0)
 
 @export_group("Layout")
 @export var wheelbase := 2.75
@@ -88,6 +101,11 @@ var _front: Array[VehicleWheel3D] = []
 var _rear: Array[VehicleWheel3D] = []
 var _handbrake_amount := 0.0
 var _tail_mat: StandardMaterial3D
+var _head_mat: StandardMaterial3D
+var _paint_mat: StandardMaterial3D
+var _beams: Array[SpotLight3D] = []
+var _tail_light: OmniLight3D           ## red light on the road behind the car, only used in the dark
+var _lights_on := false
 
 
 func _ready() -> void:
@@ -115,8 +133,11 @@ func _ready() -> void:
 		var m := model_scene.instantiate() as Node3D
 		m.rotation_degrees.y = model_yaw_degrees
 		add_child(m)
+		_trim_shadows(m)
 		_attach_wheel_meshes(m)
+		_setup_paint(m)
 		_setup_tail_lights(m)
+		_setup_headlights(m)
 
 
 func _make_wheel(pos: Vector3, is_front: bool) -> VehicleWheel3D:
@@ -149,6 +170,99 @@ func _setup_tail_lights(model: Node3D) -> void:
 		_tail_mat.emission = Color(1.0, 0.0, 0.0)
 		_tail_mat.emission_energy_multiplier = tail_glow
 		mi.set_surface_override_material(0, _tail_mat)
+
+
+## Only the outer shell casts a shadow. The cockpit, engine and stickers are hidden inside it, but
+## would be drawn again for every shadow pass (about half of the car's 500 000 triangles).
+func _trim_shadows(model: Node3D) -> void:
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		var mat := mi.get_active_material(0)
+		var n := mat.resource_name if mat else ""
+		if not ("Carpaint" in n or "baked_EXT" in n or "EXT_Windows" in n):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _setup_paint(model: Node3D) -> void:
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		var mat := mi.get_active_material(0) as StandardMaterial3D
+		if mat == null or not "Carpaint" in mat.resource_name:
+			continue
+		_paint_mat = mat.duplicate()
+		_paint_mat.metallic = paint_metallic
+		_paint_mat.roughness = paint_roughness
+		_paint_mat.clearcoat_enabled = true
+		_paint_mat.clearcoat = clearcoat
+		_paint_mat.clearcoat_roughness = clearcoat_roughness
+		_paint_mat.emission_enabled = false
+		_paint_mat.albedo_texture = null      # nearly black, it would swallow every colour
+		mi.set_surface_override_material(0, _paint_mat)
+	set_paint(paint_color)
+
+
+func set_paint(c: Color) -> void:
+	paint_color = c
+	if _paint_mat:
+		_paint_mat.albedo_color = c
+
+
+func _setup_headlights(model: Node3D) -> void:
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		var mat := mi.get_active_material(0) as StandardMaterial3D
+		if mat == null or not "Emissive_Light_Front" in mat.resource_name:
+			continue
+		_head_mat = mat.duplicate()
+		_head_mat.emission_enabled = true
+		_head_mat.emission = headlight_color
+		_head_mat.emission_energy_multiplier = 0.0
+		mi.set_surface_override_material(0, _head_mat)
+	for x in [-0.68, 0.68]:
+		var l := SpotLight3D.new()
+		l.position = Vector3(x, 0.72, -2.3)
+		l.rotation_degrees = Vector3(-3.0, -signf(x) * 1.5, 0.0)     # dipped, and spread slightly outwards
+		l.light_color = headlight_color
+		l.light_energy = headlight_energy
+		l.spot_range = headlight_range
+		l.spot_angle = 30.0
+		l.spot_attenuation = 1.0
+		l.spot_angle_attenuation = 1.6
+		l.visible = false
+		add_child(l)
+		_beams.append(l)
+	# Real lamps graze the road, and grazing light hardly shows on flat ground. This one shines down
+	# from above the bonnet, so the driver can see the surface.
+	var near := SpotLight3D.new()
+	near.position = Vector3(0.0, 4.0, -2.0)
+	near.rotation_degrees.x = -16.0
+	near.light_color = headlight_color
+	near.light_energy = headlight_spread
+	near.light_specular = 0.0
+	near.spot_range = 70.0
+	near.spot_angle = 34.0
+	near.spot_attenuation = 0.8
+	near.spot_angle_attenuation = 1.2
+	near.visible = false
+	add_child(near)
+	_beams.append(near)
+	_tail_light = OmniLight3D.new()
+	_tail_light.position = Vector3(0.0, 0.7, 2.9)
+	_tail_light.light_color = Color(1.0, 0.08, 0.04)
+	_tail_light.omni_range = 7.0
+	_tail_light.light_specular = 0.0      # the lamps themselves reflect; this one would add a false spot
+	_tail_light.visible = false
+	add_child(_tail_light)
+
+
+func set_headlights(on: bool) -> void:
+	_lights_on = on
+	for l in _beams:
+		l.visible = on
+	if _tail_light:
+		_tail_light.visible = on
+	if _head_mat:
+		_head_mat.emission_energy_multiplier = headlight_glow if on else 0.0
 
 
 ## The model has all four wheels merged into one mesh each (tyre, rim, disc).
@@ -209,6 +323,9 @@ func _attach_wheel_meshes(model: Node3D) -> void:
 		# centre each wheel on its axle so it rolls true; only the model's width is kept
 		xf.origin += Vector3(shift.x - wheel.position.x, -hub.y, -hub.z)
 		piece.transform = xf
+		# of each wheel, the tyre alone gives the right shadow
+		if not "Tyre" in (part[2] as Mesh).surface_get_material(0).resource_name:
+			piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		wheels[part[1]].add_child(piece)
 	for part in parts:
 		(part[0] as MeshInstance3D).visible = false
@@ -245,7 +362,8 @@ func _physics_process(delta: float) -> void:
 	# --- Brake Lights ---
 	if _tail_mat:
 		var is_braking := brake_in > 0.0 and fwd_speed > -1.0
-		_tail_mat.emission_energy_multiplier = brake_glow if is_braking else tail_glow
+		_tail_mat.emission_energy_multiplier = brake_glow if is_braking else (tail_glow_dark if _lights_on else tail_glow)
+		_tail_light.light_energy = 2.0 if is_braking else 0.25
 
 	# --- Gearbox ---
 	in_reverse = brake_in > 0.0 and fwd_speed <= 1.0

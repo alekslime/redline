@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="LookPreset" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://look_preset.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+label = "Rain"
+sun_height = 60.0
+sun_direction = -70.0
+sun_energy = 0.25
+sun_color = Color(0.9, 0.95, 1, 1)
+sun_softness = 4.0
+sky_top = Color(0.26, 0.31, 0.37, 1)
+sky_horizon = Color(0.5, 0.55, 0.6, 1)
+sky_energy = 0.9
+cloud_cover = 0.95
+cloud_color = Color(0.52, 0.56, 0.61, 1)
+cloud_shade = Color(0.27, 0.31, 0.36, 1)
+rain = 1.0
+wetness = 1.0
+headlights = true
+floodlights = 0.0
+window_glow = 0.5
+ambient_energy = 1.15
+haze_color = Color(0.5, 0.55, 0.6, 1)
+haze_density = 0.0022
+exposure = 1.25
+contrast = 1.12
+saturation = 0.98

@@ -16,6 +16,9 @@ var menu: MenuSystem
 var top_bar: TopBar
 var gauge: Speedometer
 var atmosphere: Atmosphere
+var rain: Rain
+var smoke: TireSmoke
+var floodlights: TrackLights
 
 
 func _ready() -> void:
@@ -55,13 +58,22 @@ func _ready() -> void:
 	squeal.car = car
 	add_child(squeal)
 
-	var smoke := TireSmoke.new()
+	smoke = TireSmoke.new()
 	smoke.car = car
 	add_child(smoke)
 
 	var marks := SkidMarks.new()
 	marks.car = car
 	add_child(marks)
+
+	rain = Rain.new()
+	rain.car = car
+	add_child(rain)
+
+	if circuit:
+		floodlights = TrackLights.new()
+		floodlights.circuit = circuit
+		add_child(floodlights)
 
 	cam = ChaseCamera.new()
 	cam.target = car
@@ -93,6 +105,8 @@ func _ready() -> void:
 	layer.add_child(gauge)
 	add_child(layer)
 
+	_apply_look()
+
 	# Saved settings, then the menu (it pauses the game until RACE is pressed)
 	car.tc_on = GameSettings.tc
 	car.abs_on = GameSettings.abs_aid
@@ -123,8 +137,28 @@ func _on_option(key: String, value) -> void:
 		"mph":
 			gauge.use_mph = value
 			top_bar.use_mph = value
-		"look": atmosphere.set_look(value)
+		"look":
+			atmosphere.set_look(value)
+			_apply_look()
+		"blur": atmosphere.set_motion_blur(value)
 		"quality": atmosphere.set_quality(value)
+
+
+## The parts of a look that live outside the sky: rain, wet ground and lamps.
+func _apply_look() -> void:
+	var l := atmosphere.look
+	rain.set_amount(l.rain)
+	smoke.wet = l.wetness > 0.5
+	car.set_headlights(l.headlights)
+	if circuit:
+		circuit.set_wetness(l.wetness)
+		circuit.set_window_glow(l.window_glow)
+		floodlights.set_energy(l.floodlights)
+
+
+func _process(_delta: float) -> void:
+	if car:
+		atmosphere.follow_car(car)
 
 
 func _reload(skip: bool) -> void:

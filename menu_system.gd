@@ -360,6 +360,7 @@ func _build_video(page: Control) -> void:
 	_add_choice(page, "Graphics quality", "quality", GameSettings.QUALITY_NAMES, GameSettings.quality)
 	_add_toggle(page, "Fullscreen", "fullscreen")
 	_add_toggle(page, "VSync", "vsync")
+	_add_toggle(page, "Motion blur", "blur")
 	var row := _row(page, "Anti-aliasing (MSAA)")
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(120, 34)
@@ -379,6 +380,7 @@ func _value_of(key: String) -> bool:
 		"mph": return GameSettings.use_mph
 		"fullscreen": return GameSettings.fullscreen
 		"vsync": return GameSettings.vsync
+		"blur": return GameSettings.motion_blur
 	return false
 
 
@@ -399,6 +401,7 @@ func _set_option(key: String, v: bool) -> void:
 		"mph": GameSettings.use_mph = v
 		"fullscreen": GameSettings.fullscreen = v
 		"vsync": GameSettings.vsync = v
+		"blur": GameSettings.motion_blur = v
 	GameSettings.save_all()
 	GameSettings.apply_video(get_tree())
 	option_changed.emit(key, v)
