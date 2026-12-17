@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-17, step 16: Porsche 911 GT3 RS
+- Fifth car: the 992 GT3 RS with a full cockpit. 4.0 flat six, 465 Nm, 525 hp, 7 gears, red line at 9,000 rpm, 1,450 kg, rear-wheel drive. 0-100 in 2.9 s, computer lap 2:20.
+- Its own sound: 14 loops cut from a recording of a flat six.
+- Colours: Guards red, Racing yellow, Lizard green, Shark blue, Ruby star, Arctic grey, Jet black.
+- The rev counter goes to 10 for cars that rev past 8,500. The other cars keep their scale.
+- Each car says which materials are its cabin (`cabin_materials`), so more of it is simplified from outside. Ten Porsches cost about as much as ten Maseratis.
+
 ## 2026-12-17, step 15: Mercedes S 500
 - Fourth car: the W140 S-Class with a full cockpit. 5.0 V8, 470 Nm, 5 gears, 1,990 kg, rear-wheel drive. 0-100 in 6.4 s. It uses the V8 recording, deeper and muffled.
 - It has colours of its own: Obsidian black, Brilliant silver, Smoke silver, Almandine red, Azurite blue, Malachite green, Bornite. Its opponents wear them too.
