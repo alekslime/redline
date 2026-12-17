@@ -34,7 +34,9 @@ Choose one in the garage (up and down switch between cars and paint).
 | Mercedes S 500 (W140) | rear wheels | 320 hp | 196 km/h on this track |
 | Dodge Challenger (1970) | rear wheels | 380 hp | 212 km/h |
 
-To add a car, copy a file in `cars/`, fill in its numbers (explained in `car_spec.gd`) and add it to `CARS` in `game_settings.gd`.
+On the race screen opponents drive your car, cars of your class (race or road cars), or all cars.
+
+To add a car, copy a file in `cars/`, fill in its numbers (explained in `car_spec.gd`, measure `lap_seconds` with a computer lap) and add it to `CARS` in `game_settings.gd`.
 
 ## Best laps
 The game saves the best lap of every car, dry and wet, and shows it as a see-through ghost to race against.

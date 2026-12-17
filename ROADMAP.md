@@ -13,7 +13,11 @@
   4. Done: a full grid from `Circuit.grid_slot()`, overtaking, not driving into each other, recovery when stuck.
   5. Done: positions in the HUD and results, number and strength of opponents in the menu. Frame time with ten cars, 1080p, Quadro M3000M: about 31 ms by day, 39 ms at night.
 - [x] Frame rate: track tiles, shared wheels, lower resolution per quality level
-- [ ] Ultra takes 41 ms with ten cars: full resolution without its costly soft shadows would be a good in-between
+- [x] Resolution as its own setting (60 to 100 %), separate from quality
+- [x] Mixed races: same car, my class (race or road) or all cars
+- [ ] Ultra takes 41 ms with ten cars: its soft shadows are the costly part
+- [ ] Loading a mixed grid the first time takes up to 30 s (shaders); building them while the menu is open would hide it
+- [ ] Measure `lap_seconds` again when a car's engine, grip or aero change
 
 Both cars keep their speed and brakes as they are (user, 2026-12-17).
 
