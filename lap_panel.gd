@@ -4,10 +4,12 @@ extends Control
 ## Drawing numbers are pixels of the 1672x941 design, scaled like the other HUD parts.
 
 @export var circuit: Circuit
+@export var ghost: GhostCar
 @export var scale_factor := 648.0 / 941.0
 
 const W := 270.0
 
+var _shown_gap := 0.0
 var _med: Font
 var _bold: Font
 
@@ -39,6 +41,16 @@ func _draw() -> void:
 	var fresh := circuit.best_time >= 0.0 and circuit.best_time == circuit.last_time
 	_row(78, "BEST", circuit.best_time, fresh)
 	_row(112, "LAST", circuit.last_time, false)
+	if ghost and ghost.gap_known:
+		_gap_row(146)
+
+
+## Time behind (red) or ahead of the best lap, at this place on the track.
+func _gap_row(y: float) -> void:
+	_shown_gap = lerpf(_shown_gap, ghost.gap, 0.2)      # or the last digits are only a flicker
+	draw_colored_polygon(UiStyle.slanted(Rect2(0, y, W, 30)), UiStyle.slab(0.55))
+	draw_string(_med, Vector2(22, y + 22), "GAP", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UiStyle.dim(0.75))
+	draw_string(_med, Vector2(100, y + 22), "%+.2f" % _shown_gap, HORIZONTAL_ALIGNMENT_RIGHT, W - 122.0, 20, UiStyle.RED_LIT if _shown_gap > 0.005 else UiStyle.WHITE)
 
 
 ## `highlight` = this time was just set

@@ -22,6 +22,7 @@ var notice: Notice
 var ghost: GhostCar             ## only on the circuit
 var race: Race                  ## only on the circuit
 var start_lights: StartLights
+var _lap_panel: LapPanel
 var _car_shown := 0         # index into GameSettings.CARS; the garage can show one that is not chosen yet
 
 
@@ -109,6 +110,7 @@ func _ready() -> void:
 		var laps := LapPanel.new()
 		laps.circuit = circuit
 		hud.add_child(laps)
+		_lap_panel = laps
 		var map := Minimap.new()
 		map.circuit = circuit
 		map.car = car
@@ -128,6 +130,7 @@ func _ready() -> void:
 		ghost.car = car
 		ghost.circuit = circuit
 		add_child(ghost)
+		_lap_panel.ghost = ghost
 		race = Race.new()
 		race.car = car
 		race.circuit = circuit
