@@ -30,7 +30,7 @@ In the user's priority order. One step at a time, each judged by eye.
 - [ ] **3. Car look** (paint, colours and lights done; left: brake discs, body roll, wheel blur): clearcoat paint, reflections, headlights, tail lights, brake glow, wheel spin, suspension, body roll, paint choice
 - [ ] **4. Track look** (surfaces, kerbs, start line and floodlights done; left: trackside): road and kerb materials, tidy trackside, grass and sand clearly different from asphalt
 - [ ] **5. Effects, restrained** (rain done; left: dust off the grass, better smoke): tyre smoke, dust off the grass, optional rain and weather presets
-- [ ] **6. HUD and menus** (menus, garage and HUD built, waiting to be judged; countdown and results too): minimal transitions, car select with rotating preview, start countdown, finish screen
+- [ ] **6. HUD and menus** (menus, garage and HUD built, waiting to be judged; new rev counter 2026-12-18; countdown and results too): minimal transitions, car select with rotating preview, start countdown, finish screen
 - [ ] **7. Cameras** (seven views and look back built, waiting to be judged; left: photo mode): smoother chase, bonnet camera, photo mode without HUD
 
 The graphics quality setting (low, medium, high, ultra) started with step 1 (shadows) and grows with each step.
