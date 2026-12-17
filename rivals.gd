@@ -16,6 +16,10 @@ signal joined(car: Car)                  ## a new car was built (crashes.gd list
 @export var spread := 0.03               ## how much slower the last opponent is than the first
 @export var nerves: Array[float] = [0.45, 0.75, 0.9]     ## how often they risk something
 
+@export_group("Sound")
+@export var pop_min_rpm := 4500.0        ## opponents crackle on lift-off and upshifts above this
+@export var pop_volume_db := -2.0
+
 @export_group("Getting back on the road")
 @export var lost_after := 7.0            ## seconds an opponent may be stuck before it is put back
 @export var clear_road := 18.0           ## only where no other car is nearer than this
@@ -38,6 +42,7 @@ var _started := false                     # the lights went out
 var _wetness := 0.0
 var _lamps := false
 var _release := PackedFloat32Array()     # reaction time of every opponent
+var _pops: Array[AudioStream] = []      # the same real cracks as your own car
 var _near: Array[Node3D] = []            # smoke and dust, lent to the opponents closest to you
 
 
@@ -300,12 +305,39 @@ func _add_sound(c: Car) -> AudioStreamPlayer3D:
 	p.volume_db = -6.0
 	p.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_PHYSICS_STEP
 	c.add_child(p)
+	if c.spec.crackle:
+		var pop := AudioStreamPlayer3D.new()
+		pop.unit_size = 9.0
+		pop.max_distance = 140.0
+		c.add_child(pop)
+		c.set_meta(&"pop", pop)
 	return p
 
 
 func _play_engine(r: Racer) -> void:
+	_crackle(r)
 	var p := r.car.get_meta(&"sound") as AudioStreamPlayer3D
 	var pitch := r.car.rpm / r.car.spec.sound_top_rpm * EngineSound.TOP_PITCH / float(p.get_meta(&"pitch"))
 	p.pitch_scale = clampf(lerpf(p.pitch_scale, pitch, 0.25), 0.2, 2.0)
 	var loud := linear_to_db(r.car.spec.sound_volume) if GameSettings.opponents > 0 else 0.0      # a saloon next to a race car
+	p.set_meta(&"throttle", r.car.throttle_in)
+	p.set_meta(&"gear", r.car.gear)
 	p.volume_db = lerpf(p.volume_db, loud + (-5.0 if r.car.throttle_in > 0.2 else -12.0), 0.1)
+
+
+## A crack when an opponent lifts off or shifts up at high revs, so a car ahead sounds as alive as yours.
+func _crackle(r: Racer) -> void:
+	var pop := r.car.get_meta(&"pop", null) as AudioStreamPlayer3D
+	var p := r.car.get_meta(&"sound") as AudioStreamPlayer3D
+	if pop == null or not p.has_meta(&"gear"):
+		return
+	var lifted := float(p.get_meta(&"throttle")) > 0.4 and r.car.throttle_in < 0.1
+	var shifted := r.car.gear > int(p.get_meta(&"gear"))
+	if (lifted or shifted) and r.car.rpm > pop_min_rpm and randf() < 0.8:
+		if _pops.is_empty():
+			for i in EngineSound.POP_COUNT:
+				_pops.append(load("res://audio/pop_%d.wav" % i))
+		pop.stream = _pops.pick_random()
+		pop.pitch_scale = randf_range(0.9, 1.1)
+		pop.volume_db = pop_volume_db + randf_range(-4.0, 0.0)
+		pop.play()
