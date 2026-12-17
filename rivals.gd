@@ -1,0 +1,265 @@
+class_name Rivals
+extends Node3D
+## The computer opponents and the order of the race. They drive the same car as you, in other colours.
+## test_track.gd calls line_up() before a race and leave() after it.
+
+signal joined(car: Car)                  ## a new car was built (crashes.gd listens to it)
+
+@export var car: Car                     ## yours
+@export var circuit: Circuit
+@export var race: Race
+
+@export_group("Levels (easy, normal, hard)")
+@export var skills: Array[float] = [0.8, 0.9, 0.99]
+@export var spread := 0.03               ## how much slower the last opponent is than the first
+@export var nerves: Array[float] = [0.45, 0.75, 0.9]     ## how often they risk something
+
+@export_group("Getting back on the road")
+@export var lost_after := 7.0            ## seconds an opponent may be stuck before it is put back
+@export var clear_road := 18.0           ## only where no other car is nearer than this
+
+## Made-up drivers, front of the grid first
+const NAMES := ["MORETTI", "LINDQVIST", "OKAFOR", "HALE", "NOVAK", "DUARTE", "TANAKA", "VOGEL", "REYES"]
+const COLORS := [Color(0.6, 0.02, 0.04), Color(0.9, 0.9, 0.88), Color(0.04, 0.11, 0.32), Color(0.75, 0.42, 0.03), Color(0.02, 0.2, 0.11),
+		Color(0.6, 0.61, 0.63), Color(0.03, 0.3, 0.42), Color(0.2, 0.2, 0.21), Color(0.32, 0.03, 0.12)]
+
+var field: Array[Racer] = []             ## everyone, you included; empty when you drive alone
+var order: Array[Racer] = []             ## the same, first place first
+var you: Racer
+var clock := 0.0                         ## since the lights went out
+
+var _cars: Array[Car] = []               # kept between races, as building one takes a moment
+var _spec: CarSpec
+var _started := false                     # the lights went out
+var _wetness := 0.0
+var _lamps := false
+var _release := PackedFloat32Array()     # reaction time of every opponent
+var _near: Array[Node3D] = []            # smoke and dust, lent to the opponents closest to you
+
+
+func active() -> bool:
+	return not field.is_empty()
+
+
+## Builds the opponents and puts them on the grid ahead of you. Takes a moment the first time.
+func line_up(count: int, level: int) -> void:
+	leave()
+	if _spec != car.spec:
+		for c in _cars:
+			c.free()
+		_cars.clear()
+		_spec = car.spec
+	while _cars.size() < count:
+		var c := Car.new()
+		c.light = true
+		c.spec = _spec
+		c.paint_color = COLORS[_cars.size()]
+		_cars.append(c)
+		add_child(c)                     # builds it
+		c.set_meta(&"sound", _add_sound(c))
+		joined.emit(c)
+		remove_child(c)
+		await get_tree().process_frame
+	you = Racer.new()
+	you.car = car
+	you.name = "YOU"
+	_release.resize(count)
+	for i in count:
+		var c := _cars[i]
+		add_child(c)
+		c.reset_state()
+		circuit._stand(c, circuit.grid_slot(i))
+		c.reset_physics_interpolation()
+		c.held = true
+		c.wetness = _wetness
+		c.set_headlights(_lamps)
+		(c.get_meta(&"sound") as AudioStreamPlayer3D).play()
+		var r := Racer.new()
+		r.car = c
+		r.name = NAMES[i]
+		r.driver = c.driver if c.driver else RacingDriver.new(c, circuit)
+		c.driver = r.driver
+		r.driver.skill = skills[level] - spread * i / maxf(count - 1, 1)
+		r.driver.nerve = clampf(nerves[level] + randf_range(-0.2, 0.2), 0.0, 1.0)
+		r.driver.me = r
+		r.driver.field = field
+		_release[i] = randf_range(0.08, 0.35)
+		field.append(r)
+	field.append(you)
+	circuit.start_slot = count
+	clock = 0.0
+	_started = false
+
+
+## Call when every car stands on its place, yours too.
+func ready_to_start() -> void:
+	for r in field:
+		r.index = circuit.nearest_index(r.car.global_position)
+		r.lap = -1
+		_measure(r)
+		if r.driver:
+			r.driver.reset(r.beside)
+	_sort()
+
+
+## Takes the opponents off the track.
+func leave() -> void:
+	for e in _near:
+		e.set("car", null)               # or the smoke keeps following a car that is gone
+	for c in _cars:
+		if c.is_inside_tree():
+			remove_child(c)
+	field.clear()
+	order.clear()
+	you = null
+	circuit.start_slot = 0
+
+
+func set_weather(wetness: float, lamps: bool) -> void:
+	_wetness = wetness
+	_lamps = lamps
+	for n in _near:
+		n.set("wet", wetness > 0.5)
+	for c in _cars:
+		c.wetness = wetness
+		c.set_headlights(lamps)
+
+
+## Your place, 1 = first.
+func place() -> int:
+	return order.find(you) + 1
+
+
+## The opponent closest to you, or null.
+func nearest() -> Car:
+	var best: Car = null
+	var d := 60.0 * 60.0
+	for r in field:
+		var dd := r.car.global_position.distance_squared_to(car.global_position)
+		if r != you and dd < d:
+			d = dd
+			best = r.car
+	return best
+
+
+## Seconds between two cars, from the distance and the speed of the one behind.
+func seconds_between(ahead: Racer, behind: Racer) -> float:
+	if ahead.finish_time >= 0.0 and behind.finish_time >= 0.0:
+		return behind.finish_time - ahead.finish_time
+	return maxf(ahead.metres - behind.metres, 0.0) / maxf(behind.speed, 20.0)
+
+
+func _physics_process(delta: float) -> void:
+	if field.is_empty():
+		return
+	_started = _started or race.state == Race.State.RUNNING
+	if _started:
+		clock += delta
+	for i in field.size():
+		var r := field[i]
+		if r.driver:
+			r.car.held = not _started or clock < _release[i]
+		_track(r)
+		if r.driver:
+			if r.driver.lost > lost_after or r.car.global_position.y < circuit.lowest():
+				_put_back(r)
+			_play_engine(r)
+			r.car.visible = not _blocks_view(r.car)
+	_sort()
+	_lend_effects()
+
+
+## A car that drives into the camera would fill the whole screen.
+func _blocks_view(c: Car) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return false
+	var p := c.to_local(cam.global_position)
+	return absf(p.x) < 1.5 and absf(p.z) < 3.4 and p.y > -0.5 and p.y < 2.4
+
+
+## Follows a car along the lap and counts its laps.
+func _track(r: Racer) -> void:
+	var n := circuit.line_points().size()
+	var was := r.index
+	r.index = circuit.follow(was, r.car.global_position)
+	if was > n * 0.75 and r.index < n * 0.25:
+		r.lap += 1
+		if r.finish_time < 0.0 and race.laps > 0 and r.lap >= race.laps:
+			r.finish_time = clock
+	elif was < n * 0.25 and r.index > n * 0.75:
+		r.lap -= 1
+	_measure(r)
+
+
+func _measure(r: Racer) -> void:
+	var from := circuit.line_points()[r.index]
+	var way := circuit.direction(r.index)
+	var off := r.car.global_position - from
+	r.beside = off.dot(way.cross(Vector3.UP))
+	r.speed = r.car.linear_velocity.dot(way)
+	r.metres = (r.lap * circuit.line_points().size() + r.index) * Circuit.LINE_STEP + off.dot(way)
+
+
+func _sort() -> void:
+	order = field.duplicate()
+	order.sort_custom(func(a: Racer, b: Racer) -> bool:
+		if a.finish_time >= 0.0 and b.finish_time >= 0.0:
+			return a.finish_time < b.finish_time
+		if a.finish_time >= 0.0 or b.finish_time >= 0.0:
+			return a.finish_time >= 0.0
+		return a.metres > b.metres)
+
+
+func _put_back(r: Racer) -> void:
+	for other in field:
+		if other != r and other.car.global_position.distance_to(circuit.line_points()[r.index]) < clear_road:
+			return
+	r.car.reset_state()
+	circuit.place_car(r.car, r.index)
+	r.car.reset_physics_interpolation()
+	r.car.linear_velocity = circuit.direction(r.index) * 12.0
+	r.driver.reset(0.0)
+
+
+## Two opponents nearest to you get real smoke and dust; further away nobody would see it.
+func _lend_effects() -> void:
+	if _near.is_empty():
+		for i in 2:
+			for e in [TireSmoke.new(), GroundDust.new()]:
+				e.set("wet", _wetness > 0.5)
+				add_child(e)
+				_near.append(e)
+	var close: Array[Car] = []
+	for r in field:
+		if r != you and r.car.global_position.distance_squared_to(car.global_position) < 120.0 * 120.0:
+			close.append(r.car)
+	close.sort_custom(func(a: Car, b: Car) -> bool:
+		return a.global_position.distance_squared_to(car.global_position) < b.global_position.distance_squared_to(car.global_position))
+	for i in 2:
+		var c: Car = close[i] if i < close.size() else null
+		for k in 2:
+			var e := _near[i * 2 + k]
+			e.set("car", c)
+			if c == null:
+				for p in e.get_children():
+					(p as CPUParticles3D).emitting = false
+
+
+## One loop per opponent is enough: your own engine covers the rest.
+func _add_sound(c: Car) -> AudioStreamPlayer3D:
+	var p := AudioStreamPlayer3D.new()
+	p.stream = load("res://audio/engine_on230.wav")
+	p.unit_size = 7.0
+	p.max_distance = 160.0
+	p.volume_db = -6.0
+	p.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_PHYSICS_STEP
+	c.add_child(p)
+	return p
+
+
+func _play_engine(r: Racer) -> void:
+	var p := r.car.get_meta(&"sound") as AudioStreamPlayer3D
+	var pitch := r.car.rpm / r.car.spec.sound_top_rpm * EngineSound.TOP_PITCH / 231.5
+	p.pitch_scale = clampf(lerpf(p.pitch_scale, pitch, 0.25), 0.2, 2.0)
+	p.volume_db = lerpf(p.volume_db, -5.0 if r.car.throttle_in > 0.2 else -12.0, 0.1)
