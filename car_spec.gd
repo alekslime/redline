@@ -88,6 +88,8 @@ extends Resource
 @export var steer_fade_speed := 60.0
 
 @export_group("Grip & Suspension")
+@export var corner_accel := 18.0              ## m/s² this car holds in a corner on dry asphalt; computer drivers plan with it
+@export var brake_accel := 4.3               ## the same for braking
 @export var front_grip := 2.4              ## keep grip BELOW the tip-over limit; front > rear = understeer
 @export var rear_grip := 2.3
 @export var suspension_stiffness := 60.0
