@@ -8,6 +8,8 @@ extends CompositorEffect
 @export var samples := 10
 
 var car_transform := Transform3D.IDENTITY
+var other_box := AABB()               ## the same for a second car, the ghost; empty = there is none
+var other_transform := Transform3D.IDENTITY
 
 var sharp_box := AABB()               ## the car, in its own space; starts just above the road
 
@@ -38,7 +40,7 @@ func _setup() -> void:
 	st.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
 	_linear = _rd.sampler_create(st)
 	_nearest = _rd.sampler_create(RDSamplerState.new())    # depth can't be smoothed
-	_buffer = _rd.uniform_buffer_create(176)
+	_buffer = _rd.uniform_buffer_create(272)
 
 
 func _notification(what: int) -> void:
@@ -75,6 +77,10 @@ func _render_callback(_type: int, data: RenderData) -> void:
 	_add_matrix(floats, Projection(car_transform.affine_inverse()) * inv)
 	var a := sharp_box.position
 	var b := sharp_box.end
+	floats.append_array([a.x, a.y, a.z, 0.0, b.x, b.y, b.z, 0.0])
+	_add_matrix(floats, Projection(other_transform.affine_inverse()) * inv)
+	a = other_box.position
+	b = other_box.end
 	floats.append_array([a.x, a.y, a.z, 0.0, b.x, b.y, b.z, 0.0])
 	# Scaled by frame time, so the blur looks the same at 40 and at 120 fps
 	floats.append_array([strength * (1.0 / 60.0) / maxf(dt, 0.004), longest, float(samples), 0.0])

@@ -141,10 +141,15 @@ func set_motion_blur(level: int) -> void:
 
 
 ## The blur needs to know where the car is, to keep it sharp. test_track.gd calls this every frame.
-func follow_car(car: Car) -> void:
+func follow_car(car: Car, ghost: GhostCar = null) -> void:
 	if _blur:
 		_blur.sharp_box = car.spec.sharp_box
 		_blur.car_transform = car.get_global_transform_interpolated()
+		if ghost and ghost.visible:
+			_blur.other_box = car.spec.sharp_box       # always the same model as your own
+			_blur.other_transform = ghost.get_global_transform_interpolated()
+		else:
+			_blur.other_box = AABB()
 
 
 func _cloud_texture() -> ImageTexture:

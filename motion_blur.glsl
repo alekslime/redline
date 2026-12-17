@@ -1,6 +1,6 @@
 #[compute]
 #version 450
-// Blurs the world along the way it moved since the last frame. Pixels inside the car's box stay sharp
+// Blurs the world along the way it moved since the last frame. Pixels inside a car's box stay sharp
 // and are never smeared into the background, because the camera travels with the car.
 
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
@@ -13,6 +13,9 @@ layout(set = 0, binding = 3, std140) uniform Data {
 	mat4 to_car;       // this frame's clip space -> car space
 	vec4 box_min;
 	vec4 box_max;
+	mat4 to_other;     // the same for a second car (the ghost); its box is empty when there is none
+	vec4 other_min;
+	vec4 other_max;
 	vec4 params;       // x strength, y longest blur (fraction of the screen), z samples
 } d;
 
@@ -22,9 +25,28 @@ vec4 clip_at(vec2 uv) {
 }
 
 bool on_car(vec2 uv) {
-	vec4 p = d.to_car * clip_at(uv);
+	vec4 at = clip_at(uv);
+	vec4 p = d.to_car * at;
 	p.xyz /= p.w;
-	return all(greaterThan(p.xyz, d.box_min.xyz)) && all(lessThan(p.xyz, d.box_max.xyz));
+	if (all(greaterThan(p.xyz, d.box_min.xyz)) && all(lessThan(p.xyz, d.box_max.xyz))) {
+		return true;
+	}
+	// The ghost is see-through, so the depth is that of the world behind it. Any pixel that looks
+	// through its box on the way there counts.
+	if (d.other_max.x <= d.other_min.x) {
+		return false;
+	}
+	vec4 far = d.to_other * at;
+	vec4 near = d.to_other * vec4(at.xy, 1.0, 1.0);
+	vec3 from = near.xyz / near.w;
+	vec3 way = far.xyz / far.w - from;
+	vec3 a = (d.other_min.xyz - from) / way;
+	vec3 b = (d.other_max.xyz - from) / way;
+	vec3 lo = min(a, b);
+	vec3 hi = max(a, b);
+	float enter = max(max(lo.x, lo.y), max(lo.z, 0.0));
+	float leave = min(min(hi.x, hi.y), min(hi.z, 1.0));
+	return enter < leave;
 }
 
 void main() {
