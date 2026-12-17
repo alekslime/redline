@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-17, step 11: a full grid
+- Up to nine opponents in your car model, each with its own colour and name. You start last. Choose how many and how good in the RACE menu; practice is alone.
+- They overtake, defend nothing, and take risks: late braking and squeezing past. Stuck cars turn round or are put back on the road.
+- Crashes: sparks, dust and a crunch. At high speed a touch can spin both cars.
+- Your place, the order and the gaps are top left; opponents are on the minimap; the results show the finishing order. No ghost in these races.
+- Feel: after a hard hit by another car, rear grip drops by up to half and the spin guard is off, for at most 1.6 s. Otherwise unchanged (30 test manoeuvres identical).
+- Night: the moon casts no shadows and floodlights reach less far. With ten cars on the grid a frame went from 50 to 37 ms.
+
 ## 2026-12-17, step 10b: a computer driver
 - `racing_driver.gd` drives a car with the same pedals, steering and grip as the player. Not visible in the game yet.
 - Flying laps, without leaving the road: Maserati 2:17 dry, 2:34 wet; Zafira 2:58 dry, 3:13 wet.
