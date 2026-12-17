@@ -54,7 +54,9 @@ func line_up(count: int, level: int) -> void:
 		c.light = true
 		c.spec = _spec
 		var own := _spec.own_paints          # front of the grid first, like COLORS
-		c.paint_color = COLORS[_cars.size()] if own.is_empty() else own[(_cars.size() + 1) % own.size()][1]
+		var pick := (_cars.size() + 1) % maxi(own.size(), 1)
+		c.paint_color = COLORS[_cars.size()] if own.is_empty() else own[pick][1]
+		c.design = "" if own.is_empty() else GameSettings.design(_spec, pick)
 		_cars.append(c)
 		add_child(c)                     # builds it
 		c.set_meta(&"sound", _add_sound(c))

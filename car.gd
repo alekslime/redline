@@ -12,7 +12,7 @@ signal rebuilt                                ## another car was chosen; the old
 
 @export_group("Paint")
 @export var paint_color := Color(0.01, 0.01, 0.012)
-@export var livery := false                   ## the race livery that comes with the model, instead of the colour
+@export var design := ""                      ## a race livery instead of the colour; see GameSettings.design
 @export_range(0.0, 1.0) var paint_metallic := 0.35
 @export_range(0.0, 1.0) var paint_roughness := 0.38   ## of the colour layer; the lacquer on top is smooth
 @export_range(0.0, 1.0) var clearcoat := 1.0
@@ -145,8 +145,7 @@ var abs_active := false
 var esp_active := false
 var _shift_timer := 0.0
 
-const LIVERY_SCALE := 0.00111                  ## from the model file (KHR_texture_transform)
-const LIVERY_OFFSET := Vector3(0.001, -0.002, 0.0)
+const LIVERY_OFFSET := Vector3(0.001, -0.002, 0.0)    ## from the model file (KHR_texture_transform), with CarSpec.livery_scale
 const SUSPENSION_REST := 0.15
 const BODY := 4                                ## "corner" of parts that are not on a wheel
 var _front: Array[VehicleWheel3D] = []
@@ -397,7 +396,7 @@ func _apply_finishes(model: Node3D) -> void:
 		var f: Array = finishes[mat.resource_name]
 		mat = mat.duplicate()
 		mat.albedo_color = f[0]
-		if not tyre_material in mat.resource_name:      # the tread keeps its picture
+		if not _is(tyre_material, mat.resource_name):      # the tread keeps its picture
 			mat.albedo_texture = null
 		mat.metallic = f[1]
 		mat.roughness = f[2]
@@ -411,7 +410,7 @@ func _setup_tail_lights(model: Node3D) -> void:
 		var mat := mi.get_active_material(0) as StandardMaterial3D
 		if mat == null:
 			continue
-		if tail_picture_material != "" and tail_picture_material in mat.resource_name:
+		if tail_picture_material != "" and _is(tail_picture_material, mat.resource_name):
 			_tail_picture_mat = mat.duplicate()
 			_tail_picture_mat.emission_enabled = true
 			_tail_picture_mat.emission = Color(1.0, 0.04, 0.02)
@@ -420,7 +419,7 @@ func _setup_tail_lights(model: Node3D) -> void:
 			mi.set_surface_override_material(0, _tail_picture_mat)
 			_glow_tail(tail_glow)
 			continue
-		if not tail_material in mat.resource_name:
+		if not _is(tail_material, mat.resource_name):
 			continue
 		_tail_mat = mat.duplicate()
 		_tail_mat.emission_enabled = true
@@ -449,16 +448,21 @@ func _trim_shadows(model: Node3D) -> void:
 
 func _any_in(parts: Array[String], text: String) -> bool:
 	for p in parts:
-		if p in text:
+		if _is(p, text):
 			return true
 	return false
+
+
+## Whether a material name from the car's file means this material.
+func _is(part: String, text: String) -> bool:
+	return text == part.trim_suffix("$") if part.ends_with("$") else part in text
 
 
 func _setup_paint(model: Node3D) -> void:
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		var mat := mi.get_active_material(0) as StandardMaterial3D
-		if mat == null or not paint_material in mat.resource_name:
+		if mat == null or not _is(paint_material, mat.resource_name):
 			continue
 		if _paint_mat == null:
 			_paint_mat = _make_paint(mat)
@@ -476,20 +480,20 @@ func _make_paint(mat: StandardMaterial3D) -> StandardMaterial3D:
 	p.emission_enabled = false
 	if spec.has_livery:
 		_livery_tex = mat.albedo_texture
-		# The model stores the livery's coordinates about 900 times too large, with a correction that
-		# the import drops. Without it the whole livery repeats on every few millimetres of the car.
-		p.uv1_scale = Vector3(LIVERY_SCALE, LIVERY_SCALE, 1.0)
-		p.uv1_offset = LIVERY_OFFSET
+		if spec.livery_scale != 1.0:
+			p.uv1_scale = Vector3(spec.livery_scale, spec.livery_scale, 1.0)
+			p.uv1_offset = LIVERY_OFFSET
 		p.texture_repeat = true       # the coordinates count from -2 to -1
 		p.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return p
 
 
-func set_paint(c: Color, use_livery := livery) -> void:
-	livery = use_livery and spec.has_livery
+func set_paint(c: Color, new_design := design) -> void:
+	design = new_design if spec.has_livery else ""
+	var livery := design != ""
 	paint_color = c
 	if _paint_mat:
-		_paint_mat.albedo_texture = _livery_tex if livery else null
+		_paint_mat.albedo_texture = (_livery_tex if design == "model" else load(design)) if livery else null
 		_paint_mat.albedo_color = Color.WHITE if livery else c
 		_paint_mat.metallic = 0.0 if livery else paint_metallic      # metal would dull the printed colours
 
@@ -498,13 +502,16 @@ func _setup_headlights(model: Node3D) -> void:
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		var mat := mi.get_active_material(0) as StandardMaterial3D
-		if mat == null or not head_material in mat.resource_name:
+		if mat == null or not _is(head_material, mat.resource_name):
 			continue
 		if _head_mat == null:
 			_head_mat = mat.duplicate()
 			_head_mat.emission_enabled = true
 			_head_mat.emission = headlight_color
 			_head_mat.emission_energy_multiplier = 0.0
+			if spec.head_picture:
+				_head_mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+				_head_mat.emission_texture = mat.albedo_texture
 		mi.set_surface_override_material(0, _head_mat)
 	for x in [-headlight_position.x, headlight_position.x]:
 		var l := SpotLight3D.new()
@@ -559,7 +566,7 @@ func _tyre_boxes(model: Node3D) -> Array[AABB]:
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		var mat := mi.get_active_material(0)
-		if mat == null or not tyre_material in mat.resource_name:
+		if mat == null or not _is(tyre_material, mat.resource_name):
 			continue
 		var xf := _to_car(mi)
 		for v: Vector3 in mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
@@ -624,10 +631,10 @@ func _attach_wheel_meshes(model: Node3D) -> void:
 				parts.append([mi, corner, mesh, xf])
 
 	var all := _front + _rear
-	var mid_z := 0.0
+	var mid := Vector3.ZERO
 	for box in tyres:
-		mid_z += box.get_center().z * 0.25
-	var shift := Vector3(0.0, body_lift, -mid_z)    # centre the body over the physics wheels
+		mid += box.get_center() * 0.25
+	var shift := Vector3(-mid.x, body_lift, -mid.z)    # centre the body over the physics wheels
 	model.position += shift
 	for part in parts:
 		var piece := MeshInstance3D.new()
@@ -639,7 +646,7 @@ func _attach_wheel_meshes(model: Node3D) -> void:
 		xf.origin += Vector3(shift.x - wheel.position.x, -hub.y, -hub.z)
 		piece.transform = xf
 		# of each wheel, the tyre alone gives the right shadow
-		if not tyre_material in (part[2] as Mesh).surface_get_material(0).resource_name:
+		if not _is(tyre_material, (part[2] as Mesh).surface_get_material(0).resource_name):
 			piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		all[part[1]].add_child(piece)
 	for part in parts:
