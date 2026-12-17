@@ -3,8 +3,8 @@
 ## Next, in the order the user agreed on 2026-12-17 (one at a time)
 - [x] Race start, laps and results
 - [x] Grip that depends on the surface: grass, sand, wet road
-- [ ] Ghost car of the best lap, best times saved per car (built, waiting to be judged)
-- [ ] Track details: start line, kerbs, stretched grass beside the kerbs, dark gaps between the floodlights at night
+- [x] Ghost car of the best lap, best times saved per car
+- [ ] Track details: start line, kerbs, stretched grass beside the kerbs, dark gaps between the floodlights at night (built, waiting to be judged)
 - [ ] Effects: dust and grass when leaving the road, better tyre smoke
 - [ ] Computer opponents; the racing line has to stay on the road first
 
@@ -17,7 +17,7 @@ In the user's priority order. One step at a time, each judged by eye.
 - [x] **1. Lighting and atmosphere**: sky, sun, shadows, ambient light, fog; time-of-day presets as exported values
 - [ ] **2. Post-processing, subtle** (built with motion blur, waiting to be judged): tonemapping, gentle bloom, SSAO, soft grading, light FOV push with speed
 - [ ] **3. Car look** (paint, colours and lights done; left: brake discs, body roll, wheel blur): clearcoat paint, reflections, headlights, tail lights, brake glow, wheel spin, suspension, body roll, paint choice
-- [ ] **4. Track look** (road, grass and sand surfaces done; left: kerbs, trackside, start line): road and kerb materials, tidy trackside, grass and sand clearly different from asphalt
+- [ ] **4. Track look** (surfaces, kerbs, start line and floodlights done; left: trackside): road and kerb materials, tidy trackside, grass and sand clearly different from asphalt
 - [ ] **5. Effects, restrained** (rain done; left: dust off the grass, better smoke): tyre smoke, dust off the grass, optional rain and weather presets
 - [ ] **6. HUD and menus** (menus, garage and HUD built, waiting to be judged; countdown and results too): minimal transitions, car select with rotating preview, start countdown, finish screen
 - [ ] **7. Cameras** (seven views and look back built, waiting to be judged; left: photo mode): smoother chase, bonnet camera, photo mode without HUD
