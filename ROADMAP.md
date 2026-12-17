@@ -7,9 +7,7 @@
 - [x] Track details: start line, kerbs, stretched grass beside the kerbs, dark gaps between the floodlights at night
 - [x] Effects: dust and grass when leaving the road, better tyre smoke
 - [ ] Computer opponents, in this order:
-  1. Racing line: 136 of its 1387 points are off the asphalt and 235 are closer than 1.2 m to an edge
-     (`tools/check_line.gd`; worst around points 207-275). Move those to the road, then smooth.
-     Lap gates, minimap, floodlights, grid and saved laps use the same line: check them afterwards.
+  1. Done: a racing line inside the white lines, with the room to either side (`tools/make_line.py`, check with `tools/check_line.gd`).
   2. Target speed for every point, from the bend, the car's grip and its brakes; lower in the rain.
   3. One car that drives clean laps by itself. `car.gd` reads the keyboard directly, so give it inputs that a driver can set.
   4. A full grid from `Circuit.grid_slot()`, overtaking, not driving into each other, recovery when stuck.
