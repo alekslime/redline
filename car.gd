@@ -644,6 +644,8 @@ func _physics_process(delta: float) -> void:
 			if w in driven:
 				_push(w, pull * _traction(w, drive * 0.5, hand))
 
+	_plough()
+
 	# --- Drift: only the handbrake loosens the rear end ---
 	var side := global_transform.basis.x.dot(linear_velocity)
 	var angle := atan2(side, maxf(fwd_speed, 0.0)) if speed > 8.0 else 0.0
@@ -768,6 +770,21 @@ func _abs_factor(w: VehicleWheel3D, brake_in: float) -> float:
 		return 1.0
 	abs_active = true 
 	return clampf((grip - 0.3) / 0.55, 0.2, 1.0)
+
+
+## Grass and sand slow the car down. Pushes at the height of the centre of mass, so sand never trips the car over.
+func _plough() -> void:
+	var wheels := _front + _rear
+	for i in 4:
+		if not wheels[i].is_in_contact() or _feel[i].get("hard", true):
+			continue
+		var v := linear_velocity.slide(global_basis.y)
+		var speed := v.length()
+		if speed < 0.05:
+			continue
+		var slow: float = (_feel[i].roll + _feel[i].plough * speed) * minf(speed, 1.0)      # nothing left to brake at a standstill
+		var arm := (wheels[i].global_position - global_position).slide(global_basis.y) + global_basis * Vector3(0.0, center_of_mass.y, 0.0)
+		apply_force(-v / speed * slow * mass * 0.25, arm)
 
 
 ## Brakes are set for dry asphalt. With less grip they can do less, and a wheel that locks does worse still: ABS prevents that.
