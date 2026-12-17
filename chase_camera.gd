@@ -55,6 +55,7 @@ func _physics_process(delta: float) -> void:
 	# --- Hood / cockpit view: locked to the car ---
 	if mode == Mode.HOOD:
 		global_transform = target.global_transform * Transform3D(Basis.IDENTITY, hood_offset)
+		_land()
 		return
 
 	# --- Heading: blend car nose with travel direction ---
@@ -81,6 +82,13 @@ func _physics_process(delta: float) -> void:
 
 	var look := target.global_position + Vector3.UP * look_height + _heading * look_ahead * t
 	look_at(look)
+	_land()
+
+
+## After a jump (new view, car put back) the engine must not glide the camera to the new place.
+func _land() -> void:
+	if _snap:
+		reset_physics_interpolation()
 	_snap = false
 
 

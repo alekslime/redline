@@ -4,13 +4,25 @@ extends Node3D
 ## What each time of day looks like is in looks/*.tres; how much the machine spends on it is the
 ## quality setting (GameSettings.quality: low, medium, high, ultra).
 
-const LOOKS: Array[String] = ["res://looks/midday.tres", "res://looks/golden_hour.tres", "res://looks/overcast.tres"]
+const LOOKS: Array[String] = ["res://looks/midday.tres", "res://looks/golden_hour.tres", "res://looks/overcast.tres",
+		"res://looks/night.tres", "res://looks/rain.tres"]
 
 @export var look: LookPreset
 
 @export_group("Shadow quality (low, medium, high, ultra)")
 @export var shadow_map_sizes: Array[int] = [2048, 4096, 4096, 8192]
 @export var shadow_distances: Array[float] = [100.0, 150.0, 220.0, 350.0]   ## metres; further = less sharp up close
+
+@export_group("Sharpness (low, medium, high, ultra)")
+@export var render_scales: Array[float] = [0.67, 0.8, 1.0, 1.0]   ## share of the full resolution the 3D view is drawn at
+
+@export_group("Contact shadows (ambient occlusion)")
+@export var ao_radius := 1.6            ## metres
+@export var ao_strength := 3.2
+@export var ao_on_sunlit := 0.25        ## how much it also darkens surfaces in direct sun
+
+@export_group("Motion blur")
+@export var blur_strength := 0.55
 
 @export_group("Glow")
 @export var glow_intensity := 0.5
@@ -26,6 +38,8 @@ const _FILTERS := [
 static var _clouds: ImageTexture      ## made once and kept, so a restart does not wait for it again
 
 var _quality := 2
+var _blur: MotionBlur
+var _compositor := Compositor.new()
 var _env := Environment.new()
 var _sun := DirectionalLight3D.new()
 var _sky_mat := ShaderMaterial.new()
@@ -47,11 +61,19 @@ func _ready() -> void:
 	_env.adjustment_enabled = true
 	var world := WorldEnvironment.new()
 	world.environment = _env
+	world.compositor = _compositor
 	add_child(world)
 
 	_sun.shadow_enabled = true
 	add_child(_sun)
 
+	_env.ssao_radius = ao_radius
+	_env.ssao_intensity = ao_strength
+	_env.ssao_light_affect = ao_on_sunlit
+	_env.ssr_max_steps = 48
+	_env.ssr_fade_in = 0.2
+
+	set_motion_blur(GameSettings.motion_blur)
 	set_quality(GameSettings.quality)
 	set_look(GameSettings.look)
 
@@ -74,6 +96,7 @@ func apply() -> void:
 	_sky_mat.set_shader_parameter("cloud_shade", look.cloud_shade)
 	_sky_mat.set_shader_parameter("cloud_cover", look.cloud_cover)
 	_sky_mat.set_shader_parameter("energy", look.sky_energy)
+	_sky_mat.set_shader_parameter("stars", look.stars)
 
 	_env.ambient_light_energy = look.ambient_energy
 	_env.fog_light_color = look.haze_color
@@ -83,6 +106,7 @@ func apply() -> void:
 	_env.adjustment_saturation = look.saturation
 	_env.glow_intensity = glow_intensity
 	_env.glow_hdr_threshold = glow_threshold
+	_apply_reflections()
 
 
 ## Real soft edges and blended splits cost about 15 ms a frame on a Quadro M3000M, so only Ultra has
@@ -92,6 +116,27 @@ func _apply_softness() -> void:
 	_sun.light_angular_distance = look.sun_softness if ultra else 0.0
 	_sun.shadow_blur = 1.0 if ultra else 1.0 + look.sun_softness * 0.8
 	_sun.directional_shadow_blend_splits = ultra
+
+
+## Mirror images on the road are only worth their cost when it is wet.
+func _apply_reflections() -> void:
+	_env.ssr_enabled = look != null and look.wetness > 0.3 and _quality >= 2
+
+
+func set_motion_blur(on: bool) -> void:
+	if on and _blur == null:
+		_blur = MotionBlur.new()
+		_blur.strength = blur_strength
+	var effects: Array[CompositorEffect] = []
+	if on:
+		effects.append(_blur)
+	_compositor.compositor_effects = effects
+
+
+## The blur needs to know where the car is, to keep it sharp. test_track.gd calls this every frame.
+func follow_car(car: Node3D) -> void:
+	if _blur:
+		_blur.car_transform = car.get_global_transform_interpolated()
 
 
 func _cloud_texture() -> ImageTexture:
@@ -118,5 +163,13 @@ func set_quality(level: int) -> void:
 	_sun.directional_shadow_max_distance = shadow_distances[level]
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if level == 0 \
 			else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	var view := get_viewport()
+	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if render_scales[level] < 1.0 else Viewport.SCALING_3D_MODE_BILINEAR
+	view.scaling_3d_scale = render_scales[level]
+	_env.ssao_enabled = level >= 1
+	RenderingServer.environment_set_ssao_quality(
+			RenderingServer.ENV_SSAO_QUALITY_HIGH if level == 3 else RenderingServer.ENV_SSAO_QUALITY_LOW,
+			level < 3, 0.5, 2, 50.0, 300.0)
 	if look:
 		_apply_softness()
+		_apply_reflections()

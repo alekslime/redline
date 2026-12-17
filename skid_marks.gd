@@ -30,6 +30,7 @@ func _ready() -> void:
 	mmi.multimesh = _mm
 	mmi.custom_aabb = AABB(Vector3(-5000, -100, -5000), Vector3(10000, 200, 10000))
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF    # marks never move
 	add_child(mmi)
 
 
