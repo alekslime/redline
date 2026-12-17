@@ -1,99 +1,148 @@
 class_name MenuSystem
 extends CanvasLayer
-## Main menu, pause menu and settings, built in code like the rest of the HUD.
+## Main menu, conditions, garage, pause menu and settings, built in code like the rest of the HUD.
 ## test_track.gd creates it, calls show_main() (or start_game()) and listens to the signals.
 ## It pauses the game tree while a menu is open. Esc = pause / back.
 ## Sizes are for the 1152x648 base window; the project's canvas_items stretch scales them.
 
+signal view_changed(view: View)
 signal start_requested
 signal resume_requested
 signal restart_requested
 signal main_menu_requested
-signal option_changed(key: String, value)   ## "tc" "abs" "esp" "manual" "mph" "look" "quality" (the rest is applied here)
+signal option_changed(key: String, value)   ## "tc" "abs" "esp" "manual" "mph" "look" "quality" "blur" (the rest is applied here)
+signal look_previewed(index: int)           ## shown behind the menu, not chosen yet
+signal paint_previewed(index: int)
 
-enum View { NONE, MAIN, PAUSE, SETTINGS }
+enum View { NONE, MAIN, CONDITIONS, GARAGE, PAUSE, SETTINGS }
 
 @export var car: Car
-@export var title := "REDLINE"
 @export var subtitle := ""
+@export var car_name := "MASERATI GT3"
 
-const ACCENT := Color(1.0, 0.72, 0.1)
-const INK := Color(0.1, 0.12, 0.16)
-const FONT_REG := "res://fonts/Saira.ttf"
-const FONT_ITALIC := "res://fonts/Saira-Italic.ttf"
+const MARGIN := 64.0
+const PANEL_X := 400.0          ## left edge of the settings panel
 
 var screen := View.NONE
 
 var _return_to := View.MAIN
 var _root: Control
+var _shade: TextureRect         # darkens the left side, so text reads on any background
+var _foot: TextureRect          # the same for the bottom, behind the cards
+var _head: TextureRect         # and for the top, behind the title
 var _dim: ColorRect
-var _side: PanelContainer
-var _side_title: Label
-var _side_sub: Label
-var _side_buttons: VBoxContainer
-var _settings: PanelContainer
+var _cover: ColorRect           # black with the logo, while loading and between menu and race
+var _logo: TextureRect
+var _title: Label
+var _sub: Label
+var _hint: Label
+var _list: MenuList
+var _panel: PanelContainer
+var _look_cards: HBoxContainer
+var _paint_cards: HBoxContainer
 var _pages: Array[Control] = []
-var _tabs: Array[Button] = []
-var _toggles := {}        # option key -> Button
-var _key_buttons := {}    # action -> Button
+var _toggles := {}              # option key -> OptionRow
+var _key_rows := {}             # action -> OptionRow
 var _capturing := ""
-var _med: Font
-var _bold: Font
+var _tween: Tween
+var _cover_tween: Tween
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS    # keep working while the game is paused
 	layer = 10
-	_med = _font(FONT_REG, 500)
-	_bold = _font(FONT_ITALIC, 700)
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_root.theme = _make_theme()
+	var theme := Theme.new()
+	theme.default_font = UiStyle.font(500)
+	theme.default_font_size = 18
+	theme.set_color("font_color", "Label", UiStyle.WHITE)
+	_root.theme = theme
 	add_child(_root)
-	_dim = ColorRect.new()
-	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_dim.mouse_filter = Control.MOUSE_FILTER_STOP    # nothing behind the menu gets clicks
-	_root.add_child(_dim)
-	_build_side()
+	_build_background()
+	_build_text()
 	_build_settings()
-	_hide_all()
+	_build_cards()
+	_build_cover()
+	_root.visible = false
 
 
 # ------------------------------------------------------------------ public
 
 func show_main() -> void:
-	screen = View.MAIN
-	_return_to = View.MAIN
-	_open_side(title, subtitle, [
-		["RACE", start_game],
-		["SETTINGS", _open_settings],
+	_open(View.MAIN, "", subtitle, [
+		["RACE", show_conditions],
+		["GARAGE", show_garage],
+		["SETTINGS", show_settings],
 		["QUIT", _quit],
-	], 0.35)
+	])
+
+
+func show_conditions() -> void:
+	_open(View.CONDITIONS, "CONDITIONS", subtitle, [])
+	(_look_cards.get_child(GameSettings.look) as Control).grab_focus()
+
+
+func show_garage() -> void:
+	_open(View.GARAGE, "GARAGE", car_name, [])
+	(_paint_cards.get_child(GameSettings.paint) as Control).grab_focus()
 
 
 func show_pause() -> void:
-	screen = View.PAUSE
-	_return_to = View.PAUSE
-	_open_side("PAUSED", subtitle, [
+	_open(View.PAUSE, "PAUSED", subtitle, [
 		["RESUME", _resume],
 		["RESTART", _restart],
-		["SETTINGS", _open_settings],
+		["SETTINGS", show_settings],
 		["MAIN MENU", _to_main],
 		["QUIT", _quit],
-	], 0.5)
+	])
+
+
+func show_settings() -> void:
+	_return_to = View.PAUSE if screen == View.PAUSE else View.MAIN
+	_open(View.SETTINGS, "SETTINGS", "", [
+		["DRIVING", _show_page.bind(0, true)],
+		["CONTROLS", _show_page.bind(1, true)],
+		["AUDIO", _show_page.bind(2, true)],
+		["VIDEO", _show_page.bind(3, true)],
+		["BACK", _close_settings],
+	])
+	_sync_toggles()
+	_show_page(0, false)
 
 
 ## Closes any menu and unpauses.
 func start_game() -> void:
-	var first := screen == View.MAIN
-	_hide_all()
+	var first := screen != View.NONE and screen != View.PAUSE
+	_close()
+	_cover.modulate.a = 1.0
+	fade_cover()
 	if first:
 		start_requested.emit()
+
+
+## Black with the logo, at once. fade_cover() takes it away.
+func show_cover() -> void:
+	if _cover_tween:
+		_cover_tween.kill()
+	_cover.visible = true
+	_cover.modulate.a = 1.0
+
+
+func fade_cover(seconds := 0.6) -> void:
+	if _cover_tween:
+		_cover_tween.kill()
+	_cover.visible = true
+	_cover_tween = create_tween()
+	_cover_tween.tween_property(_cover, "modulate:a", 0.0, seconds).set_trans(Tween.TRANS_SINE)
+	_cover_tween.tween_callback(_cover.hide)
 
 
 # ------------------------------------------------------------------ input
 
 func _input(event: InputEvent) -> void:
+	if _cover.visible and _cover.modulate.a > 0.9:
+		return
 	if _capturing != "":
 		var k := event as InputEventKey
 		if k and k.pressed and not k.echo:
@@ -112,7 +161,13 @@ func _input(event: InputEvent) -> void:
 			View.PAUSE:
 				_resume()
 			View.SETTINGS:
-				_close_settings()
+				_back_in_settings()
+			View.CONDITIONS:
+				look_previewed.emit(GameSettings.look)     # nothing was chosen
+				show_main()
+			View.GARAGE:
+				paint_previewed.emit(GameSettings.paint)
+				show_main()
 			_:
 				return
 		get_viewport().set_input_as_handled()
@@ -121,7 +176,7 @@ func _input(event: InputEvent) -> void:
 # ------------------------------------------------------------------ actions
 
 func _resume() -> void:
-	_hide_all()
+	_close()
 	resume_requested.emit()
 
 
@@ -137,236 +192,297 @@ func _quit() -> void:
 	get_tree().quit()
 
 
-func _hide_all() -> void:
+func _close() -> void:
 	screen = View.NONE
 	_capturing = ""
 	_root.visible = false
-	_side.visible = false
-	_settings.visible = false
+	var f := get_viewport().gui_get_focus_owner()
+	if f:
+		f.release_focus()      # or Space (handbrake) would still press a hidden button
 	get_tree().paused = false
+	view_changed.emit(screen)
 
 
-func _open_side(head: String, sub: String, entries: Array, dim: float) -> void:
+## Shows one screen: text on the left, then whatever belongs to it, sliding in softly.
+func _open(view: View, head: String, sub: String, entries: Array) -> void:
+	screen = view
 	get_tree().paused = true
 	_root.visible = true
-	_dim.color = Color(0, 0, 0, dim)
-	_settings.visible = false
-	_side.visible = true
-	_side_title.text = head
-	_side_title.add_theme_font_size_override("font_size", 64 if head == title else 44)
-	_side_sub.text = sub
-	_side_sub.visible = sub != ""
-	for c in _side_buttons.get_children():
-		_side_buttons.remove_child(c)
-		c.queue_free()
+	_dim.visible = view == View.PAUSE or (view == View.SETTINGS and _return_to == View.PAUSE)
+	_logo.visible = view == View.MAIN
+	_title.visible = head != ""
+	_title.text = head
+	_sub.visible = sub != ""
+	_sub.text = sub
+	_sub.position.y = 148.0 if view == View.MAIN else 114.0
+	_list.position.y = 218.0 if view == View.MAIN else 178.0
+	_panel.visible = view == View.SETTINGS
+	_look_cards.visible = view == View.CONDITIONS
+	_paint_cards.visible = view == View.GARAGE
+	_foot.visible = view == View.CONDITIONS or view == View.GARAGE
+	_head.visible = _foot.visible
+	_shade.visible = not _foot.visible
+	_list.clear()
 	for e in entries:
-		var b := _button(e[0])
-		b.pressed.connect(e[1])
-		_side_buttons.add_child(b)
+		_list.add(e[0], e[1])
+	if not entries.is_empty():
+		_list.focus_first()
 	_refresh_hint()
-	(_side_buttons.get_child(0) as Control).grab_focus()
+	if _tween:
+		_tween.kill()
+	_tween = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_root.modulate.a = 0.0
+	_tween.tween_property(_root, "modulate:a", 1.0, 0.25)
+	_list.position.x = MARGIN - 50.0
+	_tween.tween_property(_list, "position:x", MARGIN - 26.0, 0.35)    # the text lines up with the title
+	view_changed.emit(view)
 
 
-func _open_settings() -> void:
-	_return_to = View.MAIN if screen == View.MAIN else View.PAUSE
-	screen = View.SETTINGS
-	_side.visible = false
-	_settings.visible = true
-	_sync_toggles()
-	_refresh_keys()
-	_show_page(0)
-	_tabs[0].grab_focus()
+func _choose_look(i: int) -> void:
+	GameSettings.look = i
+	GameSettings.save_all()
+	option_changed.emit("look", i)
+	start_game()
+
+
+func _choose_paint(i: int) -> void:
+	GameSettings.paint = i
+	GameSettings.save_all()
+	paint_previewed.emit(i)
+	show_main()
+
+
+## Esc goes from the options to the page names first, then out.
+func _back_in_settings() -> void:
+	var f := get_viewport().gui_get_focus_owner()
+	if f and f.get_parent() != _list and _list.marked >= 0:
+		(_list.get_child(_list.marked) as Control).grab_focus()
+	else:
+		_close_settings()
 
 
 func _close_settings() -> void:
 	_capturing = ""
-	if _return_to == View.MAIN:
-		show_main()
-	else:
+	if _return_to == View.PAUSE:
 		show_pause()
+	else:
+		show_main()
 
 
 # ------------------------------------------------------------------ building
 
-func _build_side() -> void:
-	_side = PanelContainer.new()
-	_side.add_theme_stylebox_override("panel", _slab(0.88, Vector4(56, 48, 40, 40)))
-	_side.anchor_left = 0.0
-	_side.anchor_right = 0.0
-	_side.anchor_top = 0.0
-	_side.anchor_bottom = 1.0
-	_side.offset_left = 0.0
-	_side.offset_right = 420.0
-	_side.offset_top = 0.0
-	_side.offset_bottom = 0.0
-	_root.add_child(_side)
+func _build_background() -> void:
+	_dim = ColorRect.new()
+	_dim.color = UiStyle.slab(0.45)
+	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(_dim)
+	_shade = _gradient(Vector2(0, 0), Vector2(1, 0), 0.93)
+	_shade.anchor_right = 0.62
+	_shade.anchor_bottom = 1.0
+	_foot = _gradient(Vector2(0, 1), Vector2(0, 0), 0.9)
+	_head = _gradient(Vector2(0, 0), Vector2(0, 1), 0.6)
+	_head.anchor_right = 1.0
+	_head.anchor_bottom = 0.35
+	_foot.anchor_top = 0.45
+	_foot.anchor_right = 1.0
+	_foot.anchor_bottom = 1.0
 
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
-	_side.add_child(col)
 
-	_side_title = Label.new()
-	_side_title.add_theme_font_override("font", _bold)
-	_side_title.add_theme_font_size_override("font_size", 64)
-	col.add_child(_side_title)
+func _gradient(from: Vector2, to: Vector2, strength: float) -> TextureRect:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	g.colors = PackedColorArray([UiStyle.slab(strength), UiStyle.slab(strength * 0.72), UiStyle.slab(0.0)])
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill_from = from
+	t.fill_to = to
+	t.width = 256
+	t.height = 256
+	var r := TextureRect.new()
+	r.texture = t
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(r)
+	return r
 
-	_side_sub = Label.new()
-	_side_sub.add_theme_font_size_override("font_size", 20)
-	_side_sub.add_theme_color_override("font_color", ACCENT)
-	col.add_child(_side_sub)
 
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 28)
-	col.add_child(gap)
+func _build_text() -> void:
+	_logo = _logo_rect(392.0)
+	_logo.position = Vector2(MARGIN, 80.0)
+	_root.add_child(_logo)
+	_title = Label.new()
+	_title.add_theme_font_override("font", UiStyle.font(800, true))
+	_title.add_theme_font_size_override("font_size", 48)
+	_title.position = Vector2(MARGIN, 46.0)
+	_root.add_child(_title)
+	_sub = Label.new()
+	_sub.add_theme_font_override("font", UiStyle.font(500))
+	_sub.add_theme_font_size_override("font_size", 18)
+	_sub.add_theme_color_override("font_color", UiStyle.dim(0.75))
+	_sub.position = Vector2(MARGIN, 148.0)
+	_root.add_child(_sub)
+	_list = MenuList.new()
+	_root.add_child(_list)
+	_hint = Label.new()
+	_hint.add_theme_font_size_override("font_size", 14)
+	_hint.add_theme_color_override("font_color", UiStyle.dim(0.55))
+	_hint.anchor_top = 1.0
+	_hint.anchor_bottom = 1.0
+	_hint.offset_left = MARGIN
+	_hint.offset_top = -48.0
+	_root.add_child(_hint)
 
-	_side_buttons = VBoxContainer.new()
-	_side_buttons.add_theme_constant_override("separation", 10)
-	col.add_child(_side_buttons)
 
-	var fill := Control.new()
-	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(fill)
+func _logo_rect(width: float) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = load("res://logo/redline_light.png")
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	r.size = Vector2(width, width * r.texture.get_height() / r.texture.get_width())
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
 
-	var hint := Label.new()
-	hint.add_theme_font_size_override("font_size", 15)
-	hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.5))
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.custom_minimum_size = Vector2(320, 0)
-	hint.name = "Hint"
-	col.add_child(hint)
+
+func _build_cover() -> void:
+	_cover = ColorRect.new()
+	_cover.color = UiStyle.BLACK
+	_cover.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cover.visible = false
+	add_child(_cover)
+	var logo := _logo_rect(370.0)
+	logo.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
+	_cover.add_child(logo)
 
 
 func _refresh_hint() -> void:
-	var hint := _side.find_child("Hint", true, false) as Label
-	if hint:
-		hint.text = "Esc pause   %s camera   %s back to track   %s flip car" % [
-			GameSettings.key_label("change_camera"),
-			GameSettings.key_label("reset_track"),
-			GameSettings.key_label("reset_car"),
-		]
+	match screen:
+		View.CONDITIONS:
+			_hint.text = "Left / right  choose      Enter  race      Esc  back"
+		View.GARAGE:
+			_hint.text = "Left / right  paint      Enter  keep      Esc  back"
+		View.SETTINGS:
+			_hint.text = "Left / right  change      Esc  back"
+		View.PAUSE:
+			_hint.text = "%s  camera      %s  back to track      %s  flip car" % [
+				GameSettings.key_label("change_camera"), GameSettings.key_label("reset_track"), GameSettings.key_label("reset_car")]
+		_:
+			_hint.text = "Up / down  choose      Enter  select"
+
+
+func _build_cards() -> void:
+	_look_cards = _card_row(172.0)
+	for i in GameSettings.LOOK_NAMES.size():
+		var c := MenuCard.new(GameSettings.LOOK_NAMES[i], Vector2(150, 172))
+		var path := "res://ui/look_%d.webp" % i
+		if ResourceLoader.exists(path):
+			c.picture = load(path)
+		c.focus_entered.connect(_preview_look.bind(i))
+		c.pressed.connect(_choose_look.bind(i))
+		_look_cards.add_child(c)
+	_paint_cards = _card_row(112.0)
+	for i in GameSettings.PAINTS.size():
+		var c := MenuCard.new(GameSettings.PAINTS[i][0], Vector2(130, 112))
+		c.swatch = GameSettings.PAINTS[i][1]
+		c.focus_entered.connect(paint_previewed.emit.bind(i))
+		c.pressed.connect(_choose_paint.bind(i))
+		_paint_cards.add_child(c)
+
+
+func _card_row(height: float) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.anchor_top = 1.0
+	row.anchor_bottom = 1.0
+	row.anchor_right = 1.0
+	row.offset_left = MARGIN
+	row.offset_right = -MARGIN
+	row.offset_top = -72.0 - height
+	row.offset_bottom = -72.0
+	_root.add_child(row)
+	return row
+
+
+## Waits a moment, so running along the cards does not relight the whole track at every one.
+func _preview_look(i: int) -> void:
+	await get_tree().create_timer(0.18).timeout
+	if screen == View.CONDITIONS and (_look_cards.get_child(i) as Control).has_focus():
+		look_previewed.emit(i)
 
 
 func _build_settings() -> void:
-	_settings = PanelContainer.new()
-	_settings.add_theme_stylebox_override("panel", _slab(0.95, Vector4(32, 22, 32, 22)))
-	_settings.anchor_left = 0.5
-	_settings.anchor_right = 0.5
-	_settings.anchor_top = 0.5
-	_settings.anchor_bottom = 0.5
-	_settings.offset_left = -400.0
-	_settings.offset_right = 400.0
-	_settings.offset_top = -250.0
-	_settings.offset_bottom = 250.0
-	_root.add_child(_settings)
-
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 12)
-	_settings.add_child(col)
-
-	var head := Label.new()
-	head.text = "SETTINGS"
-	head.add_theme_font_override("font", _bold)
-	head.add_theme_font_size_override("font_size", 38)
-	col.add_child(head)
-
-	var tab_row := HBoxContainer.new()
-	tab_row.add_theme_constant_override("separation", 8)
-	col.add_child(tab_row)
-
-	var holder := Control.new()
-	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(holder)
-
-	var names := ["DRIVING", "CONTROLS", "AUDIO", "VIDEO"]
-	var group := ButtonGroup.new()
-	for i in names.size():
-		var tb := Button.new()
-		tb.text = names[i]
-		tb.toggle_mode = true
-		tb.button_group = group
-		tb.custom_minimum_size = Vector2(130, 36)
-		tb.pressed.connect(_show_page.bind(i))
-		tab_row.add_child(tb)
-		_tabs.append(tb)
+	_panel = PanelContainer.new()
+	var s := StyleBoxFlat.new()
+	s.bg_color = UiStyle.slab(0.9)
+	s.set_content_margin_all(22.0)
+	_panel.add_theme_stylebox_override("panel", s)
+	_panel.anchor_right = 1.0
+	_panel.anchor_bottom = 1.0
+	_panel.offset_left = PANEL_X
+	_panel.offset_right = -MARGIN
+	_panel.offset_top = 62.0
+	_panel.offset_bottom = -62.0
+	_root.add_child(_panel)
+	for i in 4:
 		var page := VBoxContainer.new()
-		page.add_theme_constant_override("separation", 8)
-		page.set_anchors_preset(Control.PRESET_FULL_RECT)
-		holder.add_child(page)
+		page.add_theme_constant_override("separation", 6)
+		_panel.add_child(page)
 		_pages.append(page)
-
 	_build_driving(_pages[0])
 	_build_controls(_pages[1])
 	_build_audio(_pages[2])
 	_build_video(_pages[3])
 
-	var back := _button("BACK")
-	back.pressed.connect(_close_settings)
-	col.add_child(back)
-
 
 func _build_driving(page: Control) -> void:
-	_add_note(page, "Driver aids are saved as your starting setting. In a race, keys 1 / 2 / 3 switch them too.")
 	_add_toggle(page, "Traction control (TC)", "tc")
-	_add_toggle(page, "ABS", "abs")
+	_add_toggle(page, "Anti-lock brakes (ABS)", "abs")
 	_add_toggle(page, "Stability control (ESP)", "esp")
-	_add_toggle(page, "Manual gearbox", "manual")
-	_add_toggle(page, "Speed in mph", "mph")
+	_toggles["manual"] = _add_choice(page, "Gearbox", ["Automatic", "Manual"], 0, _on_toggle.bind("manual"))
+	_toggles["mph"] = _add_choice(page, "Speed", ["km/h", "mph"], 0, _on_toggle.bind("mph"))
+	_add_note(page, "Keys 1, 2 and 3 switch the driver aids during a race. What you set here is how every race starts.")
 
 
 func _build_controls(page: Control) -> void:
-	_add_note(page, "Click a key, then press the new one. Esc cancels. A key already in use is swapped.")
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
 	page.add_child(scroll)
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 6)
+	list.add_theme_constant_override("separation", 4)
 	scroll.add_child(list)
 	for a in GameSettings.ACTIONS:
-		var row := _row(list, a[1])
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(220, 32)
-		b.pressed.connect(_begin_capture.bind(a[0]))
-		row.add_child(b)
-		_key_buttons[a[0]] = b
-	var reset := Button.new()
-	reset.text = "RESET TO DEFAULTS"
-	reset.custom_minimum_size = Vector2(0, 34)
+		var row := OptionRow.new(a[1], ["-"])
+		row.custom_minimum_size.y = 34.0
+		row.pressed.connect(_begin_capture.bind(a[0]))
+		list.add_child(row)
+		_key_rows[a[0]] = row
+	var reset := OptionRow.new("Reset to defaults", [""])
 	reset.pressed.connect(_reset_keys)
-	page.add_child(reset)
+	list.add_child(reset)
+	_add_note(page, "Select a line, then press the new key. Esc cancels. A key already in use is swapped.")
 
 
 func _build_audio(page: Control) -> void:
-	var row := _row(page, "Master volume")
-	var slider := HSlider.new()
-	slider.min_value = 0.0
-	slider.max_value = 1.0
-	slider.step = 0.05
-	slider.value = GameSettings.master_volume
-	slider.custom_minimum_size = Vector2(300, 28)
-	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var pct := Label.new()
-	pct.custom_minimum_size = Vector2(60, 0)
-	pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	pct.text = "%d%%" % roundi(slider.value * 100.0)
-	slider.value_changed.connect(_on_volume.bind(pct))
-	row.add_child(slider)
-	row.add_child(pct)
+	var steps := []
+	for i in 21:
+		steps.append("%d%%" % (i * 5))
+	var row := OptionRow.new("Master volume", steps, roundi(GameSettings.master_volume * 20.0), true)
+	row.changed.connect(_on_volume)
+	page.add_child(row)
 
 
 func _build_video(page: Control) -> void:
-	_add_choice(page, "Time of day", "look", GameSettings.LOOK_NAMES, GameSettings.look)
-	_add_choice(page, "Graphics quality", "quality", GameSettings.QUALITY_NAMES, GameSettings.quality)
+	_toggles["look"] = _add_choice(page, "Conditions", GameSettings.LOOK_NAMES, GameSettings.look, _on_choice.bind("look"))
+	_add_choice(page, "Graphics quality", GameSettings.QUALITY_NAMES, GameSettings.quality, _on_choice.bind("quality"))
+	_add_choice(page, "Anti-aliasing", GameSettings.MSAA_NAMES, GameSettings.msaa, _on_msaa)
+	_add_toggle(page, "Motion blur", "blur")
 	_add_toggle(page, "Fullscreen", "fullscreen")
 	_add_toggle(page, "VSync", "vsync")
-	_add_toggle(page, "Motion blur", "blur")
-	var row := _row(page, "Anti-aliasing (MSAA)")
-	var b := Button.new()
-	b.custom_minimum_size = Vector2(120, 34)
-	b.text = GameSettings.MSAA_NAMES[GameSettings.msaa]
-	b.pressed.connect(_cycle_msaa.bind(b))
-	row.add_child(b)
+	_add_note(page, "If the game does not feel smooth, try quality Medium first, then less anti-aliasing.")
 
 
 # ------------------------------------------------------------------ settings logic
@@ -386,13 +502,11 @@ func _value_of(key: String) -> bool:
 
 func _sync_toggles() -> void:
 	for key in _toggles:
-		var b: Button = _toggles[key]
-		var v := _value_of(key)
-		b.set_pressed_no_signal(v)
-		b.text = "ON" if v else "OFF"
+		(_toggles[key] as OptionRow).index = GameSettings.look if key == "look" else int(_value_of(key))
 
 
-func _set_option(key: String, v: bool) -> void:
+func _on_toggle(i: int, key: String) -> void:
+	var v := i == 1
 	match key:
 		"tc": GameSettings.tc = v
 		"abs": GameSettings.abs_aid = v
@@ -407,21 +521,13 @@ func _set_option(key: String, v: bool) -> void:
 	option_changed.emit(key, v)
 
 
-func _on_toggle(on: bool, key: String, b: Button) -> void:
-	b.text = "ON" if on else "OFF"
-	_set_option(key, on)
-
-
-func _on_volume(v: float, pct: Label) -> void:
-	GameSettings.master_volume = v
-	pct.text = "%d%%" % roundi(v * 100.0)
+func _on_volume(i: int) -> void:
+	GameSettings.master_volume = i * 0.05
 	GameSettings.apply_audio()
 	GameSettings.save_all()
 
 
-func _on_choice(key: String, names: Array, b: Button) -> void:
-	var i := (names.find(b.text) + 1) % names.size()
-	b.text = names[i]
+func _on_choice(i: int, key: String) -> void:
 	match key:
 		"look": GameSettings.look = i
 		"quality": GameSettings.quality = i
@@ -429,9 +535,8 @@ func _on_choice(key: String, names: Array, b: Button) -> void:
 	option_changed.emit(key, i)
 
 
-func _cycle_msaa(b: Button) -> void:
-	GameSettings.msaa = (GameSettings.msaa + 1) % GameSettings.MSAA_MODES.size()
-	b.text = GameSettings.MSAA_NAMES[GameSettings.msaa]
+func _on_msaa(i: int) -> void:
+	GameSettings.msaa = i
 	GameSettings.apply_video(get_tree())
 	GameSettings.save_all()
 
@@ -450,131 +555,40 @@ func _reset_keys() -> void:
 
 
 func _refresh_keys() -> void:
-	for action in _key_buttons:
-		var b: Button = _key_buttons[action]
-		b.text = "press a key..." if action == _capturing else GameSettings.key_label(action)
-	_refresh_hint()
+	for action in _key_rows:
+		(_key_rows[action] as OptionRow).show_value("press a key..." if action == _capturing else GameSettings.key_label(action))
 
 
-func _show_page(i: int) -> void:
+func _show_page(i: int, enter: bool) -> void:
 	for n in _pages.size():
 		_pages[n].visible = n == i
-		_tabs[n].set_pressed_no_signal(n == i)
+	_list.marked = i
 	_capturing = ""
 	_refresh_keys()
+	if enter:
+		var first: Control = _key_rows[GameSettings.ACTIONS[0][0]] if i == 1 else _pages[i].get_child(0) as Control
+		if first:
+			first.grab_focus()
 
 
 # ------------------------------------------------------------------ small builders
 
-func _row(parent: Control, text: String) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	parent.add_child(row)
-	var l := Label.new()
-	l.text = text
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(l)
-	return row
-
-
 func _add_toggle(page: Control, text: String, key: String) -> void:
-	var row := _row(page, text)
-	var b := Button.new()
-	b.toggle_mode = true
-	b.custom_minimum_size = Vector2(120, 34)
-	b.toggled.connect(_on_toggle.bind(key, b))
-	row.add_child(b)
-	_toggles[key] = b
+	_toggles[key] = _add_choice(page, text, ["Off", "On"], 0, _on_toggle.bind(key))
 
 
-## A button that steps through `names`. The choice is saved and sent out through option_changed.
-func _add_choice(page: Control, text: String, key: String, names: Array, current: int) -> void:
-	var row := _row(page, text)
-	var b := Button.new()
-	b.custom_minimum_size = Vector2(160, 34)
-	b.text = names[current]
-	b.pressed.connect(_on_choice.bind(key, names, b))
-	row.add_child(b)
+func _add_choice(page: Control, text: String, names: Array, current: int, action: Callable) -> OptionRow:
+	var row := OptionRow.new(text, names, current)
+	row.changed.connect(action)
+	page.add_child(row)
+	return row
 
 
 func _add_note(page: Control, text: String) -> void:
 	var l := Label.new()
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size", 16)
-	l.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
+	l.add_theme_font_size_override("font_size", 15)
+	l.add_theme_constant_override("line_spacing", -4)
+	l.add_theme_color_override("font_color", UiStyle.dim(0.5))
 	page.add_child(l)
-
-
-func _button(text: String) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size = Vector2(300, 46)
-	b.add_theme_font_size_override("font_size", 24)
-	return b
-
-
-func _slab(alpha: float, margins: Vector4) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = Color(INK.r, INK.g, INK.b, alpha)
-	s.content_margin_left = margins.x
-	s.content_margin_top = margins.y
-	s.content_margin_right = margins.z
-	s.content_margin_bottom = margins.w
-	return s
-
-
-func _font(path: String, weight: int) -> Font:
-	var f := FontVariation.new()
-	f.base_font = load(path)
-	f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): weight}
-	return f
-
-
-func _box(fill: Color, left_bar: Color) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = fill
-	s.border_width_left = 4
-	s.border_color = left_bar
-	s.content_margin_left = 16
-	s.content_margin_right = 16
-	s.content_margin_top = 6
-	s.content_margin_bottom = 6
-	return s
-
-
-func _make_theme() -> Theme:
-	var t := Theme.new()
-	t.default_font = _med
-	t.default_font_size = 20
-
-	t.set_color("font_color", "Label", Color(1, 1, 1, 0.92))
-
-	var normal := _box(Color(1, 1, 1, 0.06), Color(1, 1, 1, 0.0))
-	var hover := _box(Color(1, 1, 1, 0.14), ACCENT)
-	var pressed := _box(ACCENT, ACCENT)
-	for state in ["normal", "disabled"]:
-		t.set_stylebox(state, "Button", normal)
-	t.set_stylebox("hover", "Button", hover)
-	t.set_stylebox("focus", "Button", hover)
-	t.set_stylebox("pressed", "Button", pressed)
-	t.set_stylebox("hover_pressed", "Button", pressed)
-	t.set_color("font_color", "Button", Color(1, 1, 1, 0.9))
-	t.set_color("font_hover_color", "Button", Color.WHITE)
-	t.set_color("font_focus_color", "Button", Color.WHITE)
-	t.set_color("font_pressed_color", "Button", Color(0.05, 0.05, 0.05))
-	t.set_color("font_hover_pressed_color", "Button", Color(0.05, 0.05, 0.05))
-
-	var bar := StyleBoxFlat.new()
-	bar.bg_color = Color(1, 1, 1, 0.18)
-	bar.content_margin_top = 3
-	bar.content_margin_bottom = 3
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = ACCENT
-	fill.content_margin_top = 3
-	fill.content_margin_bottom = 3
-	t.set_stylebox("slider", "HSlider", bar)
-	t.set_stylebox("grabber_area", "HSlider", fill)
-	t.set_stylebox("grabber_area_highlight", "HSlider", fill)
-	return t

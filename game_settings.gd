@@ -43,6 +43,15 @@ const DEFAULT_KEYS := {
 const MSAA_NAMES := ["Off", "2x", "4x", "8x"]
 const LOOK_NAMES := ["Midday", "Golden hour", "Overcast", "Night", "Rain"]    # same order as Atmosphere.LOOKS
 const QUALITY_NAMES := ["Low", "Medium", "High", "Ultra"]
+## [name, colour]
+const PAINTS := [
+	["Carbon black", Color(0.01, 0.01, 0.012)],
+	["Deep red", Color(0.6, 0.02, 0.04)],
+	["Pearl white", Color(0.9, 0.9, 0.88)],
+	["Silver", Color(0.6, 0.61, 0.63)],
+	["Midnight blue", Color(0.04, 0.11, 0.32)],
+	["Racing green", Color(0.02, 0.2, 0.11)],
+]
 const MSAA_MODES := [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_8X]
 
 # Driving (aids default to OFF)
@@ -58,6 +67,7 @@ static var vsync := true
 static var msaa := 1
 static var look := 0        ## time of day, index into LOOK_NAMES
 static var motion_blur := true
+static var paint := 0       ## car colour, index into PAINTS
 static var quality := 2     ## graphics quality, index into QUALITY_NAMES
 # action -> Array of physical keycodes
 static var keys := {}
@@ -78,6 +88,7 @@ static func load_all() -> void:
 	look = clampi(int(cfg.get_value("video", "look", 0)), 0, LOOK_NAMES.size() - 1)
 	motion_blur = cfg.get_value("video", "motion_blur", true)
 	quality = clampi(int(cfg.get_value("video", "quality", 2)), 0, QUALITY_NAMES.size() - 1)
+	paint = clampi(int(cfg.get_value("car", "paint", 0)), 0, PAINTS.size() - 1)
 	keys = {}
 	for action in DEFAULT_KEYS:
 		var stored = cfg.get_value("controls", action, DEFAULT_KEYS[action])
@@ -104,6 +115,7 @@ static func save_all() -> void:
 	cfg.set_value("video", "look", look)
 	cfg.set_value("video", "quality", quality)
 	cfg.set_value("video", "motion_blur", motion_blur)
+	cfg.set_value("car", "paint", paint)
 	for action in keys:
 		cfg.set_value("controls", action, keys[action])
 	cfg.save(PATH)

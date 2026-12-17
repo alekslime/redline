@@ -4,9 +4,13 @@ extends SceneTree
 ##
 ## Arguments after "--":  out=<folder>  shots=<name,name,...>  (default: all)
 
-## name -> [point on the racing line, metres/second, camera: "game", "menu", or an offset from the car]
+## name -> [point on the racing line, metres/second, camera: "game", a menu to open ("show_..."), or an offset from the car]
 const SHOTS := {
-	"menu": [-4, 0.0, "menu"],
+	"menu": [-4, 0.0, "show_main"],
+	"conditions": [-4, 0.0, "show_conditions"],
+	"garage": [-4, 0.0, "show_garage"],
+	"settings": [-4, 0.0, "show_settings"],
+	"pause": [-4, 0.0, "show_pause"],
 	"grid": [-4, 0.0, "game"],
 	"speed": [150, 55.0, "game"],
 	"corner": [420, 35.0, "game"],
@@ -55,9 +59,12 @@ func _take(game: Node, shot: String) -> void:
 		push_error("capture: no shot called " + shot)
 		return
 	var setup: Array = SHOTS[shot]
-	if setup[2] is String and setup[2] == "menu":
-		game.menu.show_main()
-		await _frames(20)
+	if setup[2] is String and setup[2].begins_with("show_"):
+		game.menu.start_game()
+		game.circuit.restart(game.car)
+		await _frames(60)
+		game.menu.call(setup[2])
+		await _frames(90)    # the camera glides to its place
 		_save(shot)
 		return
 	game.menu.start_game()

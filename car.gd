@@ -21,9 +21,9 @@ extends VehicleBody3D
 @export var brake_glow := 10.0                 ## tail lights when braking
 @export var tail_glow_dark := 1.6             ## tail lights with the headlights on
 @export var headlight_glow := 6.0             ## how bright the lamps themselves look
-@export var headlight_energy := 30.0          ## how much they light the road
+@export var headlight_energy := 50.0          ## how much they light the road
 @export var headlight_range := 130.0
-@export var headlight_spread := 16.0          ## soft extra light on the road just ahead of the car
+@export var headlight_spread := 34.0          ## soft extra light on the road just ahead of the car
 @export var headlight_color := Color(0.93, 0.96, 1.0)
 
 @export_group("Layout")
@@ -227,7 +227,7 @@ func _setup_headlights(model: Node3D) -> void:
 		l.spot_range = headlight_range
 		l.spot_angle = 30.0
 		l.spot_attenuation = 1.0
-		l.spot_angle_attenuation = 1.6
+		l.spot_angle_attenuation = 2.6       # higher = softer edge, so no hard pool of light on the road
 		l.visible = false
 		add_child(l)
 		_beams.append(l)
@@ -240,9 +240,9 @@ func _setup_headlights(model: Node3D) -> void:
 	near.light_energy = headlight_spread
 	near.light_specular = 0.0
 	near.spot_range = 70.0
-	near.spot_angle = 34.0
+	near.spot_angle = 40.0
 	near.spot_attenuation = 0.8
-	near.spot_angle_attenuation = 1.2
+	near.spot_angle_attenuation = 2.6
 	near.visible = false
 	add_child(near)
 	_beams.append(near)
@@ -552,6 +552,17 @@ func reset_upright() -> void:
 	global_transform = Transform3D(Basis.from_euler(Vector3(0.0, yaw, 0.0)), global_position + Vector3.UP * 1.0)
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
+
+
+## Back to standing still in first gear. Used when the race restarts.
+func reset_state() -> void:
+	gear = 1
+	rpm = idle_rpm
+	in_reverse = false
+	throttle_in = 0.0
+	steering = 0.0
+	_shift_timer = 0.0
+	_handbrake_amount = 0.0
 
 
 func _ensure_inputs() -> void:

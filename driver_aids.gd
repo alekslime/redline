@@ -1,7 +1,7 @@
 class_name DriverAids
 extends Control
 ## TC / ABS / ESP indicator boxes. Set `car` (test_track.gd does).
-## Dim = off, white = on, amber = stepping in right now. Keys 1, 2, 3 switch them.
+## Dim = off, white with a red line = on, solid red = stepping in right now. Keys 1, 2, 3 switch them.
 ## Drawing numbers are pixels of the 1672x941 design, scaled like the other HUD parts.
 
 @export var car: Car
@@ -21,10 +21,7 @@ func _ready() -> void:
 	offset_bottom = -m.y
 	offset_top = -m.y - BOX.y * scale_factor
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var f := FontVariation.new()
-	f.base_font = load("res://fonts/Saira-Italic.ttf")
-	f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 700}
-	_font = f
+	_font = UiStyle.font(700, true)
 
 
 func _process(_delta: float) -> void:
@@ -40,15 +37,14 @@ func _draw() -> void:
 		var x := i * (BOX.x + GAP)
 		var on: bool = items[i][1]
 		var act: bool = items[i][2]
-		var fill := Color(0.1, 0.12, 0.16, 0.7)
+		var fill := UiStyle.slab(0.68)
 		var text := Color(1, 1, 1, 0.9)
 		if not on:
 			text = Color(1, 1, 1, 0.3)
 		if act:
-			fill = Color(1.0, 0.72, 0.1, 0.95)
-			text = Color(0.05, 0.05, 0.05)
-		draw_rect(Rect2(x, 0, BOX.x, BOX.y), fill)
+			fill = UiStyle.RED_LIT
+		draw_colored_polygon(UiStyle.slanted(Rect2(x, 0, BOX.x, BOX.y)), fill)
 		var size := _font.get_string_size(items[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 22)
 		draw_string(_font, Vector2(x + (BOX.x - size.x) * 0.5, 24), items[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, text)
-		if not on:
-			draw_line(Vector2(x + 8, BOX.y - 6), Vector2(x + BOX.x - 8, 6), Color(1, 0.3, 0.3, 0.7), 2.0)
+		if on:
+			draw_line(Vector2(x + 1, BOX.y - 1.5), Vector2(x + BOX.x - BOX.y * UiStyle.SLANT, BOX.y - 1.5), UiStyle.RED_LIT, 3.0)

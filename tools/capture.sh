@@ -3,7 +3,7 @@
 # Runs a private, headless GNOME compositor and starts the game inside it, on the real GPU.
 # Usage: tools/capture.sh <output folder> [shot,shot,...]     (shot names are in capture.gd)
 # GODOT=/path/to/godot overrides the engine binary, CAP_MSAA=0..3 the anti-aliasing (Off/2x/4x/8x),
-# CAP_LOOK=0..2 the time of day (midday/golden hour/overcast), CAP_QUALITY=0..3 low to ultra,
+# CAP_LOOK=0..4 the conditions (midday/golden hour/overcast/night/rain), CAP_QUALITY=0..3 low to ultra,
 # CAP_SCRIPT=/path/to/script.gd runs another script in place of capture.gd.
 # A run that takes longer than CAP_TIMEOUT seconds (60) is stopped and tried again, up to 3 times.
 set -e

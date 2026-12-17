@@ -239,6 +239,17 @@ func spawn(c: Car) -> void:
 	place_car(c, -4)
 
 
+## The race starts again: car on the grid, clock at zero. The best time of the session stays.
+func restart(c: Car) -> void:
+	lap = 1
+	lap_time = 0.0
+	last_time = -1.0
+	running = false
+	_next_gate = 0
+	c.reset_state()
+	spawn(c)
+
+
 func nearest_index(pos: Vector3) -> int:
 	var best := 0
 	var best_d := 1e18

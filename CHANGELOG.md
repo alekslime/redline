@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-17, step 2: night, rain, motion blur, new interface, logo
+- Two more looks: night (floodlights, headlights, stars) and rain (streaks, spray, wet road with puddles, sound).
+  Rain is only visual: grip is unchanged.
+- Motion blur on the surroundings while the car stays sharp. Settings > Video switches it off.
+- Deeper shadows: contact shading (SSAO, from Medium up) and more contrast at midday.
+- New asphalt, grass and sand surface. Glossy car paint, six colours to choose from.
+- New menus in dark red, black and white: main menu around the car, conditions, garage, settings, pause.
+- HUD in the same colours. The row of test numbers is now hidden behind F3.
+- Restart and main menu no longer reload the whole game. The best time stays until you quit.
+- Logo and app icon (`logo/`, made by `tools/make_logo.gd`); screenshots (`tools/make_pictures.gd`).
+- Motion is now smoothed between physics steps (physics interpolation). No physics numbers changed.
+- Low and Medium draw the 3D view at 67% and 80% resolution and scale it up.
+- Frame times at 1080p, 2x MSAA, Quadro M3000M: High about 21 to 27 ms by day, 24 to 31 at night, 28 to 35 in rain.
+  Medium is about 20 to 30% faster. Before this step High was 20 to 21 ms.
+
 ## 2026-12-17, step 1: lighting and atmosphere
 - Three looks: midday, golden hour and overcast. Switch them in Settings > Video; values are in `looks/*.tres`.
 - New sky with soft clouds and a sun disc, filmic (AgX) tonemapping, light haze, softer shadows.
