@@ -1,0 +1,154 @@
+class_name GameSettings
+extends RefCounted
+## Saved player settings (user://settings.cfg) and the helpers that apply them.
+## Everything is static, so any script can read GameSettings.use_mph and so on.
+
+const PATH := "user://settings.cfg"
+
+## [action, label shown in the controls menu]
+const ACTIONS := [
+	["accelerate", "Accelerate"],
+	["brake", "Brake / reverse"],
+	["steer_left", "Steer left"],
+	["steer_right", "Steer right"],
+	["handbrake", "Handbrake"],
+	["shift_up", "Shift up (manual)"],
+	["shift_down", "Shift down (manual)"],
+	["toggle_manual", "Auto / manual gearbox"],
+	["toggle_tc", "Traction control"],
+	["toggle_abs", "ABS"],
+	["toggle_esp", "ESP"],
+	["change_camera", "Change camera"],
+	["reset_car", "Flip car upright"],
+	["reset_track", "Back to the track"],
+]
+
+const DEFAULT_KEYS := {
+	"accelerate": [KEY_W, KEY_UP],
+	"brake": [KEY_S, KEY_DOWN],
+	"steer_left": [KEY_A, KEY_LEFT],
+	"steer_right": [KEY_D, KEY_RIGHT],
+	"handbrake": [KEY_SPACE],
+	"shift_up": [KEY_E],
+	"shift_down": [KEY_Q],
+	"toggle_manual": [KEY_M],
+	"toggle_tc": [KEY_1],
+	"toggle_abs": [KEY_2],
+	"toggle_esp": [KEY_3],
+	"change_camera": [KEY_C],
+	"reset_car": [KEY_R],
+	"reset_track": [KEY_T],
+}
+
+const MSAA_NAMES := ["Off", "2x", "4x", "8x"]
+const MSAA_MODES := [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_8X]
+
+# Driving (aids default to OFF)
+static var tc := false
+static var abs_aid := false
+static var esp := false
+static var manual := false
+static var use_mph := false
+# Audio / video
+static var master_volume := 0.8
+static var fullscreen := false
+static var vsync := true
+static var msaa := 1
+# action -> Array of physical keycodes
+static var keys := {}
+
+
+static func load_all() -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(PATH)    # a missing file just leaves the defaults
+	tc = cfg.get_value("driving", "tc", false)
+	abs_aid = cfg.get_value("driving", "abs", false)
+	esp = cfg.get_value("driving", "esp", false)
+	manual = cfg.get_value("driving", "manual", false)
+	use_mph = cfg.get_value("driving", "mph", false)
+	master_volume = clampf(float(cfg.get_value("audio", "master", 0.8)), 0.0, 1.0)
+	fullscreen = cfg.get_value("video", "fullscreen", false)
+	vsync = cfg.get_value("video", "vsync", true)
+	msaa = clampi(int(cfg.get_value("video", "msaa", 1)), 0, MSAA_MODES.size() - 1)
+	keys = {}
+	for action in DEFAULT_KEYS:
+		var stored = cfg.get_value("controls", action, DEFAULT_KEYS[action])
+		var list: Array = []
+		if stored is Array:
+			for k in stored:
+				list.append(int(k))
+		if list.is_empty():
+			list = (DEFAULT_KEYS[action] as Array).duplicate()
+		keys[action] = list
+
+
+static func save_all() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("driving", "tc", tc)
+	cfg.set_value("driving", "abs", abs_aid)
+	cfg.set_value("driving", "esp", esp)
+	cfg.set_value("driving", "manual", manual)
+	cfg.set_value("driving", "mph", use_mph)
+	cfg.set_value("audio", "master", master_volume)
+	cfg.set_value("video", "fullscreen", fullscreen)
+	cfg.set_value("video", "vsync", vsync)
+	cfg.set_value("video", "msaa", msaa)
+	for action in keys:
+		cfg.set_value("controls", action, keys[action])
+	cfg.save(PATH)
+
+
+## Creates every action with its saved (or default) keys. Safe to call again after a rebind.
+static func setup_inputs() -> void:
+	if keys.is_empty():
+		load_all()
+	for action in keys:
+		if InputMap.has_action(action):
+			InputMap.action_erase_events(action)
+		else:
+			InputMap.add_action(action)
+		for k in keys[action]:
+			var e := InputEventKey.new()
+			e.physical_keycode = k as Key
+			InputMap.action_add_event(action, e)
+
+
+## Gives `action` a single new key. If another action already used that key,
+## the two swap, so nothing is ever left without a key.
+static func bind(action: String, keycode: int) -> void:
+	var old: Array = (keys[action] as Array).duplicate()
+	for other in keys:
+		if other == action:
+			continue
+		var list: Array = keys[other]
+		if list.has(keycode):
+			list.erase(keycode)
+			if list.is_empty():
+				list.append_array(old)
+	keys[action] = [keycode]
+
+
+static func reset_keys() -> void:
+	for action in DEFAULT_KEYS:
+		keys[action] = (DEFAULT_KEYS[action] as Array).duplicate()
+
+
+static func key_label(action: String) -> String:
+	var names := PackedStringArray()
+	for k in keys.get(action, []):
+		var code := DisplayServer.keyboard_get_keycode_from_physical(k as Key)
+		names.append(OS.get_keycode_string(code).to_upper())
+	return " / ".join(names) if not names.is_empty() else "-"
+
+
+static func apply_audio() -> void:
+	AudioServer.set_bus_mute(0, master_volume <= 0.001)
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(master_volume, 0.001)))
+
+
+static func apply_video(tree: SceneTree) -> void:
+	var want := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
+	if DisplayServer.window_get_mode() != want:
+		DisplayServer.window_set_mode(want)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
+	tree.root.msaa_3d = MSAA_MODES[msaa]
