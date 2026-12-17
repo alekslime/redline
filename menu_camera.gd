@@ -11,6 +11,7 @@ extends Camera3D
 const SHOTS := {
 	"main": {"angle": 30.0, "swing": 12.0, "dist": 6.9, "height": 1.0, "side": 1.25, "up": 0.15, "fov": 42.0},
 	"garage": {"angle": 38.0, "swing": 360.0, "dist": 6.2, "height": 1.35, "side": 0.0, "up": -0.55, "fov": 42.0},
+	"results": {"angle": 32.0, "swing": 14.0, "dist": 7.4, "height": 1.1, "side": 1.4, "up": 0.1, "fov": 42.0},
 	"conditions": {"angle": 152.0, "swing": 8.0, "dist": 7.5, "height": 1.7, "side": 0.0, "up": -0.75, "fov": 55.0},
 }
 

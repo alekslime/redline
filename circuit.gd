@@ -37,6 +37,7 @@ static var _scene: PackedScene     ## same for the model
 
 var car: Car
 var lap := 1
+var laps := 0                  ## length of the race; 0 = practice without end
 var lap_time := 0.0            ## seconds on the current lap
 var last_time := -1.0          ## -1 = none yet
 var best_time := -1.0
@@ -289,7 +290,7 @@ static func format_time(t: float) -> String:
 func _physics_process(delta: float) -> void:
 	if car == null:
 		return
-	if Input.is_action_just_pressed("reset_track") or car.global_position.y < _min_y - fall_limit:
+	if (Input.is_action_just_pressed("reset_track") and not car.held) or car.global_position.y < _min_y - fall_limit:
 		place_car(car, nearest_index(car.global_position))
 	var pos := car.global_position
 	var before := lap_time

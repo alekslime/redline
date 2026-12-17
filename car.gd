@@ -114,6 +114,7 @@ var downforce_rear: float
 var drag: float
 var air_damping: float
 
+var held := false                             ## waiting on the grid: the engine revs, the car stays put
 var throttle_in := 0.0
 var contacts := 0
 var gear := 1
@@ -565,6 +566,10 @@ func _physics_process(delta: float) -> void:
 				"toggle_abs": abs_on = not abs_on
 				"toggle_esp": esp_on = not esp_on
 
+	if held:
+		_wait_on_grid(delta)
+		return
+
 	# --- Wheel Brakes (ABS eases off any wheel that starts to lock) ---
 	var braking := brake_in * brake_strength
 	abs_active = false
@@ -687,6 +692,20 @@ func _physics_process(delta: float) -> void:
 	# --- Reset ---
 	if Input.is_action_just_pressed("reset_car"):
 		reset_upright()
+
+
+func _wait_on_grid(delta: float) -> void:
+	for w in _front + _rear:
+		w.brake = brake_strength
+	gear = 1
+	in_reverse = false
+	contacts = 4
+	# The needle follows the pedal, quicker up than down. Below the shift point, so nothing changes gear at the start.
+	var want := lerpf(idle_rpm, upshift_rpm * 0.8, throttle_in)
+	rpm = lerpf(rpm, want, 1.0 - exp(-(7.0 if want > rpm else 3.5) * delta))
+	if _tail_mat:
+		_tail_mat.emission_energy_multiplier = brake_glow
+	_stay_upright()
 
 
 ## Pushes the car back when a kerb, a wall or a landing tips it further than tyres and springs ever would.

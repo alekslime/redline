@@ -42,6 +42,7 @@ func _run() -> void:
 	while current_scene == null or current_scene.get("menu") == null:
 		await process_frame
 	var game := current_scene
+	GameSettings.race_length = 0        # no waiting at the start lights
 	# Wayland has no "off"; normal VSync can wait forever for a compositor without a real screen
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_MAILBOX)
 	await _frames(30)

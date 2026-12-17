@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-17, step 5: a race with a start and an end
+- Five red start lights with tones. They go out after a random wait; the car is held until then, but the engine revs.
+- Race length: practice, 1, 3 (default), 5 or 10 laps, chosen above the conditions and saved.
+- The HUD shows LAP 1 / 3 and announces the final lap and the finish.
+- Results: every lap time, the fastest in red, and the total from lights out to the flag.
+- Restarting waits behind the logo until the car stands on its wheels, so it no longer drops onto the grid in view.
+- Driving physics unchanged.
+
 ## 2026-12-17, step 4: a second car, the 2002 Opel Zafira
 - The garage has a row of cars above the paint. Each car keeps its own colour; the choice is saved.
 - Everything that belongs to one car is now in `cars/*.tres` (`car_spec.gd`): model, size, engine, grip, lamps, cameras, sound.

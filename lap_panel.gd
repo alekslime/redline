@@ -33,7 +33,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * scale_factor)
 	draw_colored_polygon(UiStyle.slanted(Rect2(0, 0, W, 72)), UiStyle.slab(0.68))
 	draw_colored_polygon(UiStyle.slanted(Rect2(0, 0, 22, 72)), UiStyle.RED)
-	draw_string(_med, Vector2(40, 30), "LAP %d" % circuit.lap, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UiStyle.dim(0.75))
+	draw_string(_med, Vector2(40, 30), ("LAP %d / %d" % [mini(circuit.lap, circuit.laps), circuit.laps]) if circuit.laps > 0 else "LAP %d" % circuit.lap, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UiStyle.dim(0.75))
 	var now := Circuit.format_time(circuit.lap_time if circuit.running else -1.0)
 	draw_string(_bold, Vector2(36, 61), now, HORIZONTAL_ALIGNMENT_LEFT, -1, 34)
 	var fresh := circuit.best_time >= 0.0 and circuit.best_time == circuit.last_time

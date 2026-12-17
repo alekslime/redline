@@ -15,7 +15,7 @@ signal look_previewed(index: int)           ## shown behind the menu, not chosen
 signal paint_previewed(index: int)
 signal car_previewed(index: int)            ## index into GameSettings.CARS
 
-enum View { NONE, MAIN, CONDITIONS, GARAGE, PAUSE, SETTINGS }
+enum View { NONE, MAIN, CONDITIONS, GARAGE, PAUSE, SETTINGS, RESULTS }
 
 @export var car: Car
 @export var subtitle := ""
@@ -39,6 +39,8 @@ var _hint: Label
 var _list: MenuList
 var _panel: PanelContainer
 var _look_cards: HBoxContainer
+var _lap_cards: HBoxContainer
+var _table: ResultTable
 var _paint_cards: HBoxContainer
 var _car_cards: HBoxContainer
 var _car_shown := 0             # in the garage; chosen once Enter is pressed
@@ -81,7 +83,9 @@ func show_main() -> void:
 
 
 func show_conditions() -> void:
-	_open(View.CONDITIONS, "CONDITIONS", subtitle, [])
+	_open(View.CONDITIONS, "RACE", subtitle, [])
+	_mark_laps()
+	_lead_down_to(GameSettings.look)
 	(_look_cards.get_child(GameSettings.look) as Control).grab_focus()
 
 
@@ -92,6 +96,15 @@ func show_garage() -> void:
 	# Loading the big model takes seconds, so it starts before anybody asks for it
 	for path in GameSettings.CARS:
 		ResourceLoader.load_threaded_request((load(path) as CarSpec).model_path)
+
+
+## The race is over. `lap_times` in order, `total` from the start lights to the flag.
+func show_results(lap_times: Array[float], total: float) -> void:
+	_table.show_times(lap_times, total)
+	_open(View.RESULTS, "FINISHED", "%s      %s      %s" % [subtitle, car.spec.label.to_upper(), GameSettings.LOOK_NAMES[GameSettings.look].to_upper()], [
+		["RACE AGAIN", _restart],
+		["MAIN MENU", _to_main],
+	])
 
 
 func show_pause() -> void:
@@ -119,7 +132,7 @@ func show_settings() -> void:
 
 ## Closes any menu and unpauses.
 func start_game() -> void:
-	var first := screen != View.NONE and screen != View.PAUSE
+	var first := screen != View.NONE and screen != View.PAUSE and screen != View.RESULTS
 	_close()
 	_cover.modulate.a = 1.0
 	fade_cover()
@@ -171,6 +184,8 @@ func _input(event: InputEvent) -> void:
 			View.CONDITIONS:
 				look_previewed.emit(GameSettings.look)     # nothing was chosen
 				show_main()
+			View.RESULTS:
+				_to_main()
 			View.GARAGE:
 				car_previewed.emit(GameSettings.car)       # with its own colour
 				show_main()
@@ -222,8 +237,12 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 	_sub.text = sub
 	_sub.position.y = 148.0 if view == View.MAIN else 114.0
 	_list.position.y = 218.0 if view == View.MAIN else 178.0
+	if view == View.RESULTS:
+		_list.position.y = _table.position.y + _table.size.y + 18.0
+	_table.visible = view == View.RESULTS
 	_panel.visible = view == View.SETTINGS
 	_look_cards.visible = view == View.CONDITIONS
+	_lap_cards.visible = view == View.CONDITIONS
 	_paint_cards.visible = view == View.GARAGE
 	_car_cards.visible = view == View.GARAGE
 	_foot.visible = view == View.CONDITIONS or view == View.GARAGE
@@ -250,6 +269,35 @@ func _choose_look(i: int) -> void:
 	GameSettings.save_all()
 	option_changed.emit("look", i)
 	start_game()
+
+
+func _choose_laps(i: int) -> void:
+	GameSettings.race_length = i
+	GameSettings.save_all()
+	_mark_laps()
+
+
+## Walking along the row with the keys chooses; the mouse has to click, as it crosses this row on its way down.
+func _on_lap_focus(i: int) -> void:
+	if Input.is_action_pressed("ui_left") or Input.is_action_pressed("ui_right"):
+		_choose_laps(i)
+
+
+func _mark_laps() -> void:
+	for n in _lap_cards.get_child_count():
+		(_lap_cards.get_child(n) as MenuCard).marked = n == GameSettings.race_length
+	for c in _look_cards.get_children():
+		(c as Control).focus_neighbor_top = c.get_path_to(_lap_cards.get_child(GameSettings.race_length))
+
+
+## Down from the laps returns to the conditions you came from, not to whichever card is nearest.
+func _lead_down_to(look: int) -> void:
+	for c in _lap_cards.get_children():
+		(c as Control).focus_neighbor_bottom = c.get_path_to(_look_cards.get_child(look))
+
+
+func _focus_look() -> void:
+	(_look_cards.get_child(GameSettings.look) as Control).grab_focus()
 
 
 func _choose_paint(i: int) -> void:
@@ -399,7 +447,7 @@ func _build_cover() -> void:
 func _refresh_hint() -> void:
 	match screen:
 		View.CONDITIONS:
-			_hint.text = "Left / right  choose      Enter  race      Esc  back"
+			_hint.text = "Left / right  choose      Up / down  laps or conditions      Enter  race      Esc  back"
 		View.GARAGE:
 			_hint.text = "Left / right  choose      Up / down  car or paint      Enter  keep      Esc  back"
 		View.SETTINGS:
@@ -421,6 +469,21 @@ func _build_cards() -> void:
 		c.focus_entered.connect(_preview_look.bind(i))
 		c.pressed.connect(_choose_look.bind(i))
 		_look_cards.add_child(c)
+	_lap_cards = _card_row(44.0)
+	_lap_cards.offset_top -= 184.0
+	_lap_cards.offset_bottom -= 184.0
+	for i in GameSettings.LAP_NAMES.size():
+		var c := MenuCard.new(GameSettings.LAP_NAMES[i], Vector2(120, 44))
+		c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		c.focus_entered.connect(_on_lap_focus.bind(i))
+		c.pressed.connect(func() -> void:
+			_choose_laps(i)
+			_focus_look())
+		_lap_cards.add_child(c)
+	_table = ResultTable.new()
+	_table.position = Vector2(MARGIN, 160.0)
+	_table.visible = false
+	_root.add_child(_table)
 	_paint_cards = _card_row(112.0)
 	for i in GameSettings.PAINTS.size():
 		var c := MenuCard.new(GameSettings.PAINTS[i][0], Vector2(120, 112))
@@ -457,6 +520,7 @@ func _card_row(height: float) -> HBoxContainer:
 
 ## Waits a moment, so running along the cards does not relight the whole track at every one.
 func _preview_look(i: int) -> void:
+	_lead_down_to(i)
 	await get_tree().create_timer(0.18).timeout
 	if screen == View.CONDITIONS and (_look_cards.get_child(i) as Control).has_focus():
 		look_previewed.emit(i)
