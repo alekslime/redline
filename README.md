@@ -15,7 +15,18 @@ A racing game at Silverstone, made with Godot 4.8.
 | ![Midday](screenshots/midday.jpg) | ![Rain](screenshots/rain.jpg) |
 | ![Night](screenshots/night_front.jpg) | ![Overcast](screenshots/overcast.jpg) |
 | ![Cockpit](screenshots/cockpit.jpg) | ![Trackside](screenshots/trackside.jpg) |
+| ![Opel Zafira](screenshots/zafira.jpg) | ![Opel Zafira on track](screenshots/zafira_race.jpg) |
 | ![Main menu](screenshots/menu_main.jpg) | ![Garage](screenshots/menu_garage.jpg) |
+
+## Cars
+Choose one in the garage (up and down switch between cars and paint).
+
+| | Drive | Power | Top speed |
+|---|---|---|---|
+| Maserati GT3 | rear wheels | race engine | 205 km/h |
+| Opel Zafira 1.8 (2002) | front wheels | 125 hp | 190 km/h |
+
+To add a car, copy a file in `cars/`, fill in its numbers (explained in `car_spec.gd`) and add it to `CARS` in `game_settings.gd`.
 
 ## Controls
 All keys can be changed in Settings > Controls.
@@ -35,5 +46,6 @@ All keys can be changed in Settings > Controls.
 
 ## Credits
 - Car: "maserati gt3" by Kevin Love SketchFab, https://sketchfab.com/3d-models/maserati-gt3-30076882b252493cb03fc461df26af27, CC BY 4.0
+- Car: "2002 Opel Zafira" by tonielpro520, https://sketchfab.com/3d-models/2002-opel-zafira-04d9c63c3b364688b192077fc23d8a2c, CC BY 4.0. Changed: lamp, glass, wheel and plastic materials, paint colours
 - Track: "Silverstone Circuit 2024 layout" by Dave Love SketchFab, https://sketchfab.com/3d-models/silverstone-circuit-2024-layout-bbaf4b12d5244c76998fd44f771fc0b3, CC BY 4.0
 - Font: Saira, SIL Open Font License (fonts/Saira-OFL.txt)

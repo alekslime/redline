@@ -9,8 +9,7 @@ extends CompositorEffect
 
 var car_transform := Transform3D.IDENTITY
 
-const BOX_MIN := Vector3(-1.25, 0.22, -2.75)   ## the car, in its own space; starts just above the road
-const BOX_MAX := Vector3(1.25, 1.6, 2.75)
+var sharp_box := AABB()               ## the car, in its own space; starts just above the road
 
 var _rd: RenderingDevice
 var _shader: RID
@@ -74,7 +73,9 @@ func _render_callback(_type: int, data: RenderData) -> void:
 	var floats := PackedFloat32Array()
 	_add_matrix(floats, from * inv)
 	_add_matrix(floats, Projection(car_transform.affine_inverse()) * inv)
-	floats.append_array([BOX_MIN.x, BOX_MIN.y, BOX_MIN.z, 0.0, BOX_MAX.x, BOX_MAX.y, BOX_MAX.z, 0.0])
+	var a := sharp_box.position
+	var b := sharp_box.end
+	floats.append_array([a.x, a.y, a.z, 0.0, b.x, b.y, b.z, 0.0])
 	# Scaled by frame time, so the blur looks the same at 40 and at 120 fps
 	floats.append_array([strength * (1.0 / 60.0) / maxf(dt, 0.004), longest, float(samples), 0.0])
 	var bytes := floats.to_byte_array()

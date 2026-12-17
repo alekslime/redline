@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="CarSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://car_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+label = "Maserati GT3"
+model_path = "res://maserati_gt3.glb"

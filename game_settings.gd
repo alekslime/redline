@@ -55,7 +55,9 @@ const PAINTS := [
 	["Racing green", Color(0.02, 0.2, 0.11)],
 	["Race livery", Color(0.02, 0.2, 0.5)],      # the model's own design; see LIVERY
 ]
-const LIVERY := 6           ## index in PAINTS of the livery
+const LIVERY := 6           ## index in PAINTS of the livery; only for cars that have one
+## Saved as a number, so add new cars at the end
+const CARS: Array[String] = ["res://cars/maserati_gt3.tres", "res://cars/opel_zafira.tres"]
 const BLUR_NAMES := ["Off", "Light", "Strong"]
 const MSAA_MODES := [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_8X]
 
@@ -73,7 +75,8 @@ static var msaa := 1
 static var look := 0        ## time of day, index into LOOK_NAMES
 static var motion_blur := 2     ## index into BLUR_NAMES
 static var camera := 0          ## last camera used, see ChaseCamera.Mode
-static var paint := 0       ## car colour, index into PAINTS
+static var car := 0             ## index into CARS
+static var paints: Array[int] = [0, 3]      ## colour of each car, index into PAINTS
 static var quality := 2     ## graphics quality, index into QUALITY_NAMES
 # action -> Array of physical keycodes
 static var keys := {}
@@ -95,7 +98,10 @@ static func load_all() -> void:
 	motion_blur = clampi(int(cfg.get_value("video", "blur", 2)), 0, BLUR_NAMES.size() - 1)
 	camera = int(cfg.get_value("car", "camera", 0))
 	quality = clampi(int(cfg.get_value("video", "quality", 2)), 0, QUALITY_NAMES.size() - 1)
-	paint = clampi(int(cfg.get_value("car", "paint", 0)), 0, PAINTS.size() - 1)
+	car = clampi(int(cfg.get_value("car", "model", 0)), 0, CARS.size() - 1)
+	paints[0] = clampi(int(cfg.get_value("car", "paint", 0)), 0, PAINTS.size() - 1)
+	for i in range(1, CARS.size()):
+		paints[i] = clampi(int(cfg.get_value("car", "paint_%d" % i, paints[i])), 0, PAINTS.size() - 1)
 	keys = {}
 	for action in DEFAULT_KEYS:
 		var stored = cfg.get_value("controls", action, DEFAULT_KEYS[action])
@@ -123,7 +129,10 @@ static func save_all() -> void:
 	cfg.set_value("video", "quality", quality)
 	cfg.set_value("video", "blur", motion_blur)
 	cfg.set_value("car", "camera", camera)
-	cfg.set_value("car", "paint", paint)
+	cfg.set_value("car", "model", car)
+	cfg.set_value("car", "paint", paints[0])       # its name from before there were more cars
+	for i in range(1, CARS.size()):
+		cfg.set_value("car", "paint_%d" % i, paints[i])
 	for action in keys:
 		cfg.set_value("controls", action, keys[action])
 	cfg.save(PATH)

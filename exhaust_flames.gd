@@ -9,10 +9,20 @@ extends Node3D
 @export var size := 1.0
 
 var _flames: Array[CPUParticles3D] = []
-var _light := OmniLight3D.new()
+var _light: OmniLight3D
 
 
 func _ready() -> void:
+	engine.popped.connect(_on_pop)
+	car.rebuilt.connect(_build)
+	_build()
+
+
+func _build() -> void:
+	_flames.clear()               # the old ones went away with the old car
+	_light = null
+	if car.spec.exhaust_material == "":
+		return
 	var tips := _find_tips()
 	if tips.is_empty():
 		push_warning("ExhaustFlames: exhaust mesh not found")
@@ -66,23 +76,24 @@ func _ready() -> void:
 		p.initial_velocity_max = 8.0 * size
 		p.scale_amount_curve = shrink
 		p.color_ramp = colors
-		car.add_child.call_deferred(p)
+		car.add_child(p)
 		_flames.append(p)
 
+	_light = OmniLight3D.new()
 	_light.position = (tips[0] + tips[1]) * 0.5 + Vector3(0, 0, 0.3)
 	_light.light_color = Color(1.0, 0.5, 0.15)
 	_light.omni_range = 3.0
 	_light.light_energy = 0.0
-	car.add_child.call_deferred(_light)
-	engine.popped.connect(_on_pop)
+	car.add_child(_light)
 
 
 func _process(delta: float) -> void:
-	_light.light_energy = move_toward(_light.light_energy, 0.0, delta * 30.0)
+	if _light:
+		_light.light_energy = move_toward(_light.light_energy, 0.0, delta * 30.0)
 
 
 func _on_pop(strength: float, big: bool) -> void:
-	if strength < min_strength:
+	if strength < min_strength or _flames.is_empty():
 		return
 	var first := randi() % 2
 	for i in 2:
@@ -101,7 +112,7 @@ func _find_tips() -> Array[Vector3]:
 	for node in car.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		var mat := mi.get_active_material(0)
-		if mat == null or not "ESCAPAMENTO" in mat.resource_name:
+		if mat == null or not car.spec.exhaust_material in mat.resource_name:
 			continue
 		var xf := mi.transform
 		var parent := mi.get_parent() as Node3D

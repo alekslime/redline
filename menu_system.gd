@@ -13,12 +13,12 @@ signal main_menu_requested
 signal option_changed(key: String, value)   ## "tc" "abs" "esp" "manual" "mph" "look" "quality" "blur" (the rest is applied here)
 signal look_previewed(index: int)           ## shown behind the menu, not chosen yet
 signal paint_previewed(index: int)
+signal car_previewed(index: int)            ## index into GameSettings.CARS
 
 enum View { NONE, MAIN, CONDITIONS, GARAGE, PAUSE, SETTINGS }
 
 @export var car: Car
 @export var subtitle := ""
-@export var car_name := "MASERATI GT3"
 
 const MARGIN := 64.0
 const PANEL_X := 400.0          ## left edge of the settings panel
@@ -40,6 +40,8 @@ var _list: MenuList
 var _panel: PanelContainer
 var _look_cards: HBoxContainer
 var _paint_cards: HBoxContainer
+var _car_cards: HBoxContainer
+var _car_shown := 0             # in the garage; chosen once Enter is pressed
 var _pages: Array[Control] = []
 var _toggles := {}              # option key -> OptionRow
 var _key_rows := {}             # action -> OptionRow
@@ -84,8 +86,12 @@ func show_conditions() -> void:
 
 
 func show_garage() -> void:
-	_open(View.GARAGE, "GARAGE", car_name, [])
-	(_paint_cards.get_child(GameSettings.paint) as Control).grab_focus()
+	_open(View.GARAGE, "GARAGE", "", [])
+	_mark_car(GameSettings.car)
+	_focus_paint()
+	# Loading the big model takes seconds, so it starts before anybody asks for it
+	for path in GameSettings.CARS:
+		ResourceLoader.load_threaded_request((load(path) as CarSpec).model_path)
 
 
 func show_pause() -> void:
@@ -166,7 +172,7 @@ func _input(event: InputEvent) -> void:
 				look_previewed.emit(GameSettings.look)     # nothing was chosen
 				show_main()
 			View.GARAGE:
-				paint_previewed.emit(GameSettings.paint)
+				car_previewed.emit(GameSettings.car)       # with its own colour
 				show_main()
 			_:
 				return
@@ -219,6 +225,7 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 	_panel.visible = view == View.SETTINGS
 	_look_cards.visible = view == View.CONDITIONS
 	_paint_cards.visible = view == View.GARAGE
+	_car_cards.visible = view == View.GARAGE
 	_foot.visible = view == View.CONDITIONS or view == View.GARAGE
 	_head.visible = _foot.visible
 	_shade.visible = not _foot.visible
@@ -246,10 +253,43 @@ func _choose_look(i: int) -> void:
 
 
 func _choose_paint(i: int) -> void:
-	GameSettings.paint = i
+	GameSettings.car = _car_shown
+	GameSettings.paints[_car_shown] = i
 	GameSettings.save_all()
 	paint_previewed.emit(i)
 	show_main()
+
+
+func _focus_paint() -> void:
+	(_paint_cards.get_child(GameSettings.paints[_car_shown]) as Control).grab_focus()
+
+
+func _choose_car(i: int) -> void:
+	GameSettings.car = i
+	GameSettings.save_all()
+	_mark_car(i)
+	car_previewed.emit(i)
+	_focus_paint()
+
+
+## Waits a moment, so running along the names does not build every car on the way.
+func _preview_car(i: int) -> void:
+	await get_tree().create_timer(0.18).timeout
+	if screen == View.GARAGE and i != _car_shown and (_car_cards.get_child(i) as Control).has_focus():
+		_mark_car(i)
+		car_previewed.emit(i)
+
+
+## Shows which car the colours below belong to, and where up and down lead.
+func _mark_car(i: int) -> void:
+	_car_shown = i
+	(_paint_cards.get_child(GameSettings.LIVERY) as Control).visible = (load(GameSettings.CARS[i]) as CarSpec).has_livery
+	for n in _car_cards.get_child_count():
+		var c := _car_cards.get_child(n) as MenuCard
+		c.marked = n == i
+		c.focus_neighbor_bottom = c.get_path_to(_paint_cards.get_child(GameSettings.paints[i]))
+	for p in _paint_cards.get_children():
+		(p as Control).focus_neighbor_top = p.get_path_to(_car_cards.get_child(i))
 
 
 ## Esc goes from the options to the page names first, then out.
@@ -361,7 +401,7 @@ func _refresh_hint() -> void:
 		View.CONDITIONS:
 			_hint.text = "Left / right  choose      Enter  race      Esc  back"
 		View.GARAGE:
-			_hint.text = "Left / right  paint      Enter  keep      Esc  back"
+			_hint.text = "Left / right  choose      Up / down  car or paint      Enter  keep      Esc  back"
 		View.SETTINGS:
 			_hint.text = "Left / right  change      Esc  back"
 		View.PAUSE:
@@ -390,6 +430,15 @@ func _build_cards() -> void:
 		c.focus_entered.connect(paint_previewed.emit.bind(i))
 		c.pressed.connect(_choose_paint.bind(i))
 		_paint_cards.add_child(c)
+	_car_cards = _card_row(44.0)
+	_car_cards.offset_top -= 124.0
+	_car_cards.offset_bottom -= 124.0
+	for i in GameSettings.CARS.size():
+		var c := MenuCard.new((load(GameSettings.CARS[i]) as CarSpec).label, Vector2(190, 44))
+		c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		c.focus_entered.connect(_preview_car.bind(i))
+		c.pressed.connect(_choose_car.bind(i))
+		_car_cards.add_child(c)
 
 
 func _card_row(height: float) -> HBoxContainer:

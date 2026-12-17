@@ -58,7 +58,7 @@ func _process(delta: float) -> void:
 	var xf := target.global_transform
 	var out := (xf.basis * Vector3(sin(a), 0.0, -cos(a)) * Vector3(1, 0, 1)).normalized()
 	var mid := xf.origin + Vector3.UP * 0.35
-	global_position = mid + out * _now.dist + Vector3.UP * (_now.height - 0.35)
+	global_position = mid + out * (_now.dist + target.spec.garage_distance) + Vector3.UP * (_now.height - 0.35)
 	look_at(mid)
 	h_offset = -_now.side
 	v_offset = _now.up

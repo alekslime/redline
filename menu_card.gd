@@ -5,6 +5,7 @@ extends Button
 var caption := ""
 var picture: Texture2D
 var swatch := Color.BLACK
+var marked := false          ## the current choice of a row that does not have the focus
 
 var _glow := 0.0
 
@@ -26,9 +27,11 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	# The chosen card rises a little
 	var r := Rect2(Vector2(0, 8.0 - 8.0 * _glow), size - Vector2(0, 8))
-	var foot := 36.0
+	var foot := 36.0       # a card no taller than this is only the name
 	var top := Rect2(r.position, Vector2(r.size.x, r.size.y - foot))
-	if picture:
+	if top.size.y < 1.0:
+		pass
+	elif picture:
 		# Fill the space without stretching the picture
 		var ps := picture.get_size()
 		var k := minf(ps.x / top.size.x, ps.y / top.size.y)
@@ -39,4 +42,6 @@ func _draw() -> void:
 		draw_rect(top, UiStyle.dim(0.12 + 0.2 * _glow), false, 1.0)
 	var bottom := Rect2(r.position + Vector2(0, r.size.y - foot), Vector2(r.size.x, foot))
 	draw_rect(bottom, UiStyle.slab(0.82).lerp(UiStyle.RED, _glow))
-	draw_string(UiStyle.font(600, true), bottom.position + Vector2(12, 24), caption, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 20.0, 17, UiStyle.dim(0.7 + 0.3 * _glow))
+	if marked:
+		draw_rect(Rect2(bottom.position, Vector2(3, foot)), UiStyle.RED)
+	draw_string(UiStyle.font(600, true), bottom.position + Vector2(12, 24), caption, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 20.0, 17, UiStyle.dim(1.0 if marked else 0.7 + 0.3 * _glow))

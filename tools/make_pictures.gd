@@ -5,7 +5,7 @@ extends SceneTree
 
 const CARD := Vector2i(480, 270)
 
-## [file, look, paint, point on the racing line, metres/second, camera offset from the car or a menu, field of view, hud]
+## [file, look, paint, point on the racing line, metres/second, camera offset from the car or a menu, field of view, hud, car (0 if left out)]
 const SHOTS := [
 	["midday", 0, 0, 420, 35.0, "game", 0.0, true],
 	["golden_hour", 1, 6, 14, 0.0, Vector3(4.2, 0.8, -4.6), 42.0, false],
@@ -18,6 +18,8 @@ const SHOTS := [
 	["menu_conditions", 0, 1, -4, 0.0, "show_conditions", 0.0, false],
 	["cockpit", 0, 6, 12, 50.0, "cam5", 0.0, true],
 	["trackside", 0, 6, 12, 50.0, "cam6", 0.0, false],
+	["zafira", 1, 3, 12, 0.0, Vector3(4.0, 1.2, -4.6), 42.0, false, 1],
+	["zafira_race", 0, 4, 12, 40.0, "game", 0.0, true, 1],
 	["menu_garage", 2, 6, -4, 0.0, "show_garage", 0.0, false],
 	["menu_settings", 1, 1, -4, 0.0, "show_settings", 0.0, false],
 	["menu_pause", 1, 1, 440, 30.0, "show_pause", 0.0, false],
@@ -61,7 +63,10 @@ func _run() -> void:
 
 func _take(s: Array) -> Image:
 	GameSettings.look = s[1]
-	GameSettings.paint = s[2]
+	var which: int = s[8] if s.size() > 8 else 0
+	GameSettings.car = which
+	GameSettings.paints[which] = s[2]
+	_game._show_car(which)
 	_game._show_look(s[1])
 	_game._show_paint(s[2])
 	_game.menu.start_game()
