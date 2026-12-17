@@ -25,6 +25,7 @@ Choose one in the garage (up and down switch between cars and paint).
 |---|---|---|---|
 | Maserati GT3 | rear wheels | race engine | 205 km/h |
 | Opel Zafira 1.8 (2002) | front wheels | 125 hp | 190 km/h |
+| Dodge Challenger (1970) | rear wheels | 380 hp | 212 km/h |
 
 To add a car, copy a file in `cars/`, fill in its numbers (explained in `car_spec.gd`) and add it to `CARS` in `game_settings.gd`.
 
@@ -50,5 +51,7 @@ All keys can be changed in Settings > Controls.
 ## Credits
 - Car: "maserati gt3" by Kevin Love SketchFab, https://sketchfab.com/3d-models/maserati-gt3-30076882b252493cb03fc461df26af27, CC BY 4.0
 - Car: "2002 Opel Zafira" by tonielpro520, https://sketchfab.com/3d-models/2002-opel-zafira-04d9c63c3b364688b192077fc23d8a2c, CC BY 4.0. Changed: lamp, glass, wheel and plastic materials, paint colours
+- Car: "Dodge Challenger 1970" by Artem P, https://sketchfab.com/3d-models/dodge-challenger-1970-915d29c2e6af4ef8a48a93337835f3c8, CC BY 4.0. Changed: size, tyre and tail light materials, paint colours
+- V8 sound: cut from a recording of the engine simulator at https://keir.is/revving by @probabletrain
 - Track: "Silverstone Circuit 2024 layout" by Dave Love SketchFab, https://sketchfab.com/3d-models/silverstone-circuit-2024-layout-bbaf4b12d5244c76998fd44f771fc0b3, CC BY 4.0
 - Font: Saira, SIL Open Font License (fonts/Saira-OFL.txt)
