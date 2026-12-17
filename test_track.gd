@@ -19,6 +19,8 @@ var marks: SkidMarks
 var menu_cam: MenuCamera
 var hud: CanvasLayer
 var notice: Notice
+var race: Race                  ## only on the circuit
+var start_lights: StartLights
 var _car_shown := 0         # index into GameSettings.CARS; the garage can show one that is not chosen yet
 
 
@@ -120,6 +122,15 @@ func _ready() -> void:
 	hud.add_child(gauge)
 	notice = Notice.new()
 	hud.add_child(notice)
+	if circuit:
+		race = Race.new()
+		race.car = car
+		race.circuit = circuit
+		add_child(race)
+		race.announced.connect(notice.say)
+		start_lights = StartLights.new()
+		start_lights.race = race
+		hud.add_child(start_lights)
 	add_child(hud)
 
 	_apply_look()
@@ -142,6 +153,9 @@ func _ready() -> void:
 	menu.car_previewed.connect(_show_car)
 	menu.option_changed.connect(_on_option)
 	menu.restart_requested.connect(_restart)
+	menu.start_requested.connect(_begin)
+	if race:
+		race.finished.connect(menu.show_results)
 	menu.main_menu_requested.connect(_back_to_main)
 	menu.show_main()
 	menu.fade_cover()
@@ -198,6 +212,8 @@ func _on_view(view: MenuSystem.View) -> void:
 			menu_cam.show_shot("main", not menu_cam.current)
 		MenuSystem.View.CONDITIONS:
 			menu_cam.show_shot("conditions")
+		MenuSystem.View.RESULTS:
+			menu_cam.show_shot("results", true)
 		MenuSystem.View.GARAGE:
 			menu_cam.show_shot("garage")
 
@@ -233,14 +249,31 @@ func _to_grid() -> void:
 	cam.snap_to_target()
 
 
+## The car stands on the grid and the menu is gone.
+func _begin() -> void:
+	if race:
+		race.start(GameSettings.LAP_CHOICES[GameSettings.race_length])
+		start_lights.reset()
+
+
 func _restart() -> void:
+	menu.start_game()     # closes the screen and lets time run, so the car can land on its springs
+	menu.show_cover()
+	if race:
+		race.stop()
+	car.held = true
 	_to_grid()
-	menu.start_game()
+	await _settle()
+	car.held = false
+	_begin()
+	menu.fade_cover()
 
 
 func _back_to_main() -> void:
 	menu.start_game()     # closes the pause screen and lets time run
 	menu.show_cover()
+	if race:
+		race.stop()
 	_to_grid()
 	await _settle()
 	menu.show_main()

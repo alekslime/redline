@@ -44,6 +44,7 @@ func _run() -> void:
 	while current_scene == null or current_scene.get("menu") == null:
 		await process_frame
 	_game = current_scene
+	GameSettings.race_length = 0        # no waiting at the start lights
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_MAILBOX)    # see capture.gd
 	if "cards" in want:
 		for i in 5:
