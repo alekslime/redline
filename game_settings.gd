@@ -58,7 +58,7 @@ const PAINTS := [
 const LIVERY := 6           ## index in PAINTS of the livery; only for cars that have one
 ## Saved as a number, so add new cars at the end
 const CARS: Array[String] = ["res://cars/maserati_gt3.tres", "res://cars/opel_zafira.tres",
-		"res://cars/dodge_challenger.tres"]
+		"res://cars/dodge_challenger.tres", "res://cars/mercedes_s500.tres"]
 const BLUR_NAMES := ["Off", "Light", "Strong"]
 const LAP_CHOICES: Array[int] = [0, 1, 3, 5, 10]           ## 0 = practice
 const LAP_NAMES := ["Practice", "1 lap", "3 laps", "5 laps", "10 laps"]
@@ -86,10 +86,15 @@ static var race_length := 2     ## index into LAP_CHOICES
 static var rivals := 3          ## index into RIVAL_CHOICES
 static var level := 1           ## how good they are, index into LEVEL_NAMES
 static var car := 0             ## index into CARS
-static var paints: Array[int] = [0, 3, 1]      ## colour of each car, index into PAINTS
+static var paints: Array[int] = [0, 3, 1, 0]      ## colour of each car, index into PAINTS
 static var quality := 2     ## graphics quality, index into QUALITY_NAMES
 # action -> Array of physical keycodes
 static var keys := {}
+
+
+## The colours a car comes in: [name, colour].
+static func colours(spec: CarSpec) -> Array:
+	return PAINTS if spec.own_paints.is_empty() else spec.own_paints
 
 
 ## How many opponents the next race has. Practice is always alone.
