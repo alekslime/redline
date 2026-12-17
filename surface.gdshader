@@ -6,6 +6,7 @@ render_mode cull_disabled;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec2 uv_scale = vec2(1.0);
 uniform vec2 uv_offset = vec2(0.0);
+uniform float metres = 0.0;            // > 0: lay the texture out evenly, one tile this wide, instead of as modelled
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float saturation = 1.0;
 uniform float base_roughness = 0.9;
@@ -26,7 +27,14 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 tex = texture(albedo_tex, UV * uv_scale + uv_offset).rgb;
+	vec3 tex;
+	if (metres > 0.0) {
+		// A second, larger and turned copy hides that the same tile repeats
+		vec2 turned = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * world.xz;
+		tex = mix(texture(albedo_tex, world.xz / metres).rgb, texture(albedo_tex, turned / (metres * 3.7)).rgb, 0.4);
+	} else {
+		tex = texture(albedo_tex, UV * uv_scale + uv_offset).rgb;
+	}
 	vec3 col = mix(vec3(dot(tex, vec3(0.3, 0.59, 0.11))), tex, saturation) * tint;
 
 	vec2 p = world.xz / grain_size;
