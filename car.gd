@@ -257,9 +257,13 @@ func _body_shape() -> ConvexPolygonShape3D:
 func _simplify_cabin(model: Node3D) -> void:
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var mat := (node as MeshInstance3D).get_active_material(0)
-		if mat and mat.resource_name.begins_with("INT_"):
+		if mat and _is_cabin(mat.resource_name):
 			_cabin.append(node as MeshInstance3D)
 	set_cabin_detail(false)
+
+
+func _is_cabin(mname: String) -> bool:
+	return spec.cabin_materials.any(func(start: String) -> bool: return mname.begins_with(start))
 
 
 ## The garage and the cockpit camera want every detail.
@@ -275,7 +279,7 @@ func _slim_down(model: Node3D) -> void:
 		var mat := mi.get_active_material(0)
 		var mname := mat.resource_name if mat else ""
 		mi.lod_bias = 0.35
-		if mname.begins_with("INT_"):
+		if _is_cabin(mname):
 			mi.visibility_range_end = 14.0
 		if not _any_in([paint_material], mname):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
