@@ -78,5 +78,5 @@ func _physics_process(_delta: float) -> void:
 		var touching := w.is_in_contact()
 		if touching:
 			_puffs[i].global_position = w.get_contact_point() + Vector3.UP * 0.15
-		_puffs[i].emitting = sliding and touching
+		_puffs[i].emitting = sliding and touching and car.is_on_road(w)
 		i += 1

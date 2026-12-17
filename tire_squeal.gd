@@ -98,6 +98,11 @@ func _process(delta: float) -> void:
 	var drift_gate := smoothstep(drift_min_speed_kmh / 3.6, (drift_min_speed_kmh + 15.0) / 3.6, speed)
 	rear_target = maxf(rear_target, slide * drift_gate)
 
+	# Only dry asphalt makes a tyre sing
+	var sing := car.road_share * (1.0 - 0.75 * car.wetness)
+	front_target *= sing
+	rear_target *= sing
+
 	# Needs a sustained turn to build up, and lingers a moment after you straighten out
 	_front = lerpf(_front, front_target, 1.0 - exp(-(build_up_rate if front_target > _front else fade_out_rate) * delta))
 	_rear = lerpf(_rear, rear_target, 1.0 - exp(-(build_up_rate if rear_target > _rear else fade_out_rate) * delta))
