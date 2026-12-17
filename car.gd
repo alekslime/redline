@@ -36,6 +36,10 @@ signal rebuilt                                ## another car was chosen; the old
 @export var steer_speed := 1.7
 @export var steer_return_speed := 3.0
 
+@export_group("Surface")
+## What each surface does is in Circuit.FEEL. Ground without an entry counts as dry asphalt.
+@export var surface_blend := 10.0             ## how fast grip follows the ground (1/s); lower = softer over kerb edges
+
 @export_group("Handbrake drift")
 @export var drift_grip_loss := 0.5           ## rear grip lost while the handbrake is held (higher = slidier)
 @export var drift_recovery := 1.5             ## how fast rear grip returns after releasing the handbrake
@@ -132,6 +136,10 @@ const BODY := 4                                ## "corner" of parts that are not
 var _front: Array[VehicleWheel3D] = []
 var _rear: Array[VehicleWheel3D] = []
 var _handbrake_amount := 0.0
+var wetness := 0.0                            ## 0 dry, 1 wet road (test_track.gd sets it with the weather)
+var road_share := 1.0                         ## how many of the wheels are on asphalt or kerb, 0 to 1
+var _grip := PackedFloat32Array([1.0, 1.0, 1.0, 1.0])     # share of the normal grip per wheel, front pair first
+var _feel: Array[Dictionary] = [{}, {}, {}, {}]           # the surface under each wheel
 var _tail_mat: StandardMaterial3D
 var _head_mat: StandardMaterial3D
 var _paint_mat: StandardMaterial3D
@@ -566,6 +574,7 @@ func _physics_process(delta: float) -> void:
 				"toggle_abs": abs_on = not abs_on
 				"toggle_esp": esp_on = not esp_on
 
+	_read_ground(delta)
 	if held:
 		_wait_on_grid(delta)
 		return
@@ -642,8 +651,9 @@ func _physics_process(delta: float) -> void:
 	var loose_rate := 8.0 if loose > _handbrake_amount else drift_recovery
 	_handbrake_amount = move_toward(_handbrake_amount, loose, delta * loose_rate)
 
-	for w in _rear:
-		w.wheel_friction_slip = rear_grip * (1.0 - drift_grip_loss * _handbrake_amount)
+	for i in 2:
+		_front[i].wheel_friction_slip = front_grip * _grip[i]
+		_rear[i].wheel_friction_slip = rear_grip * (1.0 - drift_grip_loss * _handbrake_amount) * _grip[i + 2]
 
 	# --- ESP: catches any slide that is not a handbrake drift ---
 	esp_active = false
@@ -692,6 +702,25 @@ func _physics_process(delta: float) -> void:
 	# --- Reset ---
 	if Input.is_action_just_pressed("reset_car"):
 		reset_upright()
+
+
+## Looks up the surface under each wheel. A wheel in the air keeps what it had.
+func _read_ground(delta: float) -> void:
+	var hard := 0
+	var wheels := _front + _rear
+	for i in 4:
+		if wheels[i].is_in_contact():
+			var ground := wheels[i].get_contact_body()
+			_feel[i] = ground.get_meta(&"feel", {}) if ground else {}
+		var want := lerpf(_feel[i].get("dry", 1.0), _feel[i].get("wet", 1.0), wetness)
+		_grip[i] = move_toward(_grip[i], want, surface_blend * delta)
+		if _feel[i].get("hard", true):
+			hard += 1
+	road_share = hard / 4.0
+
+
+func is_on_road(w: VehicleWheel3D) -> bool:
+	return _feel[(_front + _rear).find(w)].get("hard", true)
 
 
 func _wait_on_grid(delta: float) -> void:
@@ -822,6 +851,8 @@ func reset_state() -> void:
 	steering = 0.0
 	_shift_timer = 0.0
 	_handbrake_amount = 0.0
+	_grip.fill(1.0)
+	_feel = [{}, {}, {}, {}]
 
 
 func _ensure_inputs() -> void:
