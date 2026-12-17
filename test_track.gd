@@ -249,7 +249,7 @@ func _apply_look() -> void:
 
 func _process(_delta: float) -> void:
 	if car:
-		atmosphere.follow_car(car)
+		atmosphere.follow_car(car, ghost)
 
 
 ## Puts the car back on the grid and the clock at zero, without loading everything again.
