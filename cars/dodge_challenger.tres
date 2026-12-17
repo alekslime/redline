@@ -1,0 +1,70 @@
+[gd_resource type="Resource" script_class="CarSpec" format=3 uid="uid://n1lj6r3vxr6g"]
+
+[ext_resource type="Script" uid="uid://0utfy1ft1yiy" path="res://car_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+label = "Dodge Challenger"
+model_path = "res://dodge_challenger_1970.glb"
+paint_material = "Body"
+tyre_material = "tire"
+wheel_materials = Array[String](["tire", "material", "BlackMetal"])
+shadow_materials = Array[String](["Body", "Leather"])
+tail_material = "RearLights"
+head_material = "FrontLight"
+exhaust_material = "Exhaust"
+finishes = {
+"RearLights": [Color(0.42, 0.01, 0.01, 0.85), 0.0, 0.12],
+"tire": [Color(0.1, 0.1, 0.1, 1), 0.0, 0.92]
+}
+has_livery = false
+under_shadow_size = Vector2(2.6, 5.5)
+sharp_box = AABB(-1.1, 0.22, -2.6, 2.2, 1.25, 5.2)
+headlight_position = Vector3(0.68, 0.7, -2.3)
+headlight_energy = 30.0
+headlight_range = 95.0
+headlight_spread = 25.0
+headlight_color = Color(1, 0.88, 0.7, 1)
+brake_glow = 3.5
+tail_light_position = Vector3(0, 0.8, 2.8)
+roof_offset = Vector3(0, 1.65, 0.3)
+bonnet_offset = Vector3(0, 1.2, -0.75)
+cockpit_offset = Vector3(-0.36, 1.14, 0.1)
+garage_distance = 0.3
+chase_lift = 0.05
+wheelbase = 2.83
+track = 1.583
+wheel_radius = 0.332
+axle_height = 0.528
+car_mass = 1700.0
+center_of_mass_offset = Vector3(0, 0.3, -0.12)
+body_rings = Array[Vector3]([Vector3(0.28, 0.82, 1.95), Vector3(0.48, 0.94, 2.35), Vector3(0.9, 0.94, 2.35), Vector3(1.3, 0.62, 1)])
+brake_strength = 44.0
+brake_bias_front = 0.63
+peak_torque = 840.0
+torque_rpm = Array[float]([1000.0, 2500.0, 3800.0, 4800.0, 5600.0, 6200.0, 6700.0])
+torque_share = Array[float]([0.7, 0.9, 1.0, 0.97, 0.88, 0.74, 0.0])
+idle_rpm = 1050.0
+redline_rpm = 6500.0
+upshift_rpm = 6100.0
+downshift_rpm = 2300.0
+kickdown_rpm = 1300.0
+launch_rpm = 2800.0
+gear_ratios = Array[float]([2.65, 1.93, 1.39, 1.0])
+final_drive = 3.7
+shift_time = 0.28
+sound_set = "v8"
+sound_top_rpm = 6500.0
+sound_volume = 0.95
+min_steer = 0.075
+steer_fade_speed = 52.0
+corner_accel = 10.6
+brake_accel = 3.5
+front_grip = 1.35
+rear_grip = 1.42
+suspension_stiffness = 45.0
+roll_influence = 0.12
+downforce = 0.08
+downforce_rear = 0.1
+drag = 0.5
+air_damping = 0.0
