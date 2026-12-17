@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18, step 20: new rev counter
+- The rev band is made of blocks that fill with rpm, turn red 1,000 rpm before the redline and blink at the limiter; a soft light marks its end.
+- Speed is the big number, in digits of equal width with faint zeros in front, so it does not wobble while counting.
+- The gear sits on a red tab that grows for a moment at each change and flashes white when it is time to shift.
+- Two thin bars below the speed show brake (red, to the left) and throttle (white, to the right).
+- The face is darker in the middle; numbers past the redline are red. All of it is set in exported values in `speedometer.gd`.
+
 ## 2026-12-17, step 19: mixed races and a resolution setting
 - On the race screen: opponents in the "Same car", cars of "My class", or "All cars".
 - Two classes: race cars (both DTM cars, Maserati, Porsche) and road cars (the other six). Each car says which (`race_class`) and how fast the computer laps in it (`lap_seconds`, measured).
