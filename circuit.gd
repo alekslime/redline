@@ -52,6 +52,7 @@ var lap_time := 0.0            ## seconds on the current lap
 var last_time := -1.0          ## -1 = none yet
 var best_time := -1.0
 var running := false
+var lap_counts := true         ## false = this lap can't become the best one
 
 var _line := CircuitData.line()
 var _gate_pos := PackedVector3Array()
@@ -267,12 +268,13 @@ func beside_road(pos: Vector3, ahead: float, side: float) -> Vector3:
 	return p
 
 
-## The race starts again: car on the grid, clock at zero. The best time of the session stays.
+## The race starts again: car on the grid, clock at zero. The best time stays.
 func restart(c: Car) -> void:
 	lap = 1
 	lap_time = 0.0
 	last_time = -1.0
 	running = false
+	lap_counts = true
 	_next_gate = 0
 	c.reset_state()
 	spawn(c)
@@ -332,9 +334,10 @@ func _physics_process(delta: float) -> void:
 
 func _finish_lap(time: float) -> void:
 	last_time = time
-	var is_best := best_time < 0.0 or time < best_time
+	var is_best := lap_counts and (best_time < 0.0 or time < best_time)
 	if is_best:
 		best_time = time
+	lap_counts = true
 	lap_completed.emit(lap, time, is_best)
 	lap += 1
 
