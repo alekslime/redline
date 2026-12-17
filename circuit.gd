@@ -58,6 +58,7 @@ static var _noise: ImageTexture    ## made once and kept, so a restart does not 
 static var _scene: PackedScene     ## same for the model
 
 var car: Car
+var start_slot := 0            ## grid position of the player, 0 = pole
 var lap := 1
 var laps := 0                  ## length of the race; 0 = practice without end
 var lap_time := 0.0            ## seconds on the current lap
@@ -280,14 +281,15 @@ func _stand(c: Car, at: Transform3D) -> void:
 	c.linear_velocity = Vector3.ZERO
 	c.angular_velocity = Vector3.ZERO
 	c.global_transform = at
+	c.was_moved()
 	c.reset_physics_interpolation()     # a jump, not a movement
 	_prev_pos = c.global_position
 
 
-## Start of the race: pole position, 20 m before the start line, so the first lap starts the clock as you cross it.
+## Start of the race: on the grid, 20 m or more before the start line, so the first lap starts the clock as you cross it.
 func spawn(c: Car) -> void:
 	car = c
-	_stand(c, grid_slot(0))
+	_stand(c, grid_slot(start_slot))
 
 
 ## A spot on the ground `ahead` metres further along the lap than `pos`, and `side` metres off the line.
@@ -325,6 +327,31 @@ func nearest_index(pos: Vector3) -> int:
 			best_d = d
 			best = i
 	return best
+
+
+## Anything below this has fallen off the world.
+func lowest() -> float:
+	return _min_y - fall_limit
+
+
+## The same as nearest_index, for a car that was at `index` a moment ago. Looks only nearby, as parts of the
+## circuit run close to each other.
+func follow(index: int, pos: Vector3) -> int:
+	var n := _line.size()
+	var best := INF
+	var found := index
+	for k in range(-4, 13):
+		var i := posmod(index + k, n)
+		var d := _line[i].distance_squared_to(pos)
+		if d < best:
+			best = d
+			found = i
+	return found if best < 60.0 * 60.0 else nearest_index(pos)
+
+
+## Metres to the white line, x = left and y = right of a point of the racing line.
+func room(index: int) -> Vector2:
+	return _room[index]
 
 
 func line_points() -> PackedVector3Array:
