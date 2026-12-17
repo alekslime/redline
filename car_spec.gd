@@ -16,6 +16,8 @@ extends Resource
 @export var tyre_material := "Tyre"
 @export var wheel_materials: Array[String] = ["Tyre", "EXT_RIM", "EXT_Disc"]    ## everything that turns with the wheels
 @export var shadow_materials: Array[String] = ["Carpaint", "baked_EXT"]         ## the outer shell; the rest casts no shadow
+## The cabin, by the start of the name: drawn with less detail when seen from outside
+@export var cabin_materials: Array[String] = ["INT_"]
 @export var tail_material := "Emissive_Light_Rear"
 @export var head_material := "Emissive_Light_Front"
 @export var exhaust_material := "ESCAPAMENTO"  ## flames come from its two tips (material or part name); empty = no flames
@@ -81,7 +83,7 @@ extends Resource
 @export var shift_time := 0.15                ## seconds of torque cut per shift
 
 @export_group("Sound")
-@export_enum("engine", "v8") var sound_set := "engine"     ## which recording; see EngineSound.SETS
+@export_enum("engine", "v8", "flat6") var sound_set := "engine"     ## which recording; see EngineSound.SETS
 @export var sound_top_rpm := 7000.0           ## engine speed that plays the top of the recording; higher = deeper
 @export_range(0.0, 1.0) var sound_volume := 1.0
 @export_range(0.05, 1.0) var sound_open := 1.0     ## lower = more muffled
