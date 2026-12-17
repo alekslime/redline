@@ -6,6 +6,7 @@
 script = ExtResource("1")
 label = "Mercedes C DTM"
 model_path = "res://mercedes_c_dtm.glb"
+lap_seconds = 131.4
 body_lift = 0.221
 paint_material = "Material_169.001$"
 tyre_material = "Material_169.001_8$"
