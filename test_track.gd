@@ -238,6 +238,8 @@ func _apply_look() -> void:
 	smoke.wet = l.wetness > 0.5
 	car.wetness = l.wetness
 	_use_record()
+	if ghost:
+		ghost.set_brightness(l.ghost_light)
 	car.set_headlights(l.headlights)
 	if circuit:
 		circuit.set_wetness(l.wetness)
