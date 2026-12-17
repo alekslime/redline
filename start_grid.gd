@@ -5,7 +5,6 @@ extends Node3D
 
 @export var circuit: Circuit
 @export var road_width := 14.5               ## between the white edge lines
-@export var road_middle := 0.35              ## metres the road's middle lies right of the racing line here
 @export var line_depth := 1.0                ## of the chequered line, metres
 @export_range(0.0, 1.0) var paint := 0.9     ## how well the paint covers the road
 @export_range(0.0, 1.0) var wear := 0.45     ## how much of it has been driven off
@@ -15,7 +14,7 @@ const PX := 64.0                ## pixels per metre
 
 func _ready() -> void:
 	var at := circuit.along(0.0)
-	_project(_chequered(), Vector2(road_width, line_depth), at.translated_local(Vector3(road_middle, 0.0, 0.0)))
+	_project(_chequered(), Vector2(road_width, line_depth), at)
 	var box := _bracket()
 	for i in Circuit.GRID_SLOTS:
 		# The line is just ahead of the nose of a car that stands in its slot

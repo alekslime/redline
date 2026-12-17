@@ -66,6 +66,8 @@ var running := false
 var lap_counts := true         ## false = this lap can't become the best one
 
 var _line := CircuitData.line()
+var _room := CircuitData.room()         # metres to the white line, left and right of every point
+var _middle := _road_middle()
 var _gate_pos := PackedVector3Array()
 var _gate_dir := PackedVector3Array()
 var _next_gate := 0
@@ -211,6 +213,13 @@ func _build_gates() -> void:
 		i += step
 
 
+func _road_middle() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in _line.size():
+		out.append(_line[i] + _tangent(i).cross(Vector3.UP).normalized() * (_room[i].y - _room[i].x) * 0.5)
+	return out
+
+
 func _tangent(i: int) -> Vector3:
 	var n := _line.size()
 	var t := _line[(i + 1) % n] - _line[(i - 1 + n) % n]
@@ -218,25 +227,24 @@ func _tangent(i: int) -> Vector3:
 	return t.normalized()
 
 
-## A place on the racing line, `metres` after the start line (negative = before it), facing along the track.
+## A place in the middle of the road, `metres` after the start line (negative = before it), facing along the track.
 func along(metres: float) -> Transform3D:
-	var n := _line.size()
+	var n := _middle.size()
 	var i := 0
 	var left := absf(metres)
 	var dir := 1 if metres >= 0.0 else -1
-	while true:
-		var step := _line[posmod(i, n)].distance_to(_line[posmod(i + dir, n)])
-		if left <= step:
-			var p := _line[posmod(i, n)].lerp(_line[posmod(i + dir, n)], left / maxf(step, 0.01))
-			return Transform3D(Basis.looking_at(_tangent(posmod(i, n)), Vector3.UP), p)
-		left -= step
+	while left > _middle[posmod(i, n)].distance_to(_middle[posmod(i + dir, n)]):
+		left -= _middle[posmod(i, n)].distance_to(_middle[posmod(i + dir, n)])
 		i += dir
-	return Transform3D.IDENTITY
+	var from := _middle[posmod(i, n)]
+	var to := _middle[posmod(i + dir, n)]
+	var way := _middle[posmod(i + 1, n)] - _middle[posmod(i - 1, n)]
+	return Transform3D(Basis.looking_at(Vector3(way.x, 0.0, way.z).normalized(), Vector3.UP), from.move_toward(to, left))
 
 
 ## Where the car of grid position `slot` stands (0 = pole, on the left), two by two behind the line.
 func grid_slot(slot: int) -> Transform3D:
-	return along(-GRID_FIRST - slot * GRID_STEP).translated_local(Vector3(-3.3 if slot % 2 == 0 else 4.0, 0.0, 0.0))
+	return along(-GRID_FIRST - slot * GRID_STEP).translated_local(Vector3(-3.6 if slot % 2 == 0 else 3.6, 0.0, 0.0))
 
 
 func _ensure_input() -> void:
