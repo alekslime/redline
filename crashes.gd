@@ -26,9 +26,9 @@ func _ready() -> void:
 		_crunches.append(_make_crunch(i))
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = spark_color * 3.0
+	mat.albedo_color = spark_color * 2.5
 	var bit := BoxMesh.new()
-	bit.size = Vector3(0.018, 0.16, 0.018)
+	bit.size = Vector3(0.009, 0.05, 0.009)     # motion blur smears them, so anything bigger turns into a slab
 	bit.material = mat
 	for i in VOICES:
 		var s := CPUParticles3D.new()
@@ -37,7 +37,7 @@ func _ready() -> void:
 		s.one_shot = true
 		s.explosiveness = 0.9
 		s.local_coords = false
-		s.amount = 46
+		s.amount = 60
 		s.lifetime = 0.55
 		s.lifetime_randomness = 0.6
 		s.spread = 65.0
