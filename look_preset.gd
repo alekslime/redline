@@ -1,0 +1,31 @@
+class_name LookPreset
+extends Resource
+## One time of day: sun, sky, air and grade. The presets are looks/*.tres: open one in the Inspector to tune it.
+## atmosphere.gd applies it.
+
+@export var label := ""
+
+@export_group("Sun")
+@export_range(0.0, 90.0) var sun_height := 40.0          ## degrees above the horizon; lower = longer shadows
+@export_range(-180.0, 180.0) var sun_direction := 0.0    ## compass direction, degrees
+@export var sun_energy := 2.0
+@export var sun_color := Color.WHITE
+@export_range(0.0, 5.0) var sun_softness := 0.5          ## size of the sun in degrees; larger = softer shadow edges
+
+@export_group("Sky")
+@export var sky_top := Color(0.13, 0.33, 0.66)
+@export var sky_horizon := Color(0.66, 0.79, 0.9)
+@export var sky_energy := 1.0
+@export_range(0.0, 1.0) var cloud_cover := 0.3           ## 0 = clear, 1 = closed
+@export var cloud_color := Color.WHITE
+@export var cloud_shade := Color(0.6, 0.65, 0.72)        ## underside of thick cloud
+
+@export_group("Air")
+@export var ambient_energy := 1.0                        ## light in the shadows; lower = more contrast
+@export var haze_color := Color(0.7, 0.8, 0.9)
+@export var haze_density := 0.0003
+
+@export_group("Grade")
+@export var exposure := 1.25
+@export var contrast := 1.05
+@export var saturation := 1.05

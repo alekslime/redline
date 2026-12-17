@@ -41,6 +41,8 @@ const DEFAULT_KEYS := {
 }
 
 const MSAA_NAMES := ["Off", "2x", "4x", "8x"]
+const LOOK_NAMES := ["Midday", "Golden hour", "Overcast"]    # same order as Atmosphere.LOOKS
+const QUALITY_NAMES := ["Low", "Medium", "High", "Ultra"]
 const MSAA_MODES := [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_8X]
 
 # Driving (aids default to OFF)
@@ -54,6 +56,8 @@ static var master_volume := 0.8
 static var fullscreen := false
 static var vsync := true
 static var msaa := 1
+static var look := 0        ## time of day, index into LOOK_NAMES
+static var quality := 2     ## graphics quality, index into QUALITY_NAMES
 # action -> Array of physical keycodes
 static var keys := {}
 
@@ -70,6 +74,8 @@ static func load_all() -> void:
 	fullscreen = cfg.get_value("video", "fullscreen", false)
 	vsync = cfg.get_value("video", "vsync", true)
 	msaa = clampi(int(cfg.get_value("video", "msaa", 1)), 0, MSAA_MODES.size() - 1)
+	look = clampi(int(cfg.get_value("video", "look", 0)), 0, LOOK_NAMES.size() - 1)
+	quality = clampi(int(cfg.get_value("video", "quality", 2)), 0, QUALITY_NAMES.size() - 1)
 	keys = {}
 	for action in DEFAULT_KEYS:
 		var stored = cfg.get_value("controls", action, DEFAULT_KEYS[action])
@@ -93,6 +99,8 @@ static func save_all() -> void:
 	cfg.set_value("video", "fullscreen", fullscreen)
 	cfg.set_value("video", "vsync", vsync)
 	cfg.set_value("video", "msaa", msaa)
+	cfg.set_value("video", "look", look)
+	cfg.set_value("video", "quality", quality)
 	for action in keys:
 		cfg.set_value("controls", action, keys[action])
 	cfg.save(PATH)

@@ -9,7 +9,7 @@ signal start_requested
 signal resume_requested
 signal restart_requested
 signal main_menu_requested
-signal option_changed(key: String, value)   ## "tc" "abs" "esp" "manual" "mph" (the rest is applied here)
+signal option_changed(key: String, value)   ## "tc" "abs" "esp" "manual" "mph" "look" "quality" (the rest is applied here)
 
 enum View { NONE, MAIN, PAUSE, SETTINGS }
 
@@ -356,6 +356,8 @@ func _build_audio(page: Control) -> void:
 
 
 func _build_video(page: Control) -> void:
+	_add_choice(page, "Time of day", "look", GameSettings.LOOK_NAMES, GameSettings.look)
+	_add_choice(page, "Graphics quality", "quality", GameSettings.QUALITY_NAMES, GameSettings.quality)
 	_add_toggle(page, "Fullscreen", "fullscreen")
 	_add_toggle(page, "VSync", "vsync")
 	var row := _row(page, "Anti-aliasing (MSAA)")
@@ -414,6 +416,16 @@ func _on_volume(v: float, pct: Label) -> void:
 	GameSettings.save_all()
 
 
+func _on_choice(key: String, names: Array, b: Button) -> void:
+	var i := (names.find(b.text) + 1) % names.size()
+	b.text = names[i]
+	match key:
+		"look": GameSettings.look = i
+		"quality": GameSettings.quality = i
+	GameSettings.save_all()
+	option_changed.emit(key, i)
+
+
 func _cycle_msaa(b: Button) -> void:
 	GameSettings.msaa = (GameSettings.msaa + 1) % GameSettings.MSAA_MODES.size()
 	b.text = GameSettings.MSAA_NAMES[GameSettings.msaa]
@@ -470,6 +482,16 @@ func _add_toggle(page: Control, text: String, key: String) -> void:
 	b.toggled.connect(_on_toggle.bind(key, b))
 	row.add_child(b)
 	_toggles[key] = b
+
+
+## A button that steps through `names`. The choice is saved and sent out through option_changed.
+func _add_choice(page: Control, text: String, key: String, names: Array, current: int) -> void:
+	var row := _row(page, text)
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(160, 34)
+	b.text = names[current]
+	b.pressed.connect(_on_choice.bind(key, names, b))
+	row.add_child(b)
 
 
 func _add_note(page: Control, text: String) -> void:
