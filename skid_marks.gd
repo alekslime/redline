@@ -54,7 +54,7 @@ func _physics_process(_delta: float) -> void:
 		var w := child as VehicleWheel3D
 		if w == null or w.use_as_steering:
 			continue
-		if sliding and w.is_in_contact():
+		if sliding and w.is_in_contact() and car.is_on_road(w):
 			var p := w.get_contact_point() + w.get_contact_normal() * 0.01
 			if _last[i] == null:
 				_last[i] = p
