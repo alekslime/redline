@@ -1,6 +1,6 @@
 class_name Rain
 extends Node3D
-## Falling rain around the camera, spray behind the rear wheels, and the sound of it.
+## Falling rain around the camera, spray behind the wheels, and the sound of it.
 ## Set `car` (test_track.gd does). `amount` comes from the look preset: 0 = dry.
 
 @export var car: Car
@@ -10,7 +10,10 @@ extends Node3D
 @export_group("Wheel spray")
 @export var spray_start_kmh := 40.0
 @export var spray_full_kmh := 200.0
-@export var spray_opacity := 0.16
+@export var spray_opacity := 0.8
+@export_range(0.0, 1.0) var spray_drag := 0.4      ## share of the car's speed the spray keeps at first
+@export var spray_size := 2.8           ## metres across when a cloud has fully grown
+@export var spray_color := Color(0.75, 0.78, 0.82)
 
 @export_group("Sound")
 @export_range(0.0, 1.0) var rain_volume := 0.22
@@ -20,7 +23,6 @@ var amount := 0.0
 var _mat := ShaderMaterial.new()
 var _streaks := MultiMeshInstance3D.new()
 var _spray: Array[CPUParticles3D] = []
-var _wheels: Array[VehicleWheel3D] = []
 var _sound := AudioStreamPlayer.new()
 var _last_cam := Vector3.ZERO
 var _cam_vel := Vector3.ZERO
@@ -79,67 +81,28 @@ func _physics_process(_delta: float) -> void:
 	if amount <= 0.0 or car == null:
 		return
 	var k := clampf((car.speed_kmh() - spray_start_kmh) / (spray_full_kmh - spray_start_kmh), 0.0, 1.0)
-	for i in _spray.size():
-		var w := _wheels[i]
-		var on := k > 0.0 and w.is_in_contact()
+	var all := car.wheels()
+	for i in 4:
+		var w := all[i]
+		var on := k > 0.0 and w.is_in_contact() and car.is_on_road(w)
 		_spray[i].emitting = on
 		if on:
 			_spray[i].global_position = w.get_contact_point() + Vector3.UP * 0.15
-			_spray[i].direction = (car.linear_velocity.normalized() * 0.5 + Vector3.UP * 0.35).normalized()
-			_spray[i].initial_velocity_min = 2.0 + 6.0 * k
-			_spray[i].initial_velocity_max = 4.0 + 10.0 * k
-			_spray[i].color = Color(1, 1, 1, k * amount)
+			Puff.drag_along(_spray[i], car.linear_velocity, spray_drag, 1.0 + 1.5 * k)
+			_spray[i].color = Color(spray_color, k * amount * (0.45 if i < 2 else 1.0))      # the rear wheels throw most
 
 
 func _build_spray() -> void:
-	var fade := Gradient.new()
-	fade.set_color(0, Color(1, 1, 1, 1))
-	fade.set_color(1, Color(1, 1, 1, 0))
-	var dot := GradientTexture2D.new()
-	dot.gradient = fade
-	dot.fill = GradientTexture2D.FILL_RADIAL
-	dot.fill_from = Vector2(0.5, 0.5)
-	dot.fill_to = Vector2(0.5, 0.0)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = dot
-	mat.albedo_color = Color(0.75, 0.78, 0.82, spray_opacity)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX    # many big layers close to the camera
-	mat.roughness = 1.0             # shaded, so the mist is dark at night and lit by lamps
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	mat.vertex_color_use_as_albedo = true
-	mat.proximity_fade_enabled = true
-	mat.proximity_fade_distance = 0.6
-	var quad := QuadMesh.new()
-	quad.material = mat
-	var grow := Curve.new()
-	grow.add_point(Vector2(0.0, 0.2))
-	grow.add_point(Vector2(1.0, 1.0))
-	var life := Gradient.new()
-	life.set_color(0, Color(1, 1, 1, 1))
-	life.set_color(1, Color(1, 1, 1, 0))
-	for child in car.get_children():
-		var w := child as VehicleWheel3D
-		if w == null or w.use_as_steering:
-			continue
-		var p := CPUParticles3D.new()
-		p.mesh = quad
-		p.emitting = false
-		p.local_coords = false
-		p.amount = 36
-		p.lifetime = 0.8
-		p.spread = 18.0
-		p.gravity = Vector3(0.0, -1.5, 0.0)
-		p.damping_min = 2.0
-		p.damping_max = 5.0
-		p.scale_amount_min = 1.0
-		p.scale_amount_max = 1.7
-		p.scale_amount_curve = grow
-		p.color_ramp = life
-		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in 4:
+		var p := Puff.emitter(44, 1.3, spray_opacity)
+		p.spread = 10.0
+		p.gravity = Vector3(0.0, -0.8, 0.0)
+		p.damping_min = 8.0
+		p.damping_max = 16.0
+		p.scale_amount_min = spray_size * 0.5
+		p.scale_amount_max = spray_size
 		add_child(p)
 		_spray.append(p)
-		_wheels.append(w)
 
 
 ## A soft, steady hiss, generated here so no sound file is needed.
