@@ -249,7 +249,11 @@ func _lend_effects() -> void:
 ## One loop per opponent is enough: your own engine covers the rest.
 func _add_sound(c: Car) -> AudioStreamPlayer3D:
 	var p := AudioStreamPlayer3D.new()
-	p.stream = load("res://audio/engine_on230.wav")
+	# A loop from the middle of the on-throttle ones
+	var rows: Array = EngineSound.SETS[c.spec.sound_set].filter(func(row: Array) -> bool: return row[2] == 1)
+	var row: Array = rows[rows.size() / 2 - 1]
+	p.stream = EngineSound.load_loop("res://audio/%s_%s.wav" % [c.spec.sound_set, row[0]])
+	p.set_meta(&"pitch", row[1])
 	p.unit_size = 7.0
 	p.max_distance = 160.0
 	p.volume_db = -6.0
@@ -260,6 +264,6 @@ func _add_sound(c: Car) -> AudioStreamPlayer3D:
 
 func _play_engine(r: Racer) -> void:
 	var p := r.car.get_meta(&"sound") as AudioStreamPlayer3D
-	var pitch := r.car.rpm / r.car.spec.sound_top_rpm * EngineSound.TOP_PITCH / 231.5
+	var pitch := r.car.rpm / r.car.spec.sound_top_rpm * EngineSound.TOP_PITCH / float(p.get_meta(&"pitch"))
 	p.pitch_scale = clampf(lerpf(p.pitch_scale, pitch, 0.25), 0.2, 2.0)
 	p.volume_db = lerpf(p.volume_db, -5.0 if r.car.throttle_in > 0.2 else -12.0, 0.1)
