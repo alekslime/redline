@@ -11,7 +11,7 @@ extends Resource
 @export_group("Model")
 @export var model_yaw_degrees := 180.0        ## turns the nose to -Z: 180 if it faces +Z in the model, 0 if it is right already
 @export var body_lift := 0.10                 ## raises the body over the wheels; lower = lower stance
-## Parts are found by material name. A part of the name is enough.
+## Parts are found by material name. A part of the name is enough; with $ at the end it must be the whole name.
 @export var paint_material := "Carpaint"
 @export var tyre_material := "Tyre"
 @export var wheel_materials: Array[String] = ["Tyre", "EXT_RIM", "EXT_Disc"]    ## everything that turns with the wheels
@@ -21,6 +21,7 @@ extends Resource
 @export var tail_material := "Emissive_Light_Rear"
 ## Painted lamps behind clear glass, if the model has them: they light up through their own picture
 @export var tail_picture_material := ""
+@export var head_picture := false             ## the same for head_material
 @export var head_material := "Emissive_Light_Front"
 @export var exhaust_material := "ESCAPAMENTO"  ## flames come from its two tips (material or part name); empty = no flames
 ## Materials used at both ends of the car. They are cut in two, named "..._Front" and "..._Rear" from then on,
@@ -29,8 +30,12 @@ extends Resource
 ## Repairs for materials the model file describes badly: full name -> [colour, metallic, roughness]
 @export var finishes := {}
 @export var has_livery := true                ## the model brings its own painted design
+## The Maserati stores its livery's coordinates about 900 times too large, with a correction that the import drops.
+## Without it the whole livery repeats on every few millimetres. 1 = the model is right as it is.
+@export var livery_scale := 0.00111
 
-## Colours only this car comes in, at most seven: [name, colour]. Empty = the usual ones, GameSettings.PAINTS.
+## Colours only this car comes in, at most seven: [name, colour], or for a race livery [name, colour of the card, picture]:
+## "model" is the picture in the model, or a file from tools/make_liveries.py. Empty = the usual ones, GameSettings.PAINTS.
 @export var own_paints: Array = []
 
 @export_group("Look")

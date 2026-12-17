@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Recolours the race liveries that come with the DTM models: the base colour changes, logos and numbers stay.
+Run it in the project folder; it writes liveries/*.webp. Needs Pillow."""
+import io
+import json
+import os
+import struct
+from PIL import Image, ImageChops
+
+SIZE = 2048
+# car: [model file, material of the body, its base colour, {name: colour}]
+JOBS = {
+    "c_dtm": ["mercedes_c_dtm.glb", "Material_169.001", (140, 140, 140),
+              {"silver": (150, 154, 160), "white": (236, 236, 232), "blue": (22, 74, 150), "yellow": (236, 176, 14)}],
+    "astra_dtm": ["opel_astra_dtm.glb", "40239faces", (248, 176, 45),
+                  {"white": (236, 236, 232), "silver": (132, 137, 144), "red": (196, 22, 24), "blue": (40, 108, 190)}],
+}
+
+
+def body_picture(path, material):
+    data = open(path, "rb").read()
+    n = struct.unpack("<I", data[12:16])[0]
+    g, blob = json.loads(data[20:20 + n]), data[28 + n:]
+    m = next(m for m in g["materials"] if m["name"] == material or (material != "Material_169.001" and material in m["name"]))
+    tex = g["textures"][m["pbrMetallicRoughness"]["baseColorTexture"]["index"]]
+    v = g["bufferViews"][g["images"][tex["source"]]["bufferView"]]
+    start = v.get("byteOffset", 0)
+    return Image.open(io.BytesIO(blob[start:start + v["byteLength"]])).convert("RGB").resize((SIZE, SIZE), Image.LANCZOS)
+
+
+def recolour(img, base, colour):
+    h, s, v = img.convert("HSV").split()
+    bh, bs, bv = Image.new("RGB", (1, 1), base).convert("HSV").getpixel((0, 0))
+    bright = v.point(lambda x: min(255, round(x * 255 / bv)))
+    flat = Image.merge("RGB", [bright.point(lambda x, c=c: x * c // 255) for c in colour])
+    if bs > 60:      # a coloured base: near its hue, and the paler the pixel, the more it was mixed with white
+        mask = h.point(lambda x: 255 if abs(x - bh) < 9 else 0)
+        mask = ImageChops.multiply(mask, s.point(lambda x: min(255, round(x * 255 / bs))))
+        white = Image.merge("RGB", [v] * 3)
+        near = h.point(lambda x: 255 if abs(x - bh) < 9 else 0)
+        return Image.composite(Image.composite(flat, white, mask), img, near)
+    grey = s.point(lambda x: 255 if x < 45 else 0)      # a grey base: neither coloured, nor black, nor white
+    mid = v.point(lambda x: 255 if bv * 0.6 < x < min(bv * 1.45, 215) else 0)
+    return Image.composite(flat, img, ImageChops.multiply(grey, mid))
+
+
+os.makedirs("liveries", exist_ok=True)
+for car, (path, material, base, colours) in JOBS.items():
+    img = body_picture(path, material)
+    for name, colour in colours.items():
+        recolour(img, base, colour).save("liveries/%s_%s.webp" % (car, name), quality=90)
