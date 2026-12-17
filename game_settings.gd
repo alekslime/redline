@@ -69,6 +69,7 @@ static var abs_aid := false
 static var esp := false
 static var manual := false
 static var use_mph := false
+static var ghost := true        ## show the best lap as a see-through car
 # Audio / video
 static var master_volume := 0.8
 static var fullscreen := false
@@ -93,6 +94,7 @@ static func load_all() -> void:
 	esp = cfg.get_value("driving", "esp", false)
 	manual = cfg.get_value("driving", "manual", false)
 	use_mph = cfg.get_value("driving", "mph", false)
+	ghost = cfg.get_value("driving", "ghost", true)
 	master_volume = clampf(float(cfg.get_value("audio", "master", 0.8)), 0.0, 1.0)
 	fullscreen = cfg.get_value("video", "fullscreen", false)
 	vsync = cfg.get_value("video", "vsync", true)
@@ -125,6 +127,7 @@ static func save_all() -> void:
 	cfg.set_value("driving", "esp", esp)
 	cfg.set_value("driving", "manual", manual)
 	cfg.set_value("driving", "mph", use_mph)
+	cfg.set_value("driving", "ghost", ghost)
 	cfg.set_value("audio", "master", master_volume)
 	cfg.set_value("video", "fullscreen", fullscreen)
 	cfg.set_value("video", "vsync", vsync)

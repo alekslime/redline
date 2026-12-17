@@ -99,7 +99,7 @@ func _take(t: float) -> void:
 
 
 func _replay(t: float) -> void:
-	if not has_lap() or t > _frames[_frames.size() - FRAME]:
+	if not GameSettings.ghost or not has_lap() or t > _frames[_frames.size() - FRAME]:
 		visible = false          # the ghost has finished
 		return
 	while _frames[_at + FRAME] < t:
