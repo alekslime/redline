@@ -33,6 +33,7 @@ const FEEL := {
 	"curb": {dry = 1.0, wet = 0.62, roll = 0.0, plough = 0.0, hard = true},
 	"grass": {dry = 0.5, wet = 0.36, roll = 0.8, plough = 0.05, hard = false},
 	"top2": {dry = 0.5, wet = 0.36, roll = 0.8, plough = 0.05, hard = false},
+	"sand-bordini": {dry = 1.0, wet = 0.62, roll = 0.0, plough = 0.0, hard = true},       # the concrete edge of the road
 	"sand": {dry = 0.45, wet = 0.42, roll = 1.5, plough = 0.16, hard = false},
 }
 ## Painted or rubbered surfaces that keep their own material but turn shiny when wet.
