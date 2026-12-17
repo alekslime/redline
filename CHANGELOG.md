@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-17, step 18: four more cars
+- Mercedes C-Class DTM (2011): 4.0 V8, 480 hp, 1,120 kg. 0-100 in 2.6 s, computer lap 2:11.
+- Opel Astra V8 DTM (2003): 4.0 V8, 450 hp, 1,080 kg. 0-100 in 2.7 s, computer lap 2:13.
+- VW Golf GTI Mk2 (1992): 1.8 16V, 139 hp, front-wheel drive. 0-100 in 8.0 s, computer lap 2:50.
+- Hyundai Tucson L (2022): 1.5 turbo, 200 hp, front-wheel drive. 0-100 in 8.2 s, computer lap 2:55.
+- The DTM cars come in their team livery and four recoloured ones (`tools/make_liveries.py`); opponents use them all.
+- The garage shows the cars in rows of five.
+- Material names in a car's file can be exact (`$` at the end), and lamps can light up through their own picture.
+- The Golf's and Tucson's models may not be used commercially (CC BY-NC-SA 4.0).
+
 ## 2026-12-17, step 17: Range Rover Evoque
 - Sixth car: the 2011 three-door Evoque. 2.0 turbo, 340 Nm, 240 hp, 6 gears, 1,640 kg. 0-100 in 6.8 s, dry and wet alike.
 - Four-wheel drive (`four_wheel_drive` in `car_spec.gd`): each wheel gets a quarter of the push. Nothing changes for the other cars.

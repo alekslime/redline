@@ -24,6 +24,10 @@ Choose one in the garage (up and down switch between cars and paint).
 | | Drive | Power | Top speed |
 |---|---|---|---|
 | Maserati GT3 | rear wheels | race engine | 205 km/h |
+| Mercedes C-Class DTM (2011) | rear wheels | 480 hp | 240 km/h on this track |
+| Opel Astra V8 DTM (2003) | rear wheels | 450 hp | 238 km/h on this track |
+| VW Golf GTI Mk2 (1992) | front wheels | 139 hp | 177 km/h on this track |
+| Hyundai Tucson L (2022) | front wheels | 200 hp | 176 km/h on this track |
 | Range Rover Evoque (2011) | all four wheels | 240 hp | 185 km/h on this track |
 | Opel Zafira 1.8 (2002) | front wheels | 125 hp | 190 km/h |
 | Porsche 911 GT3 RS (992) | rear wheels | 525 hp | 234 km/h on this track |
@@ -58,6 +62,10 @@ All keys can be changed in Settings > Controls.
 - Car: "Mercedes S-Class" by dmas, https://sketchfab.com/3d-models/mercedes-s-class-581e6ce2ba48448a96dc3512d9385bc2, CC BY 4.0. Changed: paint colours, tail light glow
 - Car: "Porsche 911 GT3 RS Weissach" by VTDAT23, https://sketchfab.com/3d-models/porsche-911-gt3-rs-weissach-549c25c48c474274be5373f1f2fe20a8, CC BY 4.0. Changed: paint colours, lights
 - Car: "2011 Land Rover Range Rover Evoque" by Ddiaz Design, https://sketchfab.com/3d-models/2011-land-rover-range-rover-evoque-3454824aab8545578f6a155d64dea273, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: size, tyre material, paint colours, lights
+- Car: "al_mercedes_benz_c-klasse_dtm_w204_2011" by Dave Love SketchFab, https://sketchfab.com/3d-models/al-mercedes-benz-c-klasse-dtm-w204-2011-f6ac6cdcad6341c987fb07f512eec8aa, CC BY 4.0. Changed: lights, recoloured liveries
+- Car: "2003 Opel Astra V8 Coupe DTM" by Dave Love SketchFab, https://sketchfab.com/3d-models/2003-opel-astra-v8-coupe-dtm-45215e62b31343b58db7213b28cfacf6, CC BY 4.0. Changed: size, lights, recoloured liveries
+- Car: "1992 Volkswagen Golf GTI Mk2" by Ddiaz Design, https://sketchfab.com/3d-models/1992-volkswagen-golf-gti-mk2-1fb8f26b105445fbaa98ca2577f7067e, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: size, paint colours, lights
+- Car: "2022 Hyundai Tucson L 270T" by Ddiaz Design, https://sketchfab.com/3d-models/2022-hyundai-tucson-l-270t-6e69767042b2453ea91d533076821636, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: paint colours, lights
 - V8 and flat-six sound: cut from recordings of the engine simulator at https://keir.is/revving by @probabletrain
 - Track: "Silverstone Circuit 2024 layout" by Dave Love SketchFab, https://sketchfab.com/3d-models/silverstone-circuit-2024-layout-bbaf4b12d5244c76998fd44f771fc0b3, CC BY 4.0
 - Font: Saira, SIL Open Font License (fonts/Saira-OFL.txt)
