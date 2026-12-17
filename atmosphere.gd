@@ -148,7 +148,7 @@ func follow_car(car: Car, other: Node3D = null) -> void:
 		_blur.sharp_box = car.spec.sharp_box
 		_blur.car_transform = car.get_global_transform_interpolated()
 		if other and other.visible:
-			_blur.other_box = car.spec.sharp_box       # always the same model as your own
+			_blur.other_box = (other as Car).spec.sharp_box if other is Car else car.spec.sharp_box     # the ghost is your own car
 			_blur.other_transform = other.get_global_transform_interpolated()
 		else:
 			_blur.other_box = AABB()
