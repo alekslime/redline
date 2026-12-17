@@ -6,6 +6,8 @@
 script = ExtResource("1")
 label = "Opel Zafira"
 model_path = "res://2002_opel_zafira.glb"
+race_class = "road"
+lap_seconds = 177.5
 paint_material = "Carro_Pintura"
 tyre_material = "Carro_Pneu"
 wheel_materials = Array[String](["Carro_Pneu", "Carro_Roda", "Carro_Freio_Disco", "Carro_Cromado"])

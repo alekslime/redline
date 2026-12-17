@@ -8,6 +8,12 @@ extends Resource
 @export var label := ""
 @export_file("*.glb") var model_path := ""
 
+@export_group("Race")
+@export_enum("race", "road") var race_class := "race"     ## which cars it meets in a race of "My class"
+## The computer's best lap with it, skill 1, dry road. Measure it again when the engine, grip or aero change:
+## it decides the grid, and how hard a faster car drives against you in "My class".
+@export var lap_seconds := 140.0
+
 @export_group("Model")
 @export var model_yaw_degrees := 180.0        ## turns the nose to -Z: 180 if it faces +Z in the model, 0 if it is right already
 @export var body_lift := 0.10                 ## raises the body over the wheels; lower = lower stance

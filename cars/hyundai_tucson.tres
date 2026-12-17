@@ -6,6 +6,8 @@
 script = ExtResource("1")
 label = "Hyundai Tucson L"
 model_path = "res://hyundai_tucson.glb"
+race_class = "road"
+lap_seconds = 174.5
 body_lift = 0.097
 paint_material = "aint"
 tyre_material = "tire"

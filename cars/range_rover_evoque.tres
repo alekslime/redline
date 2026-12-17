@@ -6,6 +6,8 @@
 script = ExtResource("1")
 label = "Range Rover Evoque"
 model_path = "res://range_rover_evoque.glb"
+race_class = "road"
+lap_seconds = 168.9
 body_lift = 0.33
 paint_material = "rphong2SG1"
 tyre_material = "rphong15SG1"
