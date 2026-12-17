@@ -9,7 +9,7 @@ extends Resource
 @export_file("*.glb") var model_path := ""
 
 @export_group("Model")
-@export var model_yaw_degrees := 180.0        ## keep 180: GLB nose faces +Z, physics forward is -Z
+@export var model_yaw_degrees := 180.0        ## turns the nose to -Z: 180 if it faces +Z in the model, 0 if it is right already
 @export var body_lift := 0.10                 ## raises the body over the wheels; lower = lower stance
 ## Parts are found by material name. A part of the name is enough.
 @export var paint_material := "Carpaint"
@@ -25,6 +25,9 @@ extends Resource
 ## Repairs for materials the model file describes badly: full name -> [colour, metallic, roughness]
 @export var finishes := {}
 @export var has_livery := true                ## the model brings its own painted design
+
+## Colours only this car comes in, at most seven: [name, colour]. Empty = the usual ones, GameSettings.PAINTS.
+@export var own_paints: Array = []
 
 @export_group("Look")
 @export var under_shadow_size := Vector2(2.75, 5.6)    ## soft dark patch on the road, width and length

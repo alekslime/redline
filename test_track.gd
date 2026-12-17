@@ -54,7 +54,7 @@ func _ready() -> void:
 	car.spec = load(GameSettings.CARS[_car_shown])
 	car.position = Vector3(0.0, 1.0, 0.0)
 	var paint := GameSettings.paints[_car_shown]
-	car.paint_color = GameSettings.PAINTS[paint][1]
+	car.paint_color = GameSettings.colours(car.spec)[paint][1]
 	car.livery = paint == GameSettings.LIVERY
 	add_child(car)
 	if on_circuit:
@@ -228,7 +228,7 @@ func _show_car(index: int) -> void:
 
 
 func _show_paint(index: int) -> void:
-	car.set_paint(GameSettings.PAINTS[index][1], index == GameSettings.LIVERY)
+	car.set_paint(GameSettings.colours(car.spec)[index][1], index == GameSettings.LIVERY)
 
 
 func _on_camera(label: String) -> void:

@@ -53,7 +53,8 @@ func line_up(count: int, level: int) -> void:
 		var c := Car.new()
 		c.light = true
 		c.spec = _spec
-		c.paint_color = COLORS[_cars.size()]
+		var own := _spec.own_paints          # front of the grid first, like COLORS
+		c.paint_color = COLORS[_cars.size()] if own.is_empty() else own[(_cars.size() + 1) % own.size()][1]
 		_cars.append(c)
 		add_child(c)                     # builds it
 		c.set_meta(&"sound", _add_sound(c))
