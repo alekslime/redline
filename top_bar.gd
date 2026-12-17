@@ -6,6 +6,7 @@ extends Control
 @export var car: Car
 @export var squeal: TireSqueal
 @export var scale_factor := 648.0 / 941.0
+@export var use_mph := false
 
 var _plain: Font
 var _italic: Font
@@ -32,7 +33,7 @@ func _draw() -> void:
 	if car == null:
 		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * scale_factor)
-	draw_string(_italic, Vector2(36, 57), "%d km/h" % roundi(car.speed_kmh()), HORIZONTAL_ALIGNMENT_LEFT, -1, 31)
+	draw_string(_italic, Vector2(36, 57), ("%d mph" % roundi(car.speed_kmh() * 0.621371)) if use_mph else ("%d km/h" % roundi(car.speed_kmh())), HORIZONTAL_ALIGNMENT_LEFT, -1, 31)
 
 	# [centre x, text]
 	var cells := [
