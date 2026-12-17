@@ -1,0 +1,100 @@
+extends SceneTree
+## Takes the pictures the project shows: the cards in the conditions menu (ui/look_*.webp) and the
+## screenshots in the README (screenshots/*.jpg). Run it again when the look of the game changes:
+##   CAP_SCRIPT=res://tools/make_pictures.gd CAP_MSAA=2 CAP_TIMEOUT=200 tools/capture.sh <any folder> [cards|shots]
+
+const CARD := Vector2i(480, 270)
+
+## [file, look, paint, point on the racing line, metres/second, camera offset from the car or a menu, field of view, hud]
+const SHOTS := [
+	["midday", 0, 0, 420, 35.0, "game", 0.0, true],
+	["golden_hour", 1, 3, 14, 40.0, Vector3(4.2, 0.8, -4.6), 42.0, false],
+	["overcast", 2, 1, 440, 30.0, Vector3(3.6, 1.0, 5.4), 42.0, false],
+	["night", 3, 0, -4, 0.0, "game", 0.0, true],
+	["night_front", 3, 2, 6, 25.0, Vector3(2.6, 0.8, -6.0), 40.0, false],
+	["rain", 4, 1, 12, 45.0, "game", 0.0, true],
+	["rain_front", 4, 4, 30, 45.0, Vector3(-3.0, 0.9, -6.0), 40.0, false],
+	["menu_main", 1, 1, -4, 0.0, "show_main", 0.0, false],
+	["menu_conditions", 0, 1, -4, 0.0, "show_conditions", 0.0, false],
+	["menu_garage", 2, 1, -4, 0.0, "show_garage", 0.0, false],
+	["menu_settings", 1, 1, -4, 0.0, "show_settings", 0.0, false],
+	["menu_pause", 1, 1, 440, 30.0, "show_pause", 0.0, false],
+]
+
+var _game: Node
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var want := "cards shots"
+	var only := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("shots="):
+			want = a.trim_prefix("shots=")
+			if want != "cards" and want != "shots":
+				only = want
+	change_scene_to_file("res://node_3d.tscn")
+	while current_scene == null or current_scene.get("menu") == null:
+		await process_frame
+	_game = current_scene
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_MAILBOX)    # see capture.gd
+	if "cards" in want:
+		for i in 5:
+			var img := await _take(["", i, 0, -4, 0.0, Vector3(-2.2, 1.5, 6.4), 60.0, false])
+			img.resize(CARD.x, CARD.y, Image.INTERPOLATE_LANCZOS)
+			img.save_webp("res://ui/look_%d.webp" % i, true, 0.9)
+	if not want == "cards":
+		for s in SHOTS:
+			if only == "" or s[0] in only.split(","):
+				(await _take(s)).save_jpg("res://screenshots/%s.jpg" % s[0], 0.92)
+				print("PICTURE ", s[0])
+	quit()
+
+
+func _take(s: Array) -> Image:
+	GameSettings.look = s[1]
+	GameSettings.paint = s[2]
+	_game._show_look(s[1])
+	_game._show_paint(s[2])
+	_game.menu.start_game()
+	_game.circuit.place_car(_game.car, s[3])
+	_game.cam.snap_to_target()
+	await _frames(70)
+	var car: Car = _game.car
+	if s[4] > 0.0:
+		car.linear_velocity = -car.global_basis.z * float(s[4])
+		_game.cam.snap_to_target()
+	var cam: Camera3D = null
+	if s[5] is Vector3:
+		cam = Camera3D.new()
+		cam.fov = s[6]
+		cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		_game.add_child(cam)
+		cam.make_current()
+	for i in 40:
+		await process_frame
+		if cam:
+			# Rides along, so the motion blur shows the road moving and not the car
+			var xf := car.get_global_transform_interpolated()
+			cam.global_position = xf * (s[5] as Vector3)
+			cam.look_at(xf * Vector3(0.0, 0.45, 0.0))
+	if s[5] is String and s[5] != "game":
+		if s[5] != "show_pause":
+			_game.menu.show_main()
+		_game.menu.call(s[5])
+		await _frames(120)
+	_game.hud.visible = s[7]
+	await _frames(2)
+	var img := root.get_texture().get_image()
+	if cam:
+		_game.cam.make_current()
+		cam.queue_free()
+	return img
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await process_frame
