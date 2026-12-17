@@ -11,10 +11,17 @@ extends VehicleBody3D
 
 @export_group("Paint")
 @export var paint_color := Color(0.01, 0.01, 0.012)
+@export var livery := false                   ## the race livery that comes with the model, instead of the colour
 @export_range(0.0, 1.0) var paint_metallic := 0.35
 @export_range(0.0, 1.0) var paint_roughness := 0.38   ## of the colour layer; the lacquer on top is smooth
 @export_range(0.0, 1.0) var clearcoat := 1.0
 @export_range(0.0, 1.0) var clearcoat_roughness := 0.04
+
+@export_group("Shadow under the car")
+## A soft dark patch on the road. Real light hardly reaches under a car this low, and the sun's shadow
+## alone leaves it looking as if it floats, most of all when there is no sun.
+@export_range(0.0, 1.0) var under_shadow := 0.92
+@export var under_shadow_size := Vector2(2.75, 5.6)
 
 @export_group("Lights")
 @export var tail_glow := 0.15                 ## tail lights when not braking
@@ -64,6 +71,7 @@ extends VehicleBody3D
 @export var front_grip := 2.4              ## keep grip BELOW the tip-over limit; front > rear = understeer
 @export var rear_grip := 2.3
 @export var suspension_stiffness := 60.0
+@export var suspension_max_force := 20000.0    ## newtons per wheel; too low and the outer side sinks in fast corners
 @export var damping_compression := 3.0
 @export var damping_relaxation := 3.6
 @export var roll_influence := 0.2
@@ -81,8 +89,17 @@ extends VehicleBody3D
 @export var esp_angle := 0.10                 ## radians of slip angle ESP allows (~6 degrees)
 @export var esp_strength := 6.0               ## how hard ESP pulls the car straight
 
+@export_group("Stay upright")
+## Only acts once the body leans further than it ever does in normal driving (5 degrees at most).
+@export var upright_free := 7.0               ## degrees of lean that are left alone
+@export var upright_free_pitch := 14.0        ## the same for nose up / down; banks and dips need more room
+@export var upright_push := 110.0              ## how hard it is pushed back (1/s² per radian beyond that)
+@export var upright_damping := 16.0            ## how fast a roll is slowed down (1/s)
+@export var body_friction := 0.15             ## bodywork against barriers; high values make the car climb them
+
 @export_group("Aero")
 @export var downforce := 0.90
+@export var downforce_rear := 0.3            ## metres behind the middle where it pushes; more = calmer tail at speed
 @export var drag := 0.34
 
 var throttle_in := 0.0
@@ -95,6 +112,8 @@ var abs_active := false
 var esp_active := false
 var _shift_timer := 0.0
 
+const LIVERY_SCALE := 0.00111                  ## from the model file (KHR_texture_transform)
+const LIVERY_OFFSET := Vector3(0.001, -0.002, 0.0)
 const _TQ_RPM: Array[float] = [1000.0, 2500.0, 4000.0, 5500.0, 6500.0, 7300.0, 7800.0]
 const _TQ_VAL: Array[float] = [0.6, 0.85, 1.0, 1.0, 0.93, 0.75, 0.0]
 var _front: Array[VehicleWheel3D] = []
@@ -103,6 +122,7 @@ var _handbrake_amount := 0.0
 var _tail_mat: StandardMaterial3D
 var _head_mat: StandardMaterial3D
 var _paint_mat: StandardMaterial3D
+var _livery_tex: Texture2D
 var _beams: Array[SpotLight3D] = []
 var _tail_light: OmniLight3D           ## red light on the road behind the car, only used in the dark
 var _lights_on := false
@@ -116,11 +136,11 @@ func _ready() -> void:
 	center_of_mass = center_of_mass_offset
 
 	var col := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(2.0, 0.75, 4.6)
-	col.shape = box
-	col.position = Vector3(0.0, 0.62, 0.0)
+	col.shape = _body_shape()
 	add_child(col)
+	var slick := PhysicsMaterial.new()
+	slick.friction = body_friction
+	physics_material_override = slick
 
 	var hx := track * 0.5
 	var hz := wheelbase * 0.5
@@ -138,6 +158,45 @@ func _ready() -> void:
 		_setup_paint(m)
 		_setup_tail_lights(m)
 		_setup_headlights(m)
+	_add_under_shadow()
+
+
+## A box with its edges cut away, most of all under the nose and tail, so it slides over kerbs and along
+## walls. The floor stays wide: in the hardest corners it is what the car leans on.
+func _body_shape() -> ConvexPolygonShape3D:
+	var pts := PackedVector3Array()
+	for ring in [[0.25, 0.96, 2.05], [0.42, 1.0, 2.3], [0.80, 1.0, 2.3], [1.0, 0.8, 1.7]]:     # height, half width, half length
+		for x in [-1.0, 1.0]:
+			for z in [-1.0, 1.0]:
+				pts.append(Vector3(x * ring[1], ring[0], z * ring[2]))
+	var s := ConvexPolygonShape3D.new()
+	s.points = pts
+	return s
+
+
+func _add_under_shadow() -> void:
+	const N := 64
+	var img := Image.create(N, N * 2, false, Image.FORMAT_RGBA8)
+	for y in N * 2:
+		for x in N:
+			# Distance from a rounded box, in metres: solid under the floor, soft past the edge of the body
+			var p := Vector2(x + 0.5, y + 0.5) / Vector2(N, N * 2) - Vector2(0.5, 0.5)
+			p = (p * under_shadow_size).abs()
+			var d := (p - Vector2(0.62, 1.95)).max(Vector2.ZERO).length()
+			var a := 1.0 - smoothstep(0.0, 0.72, d)
+			img.set_pixel(x, y, Color(0, 0, 0, a * a * (3.0 - 2.0 * a)))
+	var patch := Decal.new()
+	patch.texture_albedo = ImageTexture.create_from_image(img)
+	patch.size = Vector3(under_shadow_size.x, 1.1, under_shadow_size.y)
+	patch.position.y = -0.15
+	patch.modulate = Color(1, 1, 1, under_shadow)
+	patch.upper_fade = 0.02
+	patch.lower_fade = 0.9                # gone when the car is in the air
+	patch.cull_mask = 1                   # the road, not the car itself
+	add_child(patch)
+	for mi in find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).layers = 2
+
 
 
 func _make_wheel(pos: Vector3, is_front: bool) -> VehicleWheel3D:
@@ -147,7 +206,7 @@ func _make_wheel(pos: Vector3, is_front: bool) -> VehicleWheel3D:
 	w.wheel_rest_length = 0.15
 	w.suspension_travel = 0.22
 	w.suspension_stiffness = suspension_stiffness
-	w.suspension_max_force = 9000.0
+	w.suspension_max_force = suspension_max_force
 	w.damping_compression = damping_compression
 	w.damping_relaxation = damping_relaxation
 	w.wheel_roll_influence = roll_influence
@@ -172,14 +231,14 @@ func _setup_tail_lights(model: Node3D) -> void:
 		mi.set_surface_override_material(0, _tail_mat)
 
 
-## Only the outer shell casts a shadow. The cockpit, engine and stickers are hidden inside it, but
+## Only the outer shell casts a shadow (not the glass, so sun falls into the cockpit). The cockpit, engine and stickers are hidden inside it, but
 ## would be drawn again for every shadow pass (about half of the car's 500 000 triangles).
 func _trim_shadows(model: Node3D) -> void:
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		var mat := mi.get_active_material(0)
 		var n := mat.resource_name if mat else ""
-		if not ("Carpaint" in n or "baked_EXT" in n or "EXT_Windows" in n):
+		if not ("Carpaint" in n or "baked_EXT" in n):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
@@ -189,6 +248,7 @@ func _setup_paint(model: Node3D) -> void:
 		var mat := mi.get_active_material(0) as StandardMaterial3D
 		if mat == null or not "Carpaint" in mat.resource_name:
 			continue
+		_livery_tex = mat.albedo_texture
 		_paint_mat = mat.duplicate()
 		_paint_mat.metallic = paint_metallic
 		_paint_mat.roughness = paint_roughness
@@ -196,15 +256,23 @@ func _setup_paint(model: Node3D) -> void:
 		_paint_mat.clearcoat = clearcoat
 		_paint_mat.clearcoat_roughness = clearcoat_roughness
 		_paint_mat.emission_enabled = false
-		_paint_mat.albedo_texture = null      # nearly black, it would swallow every colour
+		# The model stores the livery's coordinates about 900 times too large, with a correction that
+		# the import drops. Without it the whole livery repeats on every few millimetres of the car.
+		_paint_mat.uv1_scale = Vector3(LIVERY_SCALE, LIVERY_SCALE, 1.0)
+		_paint_mat.uv1_offset = LIVERY_OFFSET
+		_paint_mat.texture_repeat = true       # the coordinates count from -2 to -1
+		_paint_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		mi.set_surface_override_material(0, _paint_mat)
 	set_paint(paint_color)
 
 
-func set_paint(c: Color) -> void:
+func set_paint(c: Color, use_livery := livery) -> void:
+	livery = use_livery
 	paint_color = c
 	if _paint_mat:
-		_paint_mat.albedo_color = c
+		_paint_mat.albedo_texture = _livery_tex if livery else null
+		_paint_mat.albedo_color = Color.WHITE if livery else c
+		_paint_mat.metallic = 0.0 if livery else paint_metallic      # metal would dull the printed colours
 
 
 func _setup_headlights(model: Node3D) -> void:
@@ -460,13 +528,35 @@ func _physics_process(delta: float) -> void:
 	var rate := steer_speed if absf(target) > absf(steering) else steer_return_speed
 	steering = move_toward(steering, target, rate * delta)
 
+	_stay_upright()
+
 	# --- Aero ---
-	apply_central_force(-global_transform.basis.y * downforce * speed * speed)
+	apply_force(-global_basis.y * downforce * speed * speed, global_basis * (center_of_mass + Vector3(0.0, 0.0, downforce_rear)))
 	apply_central_force(-linear_velocity * linear_velocity.length() * drag)
 
 	# --- Reset ---
 	if Input.is_action_just_pressed("reset_car"):
 		reset_upright()
+
+
+## Pushes the car back when a kerb, a wall or a landing tips it further than tyres and springs ever would.
+func _stay_upright() -> void:
+	var b := global_basis
+	var lean := atan2(b.x.y, b.y.y)                  # sideways; works past 90 degrees too
+	var pitch := asin(clampf(-b.z.y, -1.0, 1.0))     # nose up or down
+	var turn := b.z * _level(lean, angular_velocity.dot(b.z), upright_free)
+	if b.y.y > 0.0:                                  # on its roof only the roll back matters
+		turn += b.x * _level(pitch, angular_velocity.dot(b.x), upright_free_pitch) * 0.6
+	if turn != Vector3.ZERO:
+		apply_torque(get_inverse_inertia_tensor().inverse() * turn)
+
+
+## Turning speed to add per second, for a tilt of `angle` that changes at `rate`.
+func _level(angle: float, rate: float, free_degrees: float) -> float:
+	var over := absf(angle) - deg_to_rad(free_degrees)
+	if over <= 0.0:
+		return 0.0
+	return -signf(angle) * over * upright_push - rate * upright_damping
 
 
 ## ABS: 1 = full brake. Lower when this wheel is slipping (skidinfo below 1 means it lost grip).
