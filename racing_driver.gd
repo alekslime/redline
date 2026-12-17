@@ -1,20 +1,38 @@
 class_name RacingDriver
 extends RefCounted
 ## Drives one car around the circuit. It uses the same pedals and steering as you do: no extra grip or power.
-## Make one with the car and the circuit, then set `car.driver`.
+## It overtakes where there is room, waits where there isn't, and sometimes takes a risk that ends in a crash.
+## Make one with the car and the circuit, then set `car.driver`. Alone on the track it needs nothing else;
+## in a race rivals.gd gives it `me` and `field`.
+
+const CAR_LENGTH := 5.6       ## closer than this, two cars are side by side
+const SIDE_GAP := 2.5         ## metres between the middles of two cars side by side
+const RISKY_GAP := 1.75       ## the same during a risky move: that close, they touch
+const RISKY_SPEED := 1.22     ## how much too fast it goes into a corner then
+const WHITE_LINE := 1.2       ## middle of the car stays this far inside the white line
 
 var skill := 1.0              ## 1 = uses all the grip there is; 0.9 = brakes earlier and corners slower
+var nerve := 0.5              ## 0 = careful, 1 = close behind and often a risky move
 var throttle := 0.0
 var brake := 0.0
 var steer := 0.0
 var index := 0                ## the point of the racing line it is at
 var offset := 0.0             ## metres it drives beside the line, right is positive
+var lost := 0.0               ## seconds it has got nowhere; rivals.gd puts it back on the road
+
+var me: Racer
+var field: Array[Racer] = []
 
 var _car: Car
 var _circuit: Circuit
 var _line: PackedVector3Array
 var _speeds := PackedFloat32Array()      # m/s allowed at every point
+var _bends := PackedFloat32Array()       # 1 / radius, positive = turns right
 var _made_for := Vector2(-1.0, -1.0)     # skill and wetness the speeds were made for
+var _limit := INF                        # m/s because of a car in front
+var _rush := 0.0                         # seconds left of a risky move
+var _next_rush := 5.0
+var _backing := 0.0
 
 
 func _init(car: Car, circuit: Circuit) -> void:
@@ -24,31 +42,140 @@ func _init(car: Car, circuit: Circuit) -> void:
 	index = circuit.nearest_index(car.global_position)
 
 
+## Forget the last race. `beside` is where it stands on the grid.
+func reset(beside: float) -> void:
+	index = _circuit.nearest_index(_car.global_position)
+	offset = beside
+	lost = 0.0
+	_rush = 0.0
+	_backing = 0.0
+	_next_rush = randf_range(6.0, 25.0)
+
+
 ## Sets the pedals and the wheel. Called by the car on every physics step.
-func drive(_delta: float) -> void:
+func drive(delta: float) -> void:
 	if _made_for != Vector2(skill, _car.wetness):
 		_plan_speeds()
-	_follow()
+	index = _circuit.follow(index, _car.global_position)
 	var v := _car.linear_velocity.length()
-	_steer_to(_ahead(5.0 + v * 0.28), v)
+	if _car.held:
+		throttle = 0.5 + 0.3 * sin(Time.get_ticks_msec() * 0.004 + _car.get_instance_id() % 7)      # revs on the grid
+		brake = 0.0
+		steer = 0.0
+		return
+	if _get_unstuck(v, delta):
+		return
+	_limit = INF
+	if me:
+		_watch_traffic(v, delta)
+	var ahead := 5.0 + v * 0.28
+	_steer_to(_ahead(ahead), v)
 	# Looks a moment ahead, because pedals and tyres need time to work
-	var want := minf(_speed_at(v * 0.05), _speed_at(v * 0.25))
+	var want := minf(_speed_at(v * 0.05), _speed_at(v * 0.25)) * _off_line_factor(v)
+	if _rush > 0.0:
+		want *= lerpf(1.08, RISKY_SPEED, nerve)
+	want = minf(want, _limit)
 	var over := v - want
-	brake = clampf(over * 0.5, 0.0, 1.0) if over > 0.4 else 0.0
-	throttle = clampf(-over * 0.6, 0.0, 1.0) if brake == 0.0 else 0.0
+	brake = clampf(over * 0.5, 0.0, 1.0) if over > 0.4 and v > 2.0 else 0.0     # the brake is also reverse
+	throttle = clampf(-over * 0.6, 0.0, clampf(0.3 + 0.7 * skill, 0.0, 1.0)) if brake == 0.0 else 0.0
+	if _car.shaken > 0.4:
+		throttle = 0.0
 
 
-## Moves `index` along with the car. Only looks nearby, because parts of the circuit run close to each other.
-func _follow() -> void:
+## Where to drive and how fast, with the other cars in mind.
+func _watch_traffic(v: float, delta: float) -> void:
+	var free := _free_road(v)          # x = furthest left, y = furthest right, beside the racing line
+	var beside_gap := RISKY_GAP if _rush > 0.0 else SIDE_GAP
+	var in_way: Racer = null
+	var in_way_gap := clampf(14.0 + v * 0.9, 15.0, 75.0)
+	for r in field:
+		if r == me:
+			continue
+		var gap := gap_to(r)
+		if absf(gap) < CAR_LENGTH:
+			if r.beside > me.beside:
+				free.y = minf(free.y, r.beside - beside_gap)
+			else:
+				free.x = maxf(free.x, r.beside + beside_gap)
+		elif gap > 0.0 and gap < in_way_gap and r.speed < v + 1.5 and absf(r.beside - offset) < SIDE_GAP + 0.3:
+			in_way = r
+			in_way_gap = gap
+	_rush = maxf(_rush - delta, 0.0)
+	# Somebody close ahead or alongside is a reason to try something
+	if in_way and in_way_gap < 22.0 or free.y - free.x < 9.0:
+		_next_rush -= delta
+		if _next_rush <= 0.0:
+			_rush = randf_range(1.5, 3.2)
+			_next_rush = lerpf(45.0, 8.0, nerve) * randf_range(0.6, 1.5)
+	var goal := 0.0
+	if in_way:
+		var past := [in_way.beside - SIDE_GAP - 0.4, in_way.beside + SIDE_GAP + 0.4]
+		var best := INF
+		for p in past:
+			var cost: float = absf(p - me.beside) + 0.3 * absf(p)
+			if p >= free.x and p <= free.y and cost < best:
+				best = cost
+				goal = p
+		if absf(me.beside - in_way.beside) < SIDE_GAP - 0.4 or best == INF:
+			# Still behind it: no faster than that car, plus what the distance allows
+			var close := lerpf(9.0, 6.0, nerve)
+			if _rush <= 0.0:
+				_limit = maxf(in_way.speed + (in_way_gap - close) * 0.7, 3.0)
+	if free.x > free.y:                # squeezed from both sides: the middle of what is left
+		goal = (free.x + free.y) * 0.5
+	else:
+		goal = clampf(goal, free.x, free.y)
+	offset = move_toward(offset, goal, clampf(v * 0.1, 1.0, 4.0) * delta)
+
+
+## Metres to another car along the road, from middle to middle; negative = it is behind.
+func gap_to(r: Racer) -> float:
 	var n := _line.size()
-	var best := INF
-	var found := index
-	for i in range(index - 3, index + 12):
-		var d := _line[posmod(i, n)].distance_squared_to(_car.global_position)
-		if d < best:
-			best = d
-			found = posmod(i, n)
-	index = found
+	var points := wrapi(r.index - index, -n / 2, n / 2)
+	if absi(points) < 6:
+		return (r.car.global_position - _car.global_position).dot(_circuit.direction(index))
+	return points * Circuit.LINE_STEP
+
+
+func _free_road(v: float) -> Vector2:
+	var free := Vector2(-INF, INF)
+	for k in range(0, 6 + int(v * 0.15), 2):
+		var r := _circuit.room((index + k) % _line.size())
+		free.x = maxf(free.x, WHITE_LINE - r.x)
+		free.y = minf(free.y, r.y - WHITE_LINE)
+	return free
+
+
+## Beside the racing line a bend is tighter on the inside and wider on the outside.
+func _off_line_factor(v: float) -> float:
+	var bend := _bends[(index + int(v * 0.15 / Circuit.LINE_STEP)) % _bends.size()]
+	return sqrt(clampf(1.0 - absf(bend * offset) if bend * offset > 0.0 else 1.0, 0.4, 1.0))
+
+
+## True while it is busy turning round or backing away from something.
+func _get_unstuck(v: float, delta: float) -> bool:
+	var way := _circuit.direction(index)
+	var nose := -_car.global_basis.z
+	var wrong := nose.dot(way) < 0.0
+	if _backing > 0.0:
+		_backing -= delta
+		lost += delta
+		throttle = 0.0
+		brake = 1.0
+		steer = -1.0 if nose.cross(way).y > 0.0 else 1.0
+		return true
+	if v < 2.5 or wrong:
+		lost += delta
+		if v < 2.5 and fmod(lost, 3.0) > 1.6:
+			_backing = 1.3
+	else:
+		lost = maxf(lost - delta * 2.0, 0.0)
+	if wrong:
+		throttle = 0.45 if v < 9.0 else 0.0
+		brake = 0.0 if v < 12.0 else 0.6
+		steer = 1.0 if nose.cross(way).y > 0.0 else -1.0
+		return true
+	return false
 
 
 ## The point to steer at, so many metres further along the line.
@@ -83,15 +210,17 @@ func _plan_speeds() -> void:
 	var corner := _car.spec.corner_accel * grip
 	var slow := _car.spec.brake_accel * grip
 	_speeds.resize(n)
+	_bends.resize(n)
 	for i in n:
-		_speeds[i] = minf(sqrt(corner / maxf(_bend(i), 0.0005)), 120.0)
+		_bends[i] = _bend(i)
+		_speeds[i] = minf(sqrt(corner / maxf(absf(_bends[i]), 0.0005)), 120.0)
 	for k in 2 * n:              # twice around, as the braking for turn one starts on the lap before
 		var i := posmod(-k, n)
 		var next := _speeds[(i + 1) % n]
 		_speeds[i] = minf(_speeds[i], sqrt(next * next + 2.0 * slow * _line[i].distance_to(_line[(i + 1) % n])))
 
 
-## How sharp the line turns at a point: 1 / radius.
+## How sharp the line turns at a point: 1 / radius, positive to the right.
 func _bend(i: int) -> float:
 	var n := _line.size()
 	var a := _line[posmod(i - 2, n)]
@@ -99,4 +228,4 @@ func _bend(i: int) -> float:
 	var c := _line[(i + 2) % n]
 	var p := Vector2(b.x - a.x, b.z - a.z)
 	var q := Vector2(c.x - b.x, c.z - b.z)
-	return absf(p.angle_to(q)) / ((p.length() + q.length()) * 0.5)
+	return p.angle_to(q) / ((p.length() + q.length()) * 0.5)
