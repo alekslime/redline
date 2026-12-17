@@ -6,12 +6,13 @@
 - [x] Ghost car of the best lap, best times saved per car
 - [x] Track details: start line, kerbs, stretched grass beside the kerbs, dark gaps between the floodlights at night
 - [x] Effects: dust and grass when leaving the road, better tyre smoke
-- [ ] Computer opponents, in this order:
+- [x] Computer opponents:
   1. Done: a racing line inside the white lines, with the room to either side (`tools/make_line.py`, check with `tools/check_line.gd`).
   2. Done: target speed for every point, from the bend, `corner_accel` and `brake_accel` of the car, and the rain.
-  3. Done: `racing_driver.gd` drives clean laps in both cars, dry and wet. Not in the game yet: nothing sets `car.driver`.
-  4. A full grid from `Circuit.grid_slot()`, overtaking, not driving into each other, recovery when stuck.
-  5. Positions in the HUD and results, number and strength of opponents in the menu. Measure the frame rate.
+  3. Done: `racing_driver.gd` drives clean laps in both cars, dry and wet.
+  4. Done: a full grid from `Circuit.grid_slot()`, overtaking, not driving into each other, recovery when stuck.
+  5. Done: positions in the HUD and results, number and strength of opponents in the menu. Frame time with ten cars, 1080p, Quadro M3000M: about 31 ms by day, 39 ms at night.
+- [ ] Frame rate: 27 ms even when driving alone
 
 Both cars keep their speed and brakes as they are (user, 2026-12-17).
 
