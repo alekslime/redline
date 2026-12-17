@@ -38,6 +38,8 @@ signal rebuilt                                ## another car was chosen; the old
 
 @export_group("Surface")
 ## What each surface does is in Circuit.FEEL. Ground without an entry counts as dry asphalt.
+@export_range(0.0, 1.0) var spin_loss := 0.85    ## traction left once the driven wheels spin on a slippery surface; TC avoids it
+@export_range(0.0, 1.0) var lock_loss := 0.8     ## braking left once wheels lock on a slippery surface; ABS avoids it
 @export var surface_blend := 10.0             ## how fast grip follows the ground (1/s); lower = softer over kerb edges
 
 @export_group("Handbrake drift")
@@ -584,11 +586,11 @@ func _physics_process(delta: float) -> void:
 	abs_active = false
 
 	for w in _front:
-		w.brake = braking * brake_bias_front * _abs_factor(w, brake_in)
+		w.brake = braking * brake_bias_front * _abs_factor(w, brake_in) * _brake_grip(w)
 
 	for w in _rear:
 		# the handbrake is not run through ABS, so it can still lock the rears
-		w.brake = braking * (1.0 - brake_bias_front) * _abs_factor(w, brake_in) + hand * 30.0
+		w.brake = braking * (1.0 - brake_bias_front) * _abs_factor(w, brake_in) * _brake_grip(w) + hand * 30.0
 
 	# --- Brake Lights ---
 	if _tail_mat:
@@ -640,7 +642,7 @@ func _physics_process(delta: float) -> void:
 		if w.is_in_contact():
 			contacts += 1
 			if w in driven:
-				_push(w, pull * drive * 0.5)
+				_push(w, pull * _traction(w, drive * 0.5, hand))
 
 	# --- Drift: only the handbrake loosens the rear end ---
 	var side := global_transform.basis.x.dot(linear_velocity)
@@ -766,6 +768,29 @@ func _abs_factor(w: VehicleWheel3D, brake_in: float) -> float:
 		return 1.0
 	abs_active = true 
 	return clampf((grip - 0.3) / 0.55, 0.2, 1.0)
+
+
+## Brakes are set for dry asphalt. With less grip they can do less, and a wheel that locks does worse still: ABS prevents that.
+func _brake_grip(w: VehicleWheel3D) -> float:
+	var g := _grip[(_front + _rear).find(w)]
+	if abs_on and g < 0.99 and Input.get_action_strength("brake") > 0.5 and linear_velocity.length() > 3.0:
+		abs_active = true
+	return g if abs_on else g * lerpf(1.0, lock_loss, clampf((1.0 - g) * 2.0, 0.0, 1.0))
+
+
+## The push one driven wheel can put down. On dry asphalt that is everything the engine gives, as it always was.
+func _traction(w: VehicleWheel3D, force: float, hand: float) -> float:
+	var g := _grip[(_front + _rear).find(w)]
+	if g > 0.99:
+		return force
+	var most := (front_grip if front_wheel_drive else rear_grip) * g * mass * 9.8 * 0.28
+	if absf(force) <= most:
+		return force
+	if tc_on and hand == 0.0:
+		tc_active = true
+	else:
+		most *= spin_loss
+	return signf(force) * most
 
 
 ## TC: 1 = full power. Lower when the driven tyres spin or the car is sliding sideways.
