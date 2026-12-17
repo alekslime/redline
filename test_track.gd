@@ -14,6 +14,7 @@ var gauge: Speedometer
 var atmosphere: Atmosphere
 var rain: Rain
 var smoke: TireSmoke
+var dust: GroundDust
 var floodlights: TrackLights
 var marks: SkidMarks
 var menu_cam: MenuCamera
@@ -72,6 +73,9 @@ func _ready() -> void:
 	smoke = TireSmoke.new()
 	smoke.car = car
 	add_child(smoke)
+	dust = GroundDust.new()
+	dust.car = car
+	add_child(dust)
 
 	marks = SkidMarks.new()
 	marks.car = car
@@ -236,6 +240,7 @@ func _apply_look() -> void:
 	var l := atmosphere.look
 	rain.set_amount(l.rain)
 	smoke.wet = l.wetness > 0.5
+	dust.wet = l.wetness > 0.5
 	car.wetness = l.wetness
 	_use_record()
 	if ghost:

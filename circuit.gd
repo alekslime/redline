@@ -30,14 +30,14 @@ const GROUND := {
 }
 ## How each solid surface feels to a tyre (matched like SOLID, first hit wins; walls have no entry).
 ## dry / wet: share of the car's own grip. roll / plough: what it costs to roll through it, in m/s² of braking for
-## the whole car; `roll` is always there, `plough` is added for every m/s of speed.
+## the whole car; `kind` picks the dust and tracks; `roll` is always there, `plough` is added for every m/s of speed.
 const FEEL := {
 	"asph": {dry = 1.0, wet = 0.74, roll = 0.0, plough = 0.0, hard = true},
 	"curb": {dry = 1.0, wet = 0.62, roll = 0.0, plough = 0.0, hard = true},
-	"grass": {dry = 0.5, wet = 0.36, roll = 0.8, plough = 0.05, hard = false},
-	"top2": {dry = 0.5, wet = 0.36, roll = 0.8, plough = 0.05, hard = false},
+	"grass": {kind = "grass", dry = 0.5, wet = 0.36, roll = 0.8, plough = 0.05, hard = false},
+	"top2": {kind = "grass", dry = 0.5, wet = 0.36, roll = 0.8, plough = 0.05, hard = false},
 	"sand-bordini": {dry = 1.0, wet = 0.62, roll = 0.0, plough = 0.0, hard = true},       # the concrete edge of the road
-	"sand": {dry = 0.45, wet = 0.42, roll = 1.5, plough = 0.16, hard = false},
+	"sand": {kind = "sand", dry = 0.45, wet = 0.42, roll = 1.5, plough = 0.16, hard = false},
 }
 ## Painted or rubbered surfaces that keep their own material but turn shiny when wet.
 const WET := ["groove", "curb", "walls", "jersey", "barriers"]

@@ -732,6 +732,11 @@ func is_on_road(w: VehicleWheel3D) -> bool:
 	return _feel[(_front + _rear).find(w)].get("hard", true)
 
 
+## "grass", "sand", or "" on anything hard.
+func ground_under(w: VehicleWheel3D) -> String:
+	return _feel[(_front + _rear).find(w)].get("kind", "")
+
+
 func _wait_on_grid(delta: float) -> void:
 	for w in _front + _rear:
 		w.brake = brake_strength
