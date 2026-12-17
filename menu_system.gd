@@ -542,8 +542,7 @@ func _build_cards() -> void:
 	_car_cards.offset_top -= 124.0
 	_car_cards.offset_bottom -= 124.0
 	for i in GameSettings.CARS.size():
-		var c := MenuCard.new((load(GameSettings.CARS[i]) as CarSpec).label, Vector2(190, 44))
-		c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		var c := MenuCard.new((load(GameSettings.CARS[i]) as CarSpec).label, Vector2(100, 44))      # they share the width, however many there are
 		c.focus_entered.connect(_preview_car.bind(i))
 		c.pressed.connect(_choose_car.bind(i))
 		_car_cards.add_child(c)
