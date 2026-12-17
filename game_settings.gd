@@ -68,6 +68,7 @@ const LAP_NAMES := ["Practice", "1 lap", "3 laps", "5 laps", "10 laps"]
 const RIVAL_CHOICES: Array[int] = [0, 3, 6, 9]
 const RIVAL_NAMES := ["Alone", "3 rivals", "6 rivals", "9 rivals"]
 const LEVEL_NAMES := ["Easy", "Normal", "Hard"]
+const FIELD_NAMES := ["Same car", "My class", "All cars"]
 const RESOLUTIONS: Array[int] = [60, 70, 80, 90, 100]      ## per cent of the screen the 3D view is drawn at
 const MSAA_MODES := [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_8X]
 
@@ -88,6 +89,7 @@ static var motion_blur := 2     ## index into BLUR_NAMES
 static var camera := 0          ## last camera used, see ChaseCamera.Mode
 static var race_length := 2     ## index into LAP_CHOICES
 static var rivals := 3          ## index into RIVAL_CHOICES
+static var opponents := 0       ## which cars they drive, index into FIELD_NAMES
 static var level := 1           ## how good they are, index into LEVEL_NAMES
 static var car := 0             ## index into CARS
 static var paints: Array[int] = [0, 3, 1, 0, 0, 0, 0, 0, 0, 0]      ## colour of each car, index into PAINTS
@@ -107,6 +109,16 @@ static func design(spec: CarSpec, index: int) -> String:
 	if spec.own_paints.is_empty():
 		return "model" if index == LIVERY and spec.has_livery else ""
 	return spec.own_paints[index][2] if spec.own_paints[index].size() > 2 else ""
+
+
+## The numbers in CARS of the cars opponents may drive.
+static func opponent_cars(yours: CarSpec) -> Array[int]:
+	var out: Array[int] = []
+	for i in CARS.size():
+		var spec := load(CARS[i]) as CarSpec
+		if opponents == 2 or (opponents == 1 and spec.race_class == yours.race_class) or (opponents == 0 and spec == yours):
+			out.append(i)
+	return out
 
 
 ## How many opponents the next race has. Practice is always alone.
@@ -136,6 +148,7 @@ static func load_all() -> void:
 		resolution = 100
 	race_length = clampi(int(cfg.get_value("race", "length", 2)), 0, LAP_CHOICES.size() - 1)
 	rivals = clampi(int(cfg.get_value("race", "rivals", 3)), 0, RIVAL_CHOICES.size() - 1)
+	opponents = clampi(int(cfg.get_value("race", "opponents", 0)), 0, FIELD_NAMES.size() - 1)
 	level = clampi(int(cfg.get_value("race", "level", 1)), 0, LEVEL_NAMES.size() - 1)
 	car = clampi(int(cfg.get_value("car", "model", 0)), 0, CARS.size() - 1)
 	paints[0] = clampi(int(cfg.get_value("car", "paint", 0)), 0, PAINTS.size() - 1)
@@ -173,6 +186,7 @@ static func save_all() -> void:
 	cfg.set_value("race", "length", race_length)
 	cfg.set_value("race", "rivals", rivals)
 	cfg.set_value("race", "level", level)
+	cfg.set_value("race", "opponents", opponents)
 	cfg.set_value("car", "model", car)
 	cfg.set_value("car", "paint", paints[0])       # its name from before there were more cars
 	for i in range(1, CARS.size()):

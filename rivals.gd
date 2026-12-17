@@ -1,6 +1,7 @@
 class_name Rivals
 extends Node3D
-## The computer opponents and the order of the race. They drive the same car as you, in other colours.
+## The computer opponents and the order of the race. They drive the same car as you in other colours, cars of
+## your class, or any car (GameSettings.opponents).
 ## test_track.gd calls line_up() before a race and leave() after it.
 
 signal joined(car: Car)                  ## a new car was built (crashes.gd listens to it)
@@ -11,6 +12,7 @@ signal joined(car: Car)                  ## a new car was built (crashes.gd list
 
 @export_group("Levels (easy, normal, hard)")
 @export var skills: Array[float] = [0.8, 0.9, 0.99]
+@export var pace_to_skill := 2.1         ## measured: 10 % less skill makes a lap 5 % longer
 @export var spread := 0.03               ## how much slower the last opponent is than the first
 @export var nerves: Array[float] = [0.45, 0.75, 0.9]     ## how often they risk something
 
@@ -29,7 +31,9 @@ var you: Racer
 var clock := 0.0                         ## since the lights went out
 
 var _cars: Array[Car] = []               # kept between races, as building one takes a moment
-var _spec: CarSpec
+var _made_for := []                      # your car, the choice of opponents and their number, when _cars were built
+var _specs: Array[CarSpec] = []          # what they drive in a mixed race
+var _models := {}                        # keeps the loaded models in memory
 var _started := false                     # the lights went out
 var _wetness := 0.0
 var _lamps := false
@@ -44,19 +48,23 @@ func active() -> bool:
 ## Builds the opponents and puts them on the grid ahead of you. Takes a moment the first time.
 func line_up(count: int, level: int) -> void:
 	leave()
-	if _spec != car.spec:
+	var same := GameSettings.opponents == 0
+	var wanted := [car.spec, GameSettings.opponents, 0 if same else count]
+	if _made_for != wanted:
 		for c in _cars:
 			c.free()
 		_cars.clear()
-		_spec = car.spec
+		_made_for = wanted
+		_specs = await _choose_cars(count)
 	while _cars.size() < count:
+		var spec := car.spec if same else _specs[_cars.size()]
 		var c := Car.new()
 		c.light = true
-		c.spec = _spec
-		var own := _spec.own_paints          # front of the grid first, like COLORS
+		c.spec = spec
+		var own := spec.own_paints          # front of the grid first, like COLORS
 		var pick := (_cars.size() + 1) % maxi(own.size(), 1)
 		c.paint_color = COLORS[_cars.size()] if own.is_empty() else own[pick][1]
-		c.design = "" if own.is_empty() else GameSettings.design(_spec, pick)
+		c.design = "" if own.is_empty() else GameSettings.design(spec, pick)
 		_cars.append(c)
 		add_child(c)                     # builds it
 		c.set_meta(&"sound", _add_sound(c))
@@ -82,7 +90,7 @@ func line_up(count: int, level: int) -> void:
 		r.name = NAMES[i]
 		r.driver = c.driver if c.driver else RacingDriver.new(c, circuit)
 		c.driver = r.driver
-		r.driver.skill = skills[level] - spread * i / maxf(count - 1, 1)
+		r.driver.skill = minf((skills[level] - spread * i / maxf(count - 1, 1)) * _hold_back(c.spec), 1.0)
 		r.driver.nerve = clampf(nerves[level] + randf_range(-0.2, 0.2), 0.0, 1.0)
 		r.driver.me = r
 		r.driver.field = field
@@ -92,6 +100,36 @@ func line_up(count: int, level: int) -> void:
 	circuit.start_slot = count
 	clock = 0.0
 	_started = false
+
+
+## Which cars take part: every model once before any comes twice, the fastest at the front of the grid.
+func _choose_cars(count: int) -> Array[CarSpec]:
+	var out: Array[CarSpec] = []
+	if GameSettings.opponents == 0:
+		return out
+	var pool := GameSettings.opponent_cars(car.spec)
+	pool.shuffle()
+	for i in count:
+		out.append(load(GameSettings.CARS[pool[i % pool.size()]]))
+	out.sort_custom(func(a: CarSpec, b: CarSpec) -> bool: return a.lap_seconds < b.lap_seconds)
+	# Big models load side by side, so the screen does not freeze for all of them in a row
+	_models.clear()
+	for s in out:
+		if not _models.has(s.model_path) and ResourceLoader.load_threaded_request(s.model_path) == OK:
+			_models[s.model_path] = null
+	for path in _models:
+		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await get_tree().process_frame
+		_models[path] = ResourceLoader.load_threaded_get(path)
+	return out
+
+
+## In your own class a faster car is driven with more care, so it is a race whichever car you take.
+## Against all cars everybody drives as fast as the car can.
+func _hold_back(spec: CarSpec) -> float:
+	if GameSettings.opponents != 1:
+		return 1.0
+	return pow(spec.lap_seconds / car.spec.lap_seconds, pace_to_skill)
 
 
 ## Call when every car stands on its place, yours too.
@@ -269,4 +307,5 @@ func _play_engine(r: Racer) -> void:
 	var p := r.car.get_meta(&"sound") as AudioStreamPlayer3D
 	var pitch := r.car.rpm / r.car.spec.sound_top_rpm * EngineSound.TOP_PITCH / float(p.get_meta(&"pitch"))
 	p.pitch_scale = clampf(lerpf(p.pitch_scale, pitch, 0.25), 0.2, 2.0)
-	p.volume_db = lerpf(p.volume_db, -5.0 if r.car.throttle_in > 0.2 else -12.0, 0.1)
+	var loud := linear_to_db(r.car.spec.sound_volume) if GameSettings.opponents > 0 else 0.0      # a saloon next to a race car
+	p.volume_db = lerpf(p.volume_db, loud + (-5.0 if r.car.throttle_in > 0.2 else -12.0), 0.1)
