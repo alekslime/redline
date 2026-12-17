@@ -5,13 +5,23 @@ extends Node3D
 @export var model_scene: PackedScene   ## optional; falls back to res://maserati_gt3.glb
 @export var use_circuit := true         ## drive on res://silverstone.glb; off (or file missing) = flat test area
 
+## Set when RESTART reloads the scene, so the main menu is not shown a second time.
+static var skip_menu := false
+
 var car: Car
 var cam: ChaseCamera
 var squeal: TireSqueal
 var circuit: Circuit
+var menu: MenuSystem
+var top_bar: TopBar
+var gauge: Speedometer
 
 
 func _ready() -> void:
+	GameSettings.load_all()
+	GameSettings.setup_inputs()
+	GameSettings.apply_audio()
+	GameSettings.apply_video(get_tree())
 	_build_world()
 	var on_circuit := use_circuit and ResourceLoader.exists("res://silverstone.glb")
 	if on_circuit:
@@ -58,7 +68,7 @@ func _ready() -> void:
 	cam.make_current()
 
 	var layer := CanvasLayer.new()
-	var top_bar := TopBar.new()
+	top_bar = TopBar.new()
 	top_bar.car = car
 	top_bar.squeal = squeal
 	layer.add_child(top_bar)
@@ -76,10 +86,47 @@ func _ready() -> void:
 	aids.car = car
 	layer.add_child(aids)
 
-	var gauge := Speedometer.new()
+	gauge = Speedometer.new()
 	gauge.car = car
 	layer.add_child(gauge)
 	add_child(layer)
+
+	# Saved settings, then the menu (it pauses the game until RACE is pressed)
+	car.tc_on = GameSettings.tc
+	car.abs_on = GameSettings.abs_aid
+	car.esp_on = GameSettings.esp
+	car.manual = GameSettings.manual
+	gauge.use_mph = GameSettings.use_mph
+	top_bar.use_mph = GameSettings.use_mph
+
+	menu = MenuSystem.new()
+	menu.car = car
+	menu.subtitle = "SILVERSTONE" if on_circuit else "TEST TRACK"
+	add_child(menu)
+	menu.option_changed.connect(_on_option)
+	menu.restart_requested.connect(_reload.bind(true))
+	menu.main_menu_requested.connect(_reload.bind(false))
+	if skip_menu:
+		menu.start_game()
+	else:
+		menu.show_main()
+
+
+func _on_option(key: String, value) -> void:
+	match key:
+		"tc": car.tc_on = value
+		"abs": car.abs_on = value
+		"esp": car.esp_on = value
+		"manual": car.manual = value
+		"mph":
+			gauge.use_mph = value
+			top_bar.use_mph = value
+
+
+func _reload(skip: bool) -> void:
+	skip_menu = skip
+	get_tree().paused = false
+	get_tree().reload_current_scene()
 
 
 func _build_world() -> void:
