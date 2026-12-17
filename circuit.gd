@@ -25,6 +25,16 @@ const GROUND := {
 	"top2": {tint = Color(0.31, 0.38, 0.25), saturation = 1.1, grain_size = 0.9, grain = 1.2, bump = 1.2, patches = 0.5, base_roughness = 0.95, puddles = 0.0},
 	"sand": {tint = Color(1.0, 0.93, 0.8), saturation = 0.9, grain_size = 0.7, grain = 0.6, bump = 1.2, patches = 0.3, base_roughness = 0.95, puddles = 0.15},
 }
+## How each solid surface feels to a tyre (matched like SOLID, first hit wins; walls have no entry).
+## dry / wet: share of the car's own grip. roll / plough: what it costs to roll through it, in m/s² of braking for
+## the whole car; `roll` is always there, `plough` is added for every m/s of speed.
+const FEEL := {
+	"asph": {dry = 1.0, wet = 0.74, roll = 0.0, plough = 0.0, hard = true},
+	"curb": {dry = 1.0, wet = 0.62, roll = 0.0, plough = 0.0, hard = true},
+	"grass": {dry = 0.5, wet = 0.36, roll = 0.8, plough = 0.05, hard = false},
+	"top2": {dry = 0.5, wet = 0.36, roll = 0.8, plough = 0.05, hard = false},
+	"sand": {dry = 0.45, wet = 0.42, roll = 1.5, plough = 0.16, hard = false},
+}
 ## Painted or rubbered surfaces that keep their own material but turn shiny when wet.
 const WET := ["groove", "curb", "walls", "jersey", "barriers"]
 ## Flat on the ground or too small to matter: casting a shadow would only cost time.
@@ -90,6 +100,10 @@ func _load_model() -> void:
 		var cs := CollisionShape3D.new()
 		cs.shape = mi.mesh.create_trimesh_shape()
 		body.add_child(cs)
+		for key in FEEL:
+			if mname.begins_with(key):
+				body.set_meta(&"feel", FEEL[key])       # car.gd asks the ground under each wheel
+				break
 		mi.add_child(body)
 		_solid_count += 1
 
