@@ -14,7 +14,7 @@ const LOOKS: Array[String] = ["res://looks/midday.tres", "res://looks/golden_hou
 @export var shadow_distances: Array[float] = [100.0, 150.0, 220.0, 350.0]   ## metres; further = less sharp up close
 
 @export_group("Sharpness (low, medium, high, ultra)")
-@export var render_scales: Array[float] = [0.67, 0.8, 1.0, 1.0]   ## share of the full resolution the 3D view is drawn at
+@export var render_scales: Array[float] = [0.6, 0.7, 0.8, 1.0]   ## share of the full resolution the 3D view is drawn at
 
 @export_group("Contact shadows (ambient occlusion)")
 @export var ao_radius := 2.2            ## metres
