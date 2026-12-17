@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-17, step 15: Mercedes S 500
+- Fourth car: the W140 S-Class with a full cockpit. 5.0 V8, 470 Nm, 5 gears, 1,990 kg, rear-wheel drive. 0-100 in 6.4 s. It uses the V8 recording, deeper and muffled.
+- It has colours of its own: Obsidian black, Brilliant silver, Smoke silver, Almandine red, Azurite blue, Malachite green, Bornite. Its opponents wear them too.
+- Any car can now bring its own colours (`own_paints` in `car_spec.gd`). Long names on the cards get smaller instead of being cut off.
+
 ## 2026-12-17, step 14: resolution per quality level
 - The 3D view is drawn at 60 / 70 / 80 / 100 % for Low / Medium / High / Ultra (was 67 / 80 / 100 / 100) and sharpened. HUD and menus stay at full resolution.
 - Ten cars at 1080p on High: 22.4 -> 17.8 ms by day, 27.5 -> 21.1 ms at night, 28.9 -> 22.6 ms in the rain.
