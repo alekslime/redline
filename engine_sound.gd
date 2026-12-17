@@ -2,7 +2,7 @@ class_name EngineSound
 extends Node
 signal popped(strength: float, big: bool)   # exhaust_flames.gd listens to this
 ## Sample-based engine sound built from your engine_capture recording.
-## 12 seamless loops (idle, free-rev, on-throttle pulls, off-throttle decel) are blended by rpm,
+## Seamless loops (idle, free-rev, on-throttle pulls, off-throttle decel) are blended by rpm,
 ## pitch-matched, and cross-faded between the on-throttle and off-throttle banks by the throttle.
 ## Also: exhaust crackle (pops on lift-off, upshifts and long decel) and a rev limiter at redline.
 ## Put all engine_*.wav and pop_*.wav files in res://audio/ and set `car` (test_track.gd already does).
@@ -37,27 +37,48 @@ signal popped(strength: float, big: bool)   # exhaust_flames.gd listens to this
 @export var limiter_hz := 13.0                 ## cuts per second at the limiter
 @export_range(0.0, 1.0) var limiter_cut_level := 0.3   ## loudness during each cut
 
+## The recordings. A car picks one with "sound_set" in its car_spec.gd; the files are engine_*.wav or v8_*.wav.
 ## [file name, base pitch of the loop in Hz, bank: 0 = both, 1 = on-throttle, 2 = off-throttle]
 ## Idle is listed at (idle rpm / top rpm) x TOP_PITCH so it plays as recorded at idle.
-const LOOPS := [
-	["idle", 42.0, 0],
-	["on145", 150.0, 1],
-	["on190", 205.3, 1],
-	["on230", 231.5, 1],
-	["on255", 260.0, 1],
-	["on275", 272.0, 1],
-	["on292", 291.7, 1],
-	["off150", 154.9, 2],
-	["off195", 214.9, 2],
-	["off235", 239.9, 2],
-	["off258", 255.0, 2],
-	["off280", 278.0, 2],
-]
+const SETS := {
+	"engine": [
+		["idle", 42.0, 0],
+		["on145", 150.0, 1],
+		["on190", 205.3, 1],
+		["on230", 231.5, 1],
+		["on255", 260.0, 1],
+		["on275", 272.0, 1],
+		["on292", 291.7, 1],
+		["off150", 154.9, 2],
+		["off195", 214.9, 2],
+		["off235", 239.9, 2],
+		["off258", 255.0, 2],
+		["off280", 278.0, 2],
+	],
+	# Made by tools/make_engine_loops.py: recorded rpm / 6500 x TOP_PITCH, so sound_top_rpm 6500 plays them as they were
+	"v8": [
+		["idle", 47.6, 0],
+		["on26", 129.0, 1],
+		["on34", 164.1, 1],
+		["on42", 195.9, 1],
+		["on51", 236.4, 1],
+		["on57", 260.4, 1],
+		["on63", 286.7, 1],
+		["off19", 85.8, 2],
+		["off25", 113.1, 2],
+		["off32", 143.3, 2],
+		["off40", 180.3, 2],
+		["off48", 219.7, 2],
+		["off55", 244.2, 2],
+		["off61", 271.4, 2],
+	],
+}
 const TOP_PITCH := 293.0   ## base pitch (Hz) that the car's sound_top_rpm maps to
 const BUS_NAME := "EngineBus"
 const POP_COUNT := 8
 const POP_VOICES := 10
 
+var _loops: Array = []       # the rows of SETS for this car
 var _players: Array[AudioStreamPlayer] = []
 var _on_list: Array[int] = []
 var _off_list: Array[int] = []
@@ -97,20 +118,10 @@ func _ready() -> void:
 		_clunks.append(_make_clunk())
 	_clunk_player = AudioStreamPlayer.new()
 	add_child(_clunk_player)
-	for i in LOOPS.size():
-		var p := AudioStreamPlayer.new()
-		p.stream = _load_loop(audio_dir + "engine_%s.wav" % LOOPS[i][0])
-		p.bus = BUS_NAME
-		p.volume_db = -80.0
-		add_child(p)
-		_players.append(p)
-		if p.stream:
-			p.play()
-		var bank: int = LOOPS[i][2]
-		if bank == 0 or bank == 1:
-			_on_list.append(i)
-		if bank == 0 or bank == 2:
-			_off_list.append(i)
+	if car == null:
+		return
+	_load_set()
+	car.rebuilt.connect(_load_set)
 	for i in POP_COUNT:
 		var ps := load(audio_dir + "pop_%d.wav" % i) as AudioStream
 		if ps:
@@ -121,12 +132,39 @@ func _ready() -> void:
 		var pp := AudioStreamPlayer.new()
 		add_child(pp)
 		_pop_players.append(pp)
-	_on_list.sort_custom(func(a: int, b: int) -> bool: return float(LOOPS[a][1]) < float(LOOPS[b][1]))
-	_off_list.sort_custom(func(a: int, b: int) -> bool: return float(LOOPS[a][1]) < float(LOOPS[b][1]))
+
+
+## Starts the loops of the car's engine. Called again when the player takes another car.
+func _load_set() -> void:
+	var rows: Array = SETS[car.spec.sound_set]
+	if rows == _loops:
+		return
+	_loops = rows
+	for p in _players:
+		p.queue_free()
+	_players.clear()
+	_on_list.clear()
+	_off_list.clear()
+	for i in _loops.size():
+		var p := AudioStreamPlayer.new()
+		p.stream = load_loop(audio_dir + "%s_%s.wav" % [car.spec.sound_set, _loops[i][0]])
+		p.bus = BUS_NAME
+		p.volume_db = -80.0
+		add_child(p)
+		_players.append(p)
+		if p.stream:
+			p.play()
+		var bank: int = _loops[i][2]
+		if bank == 0 or bank == 1:
+			_on_list.append(i)
+		if bank == 0 or bank == 2:
+			_off_list.append(i)
+	_on_list.sort_custom(func(a: int, b: int) -> bool: return float(_loops[a][1]) < float(_loops[b][1]))
+	_off_list.sort_custom(func(a: int, b: int) -> bool: return float(_loops[a][1]) < float(_loops[b][1]))
 
 
 func _process(delta: float) -> void:
-	if car == null or _players.size() < LOOPS.size():
+	if car == null or _players.size() < _loops.size():
 		return
 
 	# Free-rev when nearly stopped so the throttle is audible before the car moves
@@ -161,7 +199,7 @@ func _process(delta: float) -> void:
 	bt *= 1.0 - 0.05 * (1.0 - _lim_gain)                               # slight pitch dip on each limiter cut
 
 	var w := PackedFloat32Array()
-	w.resize(LOOPS.size())
+	w.resize(_loops.size())
 	w.fill(0.0)
 	_add_weights(_on_list, bt, _load, w)
 	_add_weights(_off_list, bt, 1.0 - _load, w)
@@ -169,9 +207,9 @@ func _process(delta: float) -> void:
 	var amp := lerpf(volume_idle, volume_full, rpm_t) * lerpf(off_throttle_level, 1.0, _load) * _lim_gain * car.spec.sound_volume
 	if clutch_in and not blipping:
 		amp *= clutch_dip
-	for i in LOOPS.size():
+	for i in _loops.size():
 		var p := _players[i]
-		p.pitch_scale = clampf(bt / float(LOOPS[i][1]), min_pitch, max_pitch)
+		p.pitch_scale = clampf(bt / float(_loops[i][1]), min_pitch, max_pitch)
 		p.volume_db = linear_to_db(maxf(sqrt(w[i]) * amp, 0.0001))   # equal-power blend
 
 	var open := clampf(_load * 0.6 + rpm_t * 0.4, 0.0, 1.0)
@@ -312,18 +350,18 @@ func _add_weights(list: Array[int], bt: float, mult: float, w: PackedFloat32Arra
 		return
 	var first: int = list[0]
 	var last: int = list[list.size() - 1]
-	if bt <= float(LOOPS[first][1]):
+	if bt <= float(_loops[first][1]):
 		w[first] += mult
 		return
-	if bt >= float(LOOPS[last][1]):
+	if bt >= float(_loops[last][1]):
 		w[last] += mult
 		return
 	var lb := log(bt)
 	for k in list.size() - 1:
 		var a: int = list[k]
 		var b: int = list[k + 1]
-		var la := log(float(LOOPS[a][1]))
-		var lc := log(float(LOOPS[b][1]))
+		var la := log(float(_loops[a][1]))
+		var lc := log(float(_loops[b][1]))
 		if lb >= la and lb <= lc:
 			var t := (lb - la) / maxf(lc - la, 0.0001)
 			w[a] += mult * (1.0 - t)
@@ -331,7 +369,7 @@ func _add_weights(list: Array[int], bt: float, mult: float, w: PackedFloat32Arra
 			return
 
 
-func _load_loop(path: String) -> AudioStream:
+static func load_loop(path: String) -> AudioStream:
 	var s := load(path) as AudioStreamWAV
 	if s == null:
 		push_error("EngineSound: could not load %s (is it in res://audio/ ?)" % path)
