@@ -11,6 +11,7 @@ uniform vec3 tint : source_color = vec3(1.0);
 uniform float saturation = 1.0;
 uniform float base_roughness = 0.9;
 
+// red: the noise. green, blue: how it rises along x and z, worked out beforehand to save two lookups
 uniform sampler2D noise_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float grain_size = 1.2;        // metres the noise covers before it repeats
 uniform float grain = 0.4;             // how strongly the grain shows
@@ -38,7 +39,8 @@ void fragment() {
 	vec3 col = mix(vec3(dot(tex, vec3(0.3, 0.59, 0.11))), tex, saturation) * tint;
 
 	vec2 p = world.xz / grain_size;
-	float n = texture(noise_tex, p).r;
+	vec3 noise = texture(noise_tex, p).rgb;
+	float n = noise.r;
 	float big = texture(noise_tex, world.xz / 61.0).r * 0.6 + texture(noise_tex, world.zx / 23.0).r * 0.4;
 	col *= 1.0 + (n - 0.5) * grain + (big - 0.5) * patches;
 
@@ -47,8 +49,7 @@ void fragment() {
 	if (up.y < 0.0) {
 		up = -up;
 	}
-	float e = 0.012;
-	vec2 slope = vec2(texture(noise_tex, p + vec2(e, 0.0)).r - n, texture(noise_tex, p + vec2(0.0, e)).r - n);
+	vec2 slope = (noise.gb - 128.0 / 255.0) * 0.512;
 	float water = smoothstep(0.50, 0.66, big) * puddles * wetness;
 	slope *= bump * (1.0 - water);
 	if (water > 0.01) {
