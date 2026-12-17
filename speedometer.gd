@@ -6,7 +6,7 @@ extends Control
 
 @export var car: Car
 @export var scale_factor := 648.0 / 941.0  ## overall size of the gauge
-@export var max_rpm := 9000.0              ## end of the scale (must be a multiple of 1000)
+@export var max_rpm := 9000.0              ## end of the scale (must be a multiple of 1000); longer for a car that revs higher
 @export var use_mph := false
 @export var redline_color := UiStyle.RED_LIT
 @export var shift_light_rpm_before_redline := 500.0
@@ -17,6 +17,7 @@ const START := 137.0                        ## angle of 0 rpm, degrees
 const SPAN := 211.0                         ## angle from 0 to max_rpm
 
 var _rpm := 1000.0
+var _top := 9000.0                          ## end of the scale for this car
 var _speed := 0.0
 var _medium: Font
 var _bold: Font
@@ -43,7 +44,7 @@ func _process(delta: float) -> void:
 
 
 func _angle(rpm: float) -> float:
-	return deg_to_rad(START + SPAN * rpm / max_rpm)
+	return deg_to_rad(START + SPAN * rpm / _top)
 
 
 func _at(rpm: float, radius: float) -> Vector2:
@@ -65,6 +66,8 @@ func _draw() -> void:
 	if car == null:
 		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * scale_factor)
+	var red := car.redline_rpm
+	_top = maxf(max_rpm, ceilf(red / 1000.0 + 0.5) * 1000.0)
 
 	# Face: a dark disc, cut flat at the bottom
 	var face := PackedVector2Array()
@@ -74,18 +77,17 @@ func _draw() -> void:
 	draw_colored_polygon(face, UiStyle.slab(0.68))
 
 	# Outer band: dim track, lit up to the current rpm, red from the redline
-	var red := car.redline_rpm
-	_band(0.0, max_rpm, Color(1, 1, 1, 0.16))
-	_band(red, max_rpm, Color(redline_color, 0.45))
+	_band(0.0, _top, Color(1, 1, 1, 0.16))
+	_band(red, _top, Color(redline_color, 0.45))
 	_band(0.0, minf(_rpm, red), Color(0.93, 0.93, 0.94))
-	_band(red, minf(_rpm, max_rpm), redline_color.lightened(0.15))
-	draw_arc(CENTER, 139.0, _angle(0.0), _angle(max_rpm), 96, Color(1, 1, 1, 0.45), 1.5, true)
+	_band(red, minf(_rpm, _top), redline_color.lightened(0.15))
+	draw_arc(CENTER, 139.0, _angle(0.0), _angle(_top), 96, Color(1, 1, 1, 0.45), 1.5, true)
 
-	for i in int(max_rpm / 200.0):
+	for i in int(_top / 200.0):
 		draw_line(_at(i * 200.0, 140.0), _at(i * 200.0, 154.0), Color(0.0, 0.0, 0.0, 0.22), 1.0, true)
 
 	# Ticks and numbers
-	for i in int(max_rpm / 1000.0) + 1:
+	for i in int(_top / 1000.0) + 1:
 		var rpm_val := i * 1000.0
 		draw_line(_at(rpm_val, 133.0), _at(rpm_val, 154.0), Color(1, 1, 1, 0.75), 2.0, true)
 		_text(_medium, _at(rpm_val, 117.0), str(i), 22, Color(1, 1, 1, 0.9))
