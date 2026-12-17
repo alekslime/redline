@@ -136,7 +136,10 @@ static func reset_keys() -> void:
 static func key_label(action: String) -> String:
 	var names := PackedStringArray()
 	for k in keys.get(action, []):
-		var code := DisplayServer.keyboard_get_keycode_from_physical(k as Key)
+		var code := k as Key
+		# Headless runs have no keyboard layout to ask, so they show the US key names.
+		if DisplayServer.get_name() != "headless":
+			code = DisplayServer.keyboard_get_keycode_from_physical(code)
 		names.append(OS.get_keycode_string(code).to_upper())
 	return " / ".join(names) if not names.is_empty() else "-"
 

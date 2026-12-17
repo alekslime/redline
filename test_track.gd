@@ -66,6 +66,7 @@ func _ready() -> void:
 	cam.target = car
 	add_child(cam)
 	cam.make_current()
+	cam.snap_to_target()
 
 	var layer := CanvasLayer.new()
 	top_bar = TopBar.new()

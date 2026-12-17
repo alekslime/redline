@@ -84,6 +84,13 @@ func _physics_process(delta: float) -> void:
 	_snap = false
 
 
+## Jumps straight to the right place behind the car. Needed at load: the menu pauses the game
+## before the first physics frame, which would leave the camera at the world origin, under the road.
+func snap_to_target() -> void:
+	_snap = true
+	_physics_process(0.0)
+
+
 func _flat_forward() -> Vector3:
 	var f := -target.global_transform.basis.z
 	f.y = 0.0
