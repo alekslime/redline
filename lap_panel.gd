@@ -45,12 +45,14 @@ func _draw() -> void:
 		_gap_row(146)
 
 
-## Time behind (red) or ahead of the best lap, at this place on the track.
+## Time behind (+, with a red mark) or ahead (-) of the best lap, at this place on the track.
 func _gap_row(y: float) -> void:
 	_shown_gap = lerpf(_shown_gap, ghost.gap, 0.2)      # or the last digits are only a flicker
 	draw_colored_polygon(UiStyle.slanted(Rect2(0, y, W, 30)), UiStyle.slab(0.55))
+	if _shown_gap > 0.005:
+		draw_colored_polygon(UiStyle.slanted(Rect2(0, y, 13, 30)), UiStyle.RED_LIT)
 	draw_string(_med, Vector2(22, y + 22), "GAP", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UiStyle.dim(0.75))
-	draw_string(_med, Vector2(100, y + 22), "%+.2f" % _shown_gap, HORIZONTAL_ALIGNMENT_RIGHT, W - 122.0, 20, UiStyle.RED_LIT if _shown_gap > 0.005 else UiStyle.WHITE)
+	draw_string(_med, Vector2(100, y + 22), "%+.2f" % _shown_gap, HORIZONTAL_ALIGNMENT_RIGHT, W - 122.0, 20)
 
 
 ## `highlight` = this time was just set
