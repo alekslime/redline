@@ -19,6 +19,8 @@ extends Resource
 ## The cabin, by the start of the name: drawn with less detail when seen from outside
 @export var cabin_materials: Array[String] = ["INT_"]
 @export var tail_material := "Emissive_Light_Rear"
+## Painted lamps behind clear glass, if the model has them: they light up through their own picture
+@export var tail_picture_material := ""
 @export var head_material := "Emissive_Light_Front"
 @export var exhaust_material := "ESCAPAMENTO"  ## flames come from its two tips (material or part name); empty = no flames
 ## Materials used at both ends of the car. They are cut in two, named "..._Front" and "..._Rear" from then on,
@@ -62,6 +64,7 @@ extends Resource
 
 @export_group("Drive (real newtons)")
 @export var front_wheel_drive := false
+@export var four_wheel_drive := false        ## every wheel gets a quarter: half the load per tyre on wet road and grass
 @export var reverse_power_n := 4500.0        ## total push when reversing
 @export var brake_strength := 35.0            ## pedal fully down
 @export var brake_bias_front := 0.6

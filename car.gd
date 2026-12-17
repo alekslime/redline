@@ -79,6 +79,7 @@ var tyre_material: String
 var wheel_materials: Array[String]
 var shadow_materials: Array[String]
 var tail_material: String
+var tail_picture_material: String
 var head_material: String
 var split_ends: Array[String]
 var finishes: Dictionary
@@ -97,6 +98,7 @@ var car_mass: float
 var center_of_mass_offset: Vector3
 var body_rings: Array[Vector3]
 var front_wheel_drive: bool
+var four_wheel_drive: bool
 var reverse_power_n: float
 var brake_strength: float
 var brake_bias_front: float
@@ -155,6 +157,7 @@ var road_share := 1.0                         ## how many of the wheels are on a
 var _grip := PackedFloat32Array([1.0, 1.0, 1.0, 1.0])     # share of the normal grip per wheel, front pair first
 var _feel: Array[Dictionary] = [{}, {}, {}, {}]           # the surface under each wheel
 var _tail_mat: StandardMaterial3D
+var _tail_picture_mat: StandardMaterial3D
 var _head_mat: StandardMaterial3D
 var _paint_mat: StandardMaterial3D
 var _livery_tex: Texture2D
@@ -186,6 +189,7 @@ func set_spec(new_spec: CarSpec) -> void:
 	_beams.clear()
 	_cabin.clear()
 	_tail_mat = null
+	_tail_picture_mat = null
 	_head_mat = null
 	_paint_mat = null
 	_livery_tex = null
@@ -405,13 +409,31 @@ func _setup_tail_lights(model: Node3D) -> void:
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		var mat := mi.get_active_material(0) as StandardMaterial3D
-		if mat == null or not tail_material in mat.resource_name:
+		if mat == null:
+			continue
+		if tail_picture_material != "" and tail_picture_material in mat.resource_name:
+			_tail_picture_mat = mat.duplicate()
+			_tail_picture_mat.emission_enabled = true
+			_tail_picture_mat.emission = Color(1.0, 0.04, 0.02)
+			_tail_picture_mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+			_tail_picture_mat.emission_texture = mat.albedo_texture
+			mi.set_surface_override_material(0, _tail_picture_mat)
+			_glow_tail(tail_glow)
+			continue
+		if not tail_material in mat.resource_name:
 			continue
 		_tail_mat = mat.duplicate()
 		_tail_mat.emission_enabled = true
 		_tail_mat.emission = Color(1.0, 0.0, 0.0)
 		_tail_mat.emission_energy_multiplier = tail_glow
 		mi.set_surface_override_material(0, _tail_mat)
+
+
+func _glow_tail(energy: float) -> void:
+	if _tail_mat:
+		_tail_mat.emission_energy_multiplier = energy
+	if _tail_picture_mat:
+		_tail_picture_mat.emission_energy_multiplier = energy
 
 
 ## Only the outer shell casts a shadow (not the glass, so sun falls into the cockpit). The cockpit, engine and stickers are hidden inside it, but
@@ -669,7 +691,7 @@ func _physics_process(delta: float) -> void:
 	# --- Brake Lights ---
 	if _tail_mat:
 		var is_braking := brake_in > 0.0 and fwd_speed > -1.0
-		_tail_mat.emission_energy_multiplier = brake_glow if is_braking else (tail_glow_dark if _lights_on else tail_glow)
+		_glow_tail(brake_glow if is_braking else (tail_glow_dark if _lights_on else tail_glow))
 		_tail_light.light_energy = 2.0 if is_braking else 0.25
 
 	# --- Gearbox ---
@@ -708,15 +730,15 @@ func _physics_process(delta: float) -> void:
 	# --- Wheel Contacts + Drive Force ---
 	contacts = 0
 
-	var driven := _front if front_wheel_drive else _rear
+	var driven := _driven()
 	# Front wheels pull where they point, so the nose runs wide when there is too much power
-	var pull := fwd.rotated(global_basis.y, steering) if front_wheel_drive else fwd
+	var front_pull := fwd.rotated(global_basis.y, steering)
 
 	for w in _front + _rear:
 		if w.is_in_contact():
 			contacts += 1
 			if w in driven:
-				_push(w, pull * _traction(w, drive * 0.5, hand))
+				_push(w, (front_pull if w in _front else fwd) * _traction(w, drive / driven.size(), hand))
 
 	_plough()
 
@@ -847,8 +869,7 @@ func _wait_on_grid(delta: float) -> void:
 	# The needle follows the pedal, quicker up than down. Below the shift point, so nothing changes gear at the start.
 	var want := lerpf(idle_rpm, upshift_rpm * 0.8, throttle_in)
 	rpm = lerpf(rpm, want, 1.0 - exp(-(7.0 if want > rpm else 3.5) * delta))
-	if _tail_mat:
-		_tail_mat.emission_energy_multiplier = brake_glow
+	_glow_tail(brake_glow)
 	_stay_upright()
 
 
@@ -906,12 +927,18 @@ func _brake_grip(w: VehicleWheel3D) -> float:
 	return g if abs_on else g * lerpf(1.0, lock_loss, clampf((1.0 - g) * 2.0, 0.0, 1.0))
 
 
+func _driven() -> Array[VehicleWheel3D]:
+	if four_wheel_drive:
+		return _front + _rear
+	return _front if front_wheel_drive else _rear
+
+
 ## The push one driven wheel can put down. On dry asphalt that is everything the engine gives, as it always was.
 func _traction(w: VehicleWheel3D, force: float, hand: float) -> float:
 	var g := _grip[(_front + _rear).find(w)]
 	if g > 0.99:
 		return force
-	var most := (front_grip if front_wheel_drive else rear_grip) * g * mass * 9.8 * 0.28
+	var most := (front_grip if w in _front else rear_grip) * g * mass * 9.8 * 0.28
 	if absf(force) <= most:
 		return force
 	if tc_on and hand == 0.0:
@@ -927,7 +954,7 @@ func _tc_factor(hand: float) -> float:
 	if not tc_on or hand > 0.0:
 		return 1.0
 	var grip := 1.0
-	for w in _front if front_wheel_drive else _rear:
+	for w in _driven():
 		if w.is_in_contact():
 			grip = minf(grip, w.get_skidinfo())
 	var k := 1.0
