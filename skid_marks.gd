@@ -1,28 +1,33 @@
 class_name SkidMarks
 extends Node3D
-## Dark tyre marks from the rear wheels while the car slides. Set `car` (test_track.gd does).
+## Dark tyre marks from the rear wheels while the car slides, and wheel tracks in grass and gravel. Set `car` (test_track.gd does).
 
 @export var car: Car
 @export var slip_start := 0.2       ## sideways speed / forward speed where marks start
 @export var min_speed_kmh := 30.0
 @export var width := 0.3
 @export var darkness := 0.6         ## 0 = invisible, 1 = solid black
-@export var max_segments := 4000    ## oldest marks are reused after this many
+@export var rubber := Color(0.02, 0.02, 0.02)
+@export var grass_track := Color(0.1, 0.075, 0.035)
+@export var sand_track := Color(0.36, 0.26, 0.14)
+@export var max_segments := 6000    ## oldest marks are reused after this many
 
 var _mm := MultiMesh.new()
 var _next := 0
-var _last: Array = [null, null]     # previous point per rear wheel (null = not marking)
+var _last: Array = [null, null, null, null]     # previous point per wheel, front pair first (null = not marking)
 
 
 func _ready() -> void:
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.02, 0.02, 0.02, darkness)
+	mat.vertex_color_use_as_albedo = true
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX    # or the brown would glow at night
+	mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	var quad := PlaneMesh.new()
 	quad.size = Vector2.ONE
 	quad.material = mat
 	_mm.transform_format = MultiMesh.TRANSFORM_3D
+	_mm.use_colors = true
 	_mm.mesh = quad
 	_mm.instance_count = max_segments
 	_mm.visible_instance_count = 0
@@ -38,7 +43,7 @@ func _ready() -> void:
 func clear() -> void:
 	_mm.visible_instance_count = 0
 	_next = 0
-	_last = [null, null]
+	_last = [null, null, null, null]
 
 
 func _physics_process(_delta: float) -> void:
@@ -49,26 +54,28 @@ func _physics_process(_delta: float) -> void:
 	var along := absf(car.global_transform.basis.z.dot(v))
 	var sliding := car.speed_kmh() > min_speed_kmh and side / (along + 2.0) > slip_start
 
-	var i := 0
-	for child in car.get_children():
-		var w := child as VehicleWheel3D
-		if w == null or w.use_as_steering:
-			continue
-		if sliding and w.is_in_contact() and car.is_on_road(w):
+	var all := car.wheels()
+	for i in 4:
+		var w := all[i]
+		var ground := car.ground_under(w)
+		# On the road only the sliding rear tyres leave rubber; soft ground shows every wheel
+		var marking := car.speed_kmh() > 3.0 if ground != "" else sliding and i > 1
+		if marking and w.is_in_contact():
 			var p := w.get_contact_point() + w.get_contact_normal() * 0.01
 			if _last[i] == null:
 				_last[i] = p
-			elif p.distance_to(_last[i]) > 0.25:
-				_add_segment(_last[i], p, w.get_contact_normal())
+			elif p.distance_to(_last[i]) > (0.25 if ground == "" else 0.6):
+				var color := rubber if ground == "" else (sand_track if ground == "sand" else grass_track)
+				_add_segment(_last[i], p, w.get_contact_normal(), color)
 				_last[i] = p
 		else:
 			_last[i] = null
-		i += 1
 
 
-func _add_segment(from: Vector3, to: Vector3, up: Vector3) -> void:
+func _add_segment(from: Vector3, to: Vector3, up: Vector3, color: Color) -> void:
 	var along := to - from
 	var right := up.cross(along).normalized() * width
 	_mm.set_instance_transform(_next, Transform3D(Basis(right, up, along), (from + to) * 0.5))
+	_mm.set_instance_color(_next, Color(color, darkness))
 	_next = (_next + 1) % max_segments
 	_mm.visible_instance_count = maxi(_mm.visible_instance_count, _next if _next > 0 else max_segments)
