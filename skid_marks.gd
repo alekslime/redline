@@ -34,6 +34,13 @@ func _ready() -> void:
 	add_child(mmi)
 
 
+## Wipes the road clean for a restart.
+func clear() -> void:
+	_mm.visible_instance_count = 0
+	_next = 0
+	_last = [null, null]
+
+
 func _physics_process(_delta: float) -> void:
 	if car == null:
 		return

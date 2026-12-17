@@ -5,9 +5,6 @@ extends Node3D
 @export var model_scene: PackedScene   ## optional; falls back to res://maserati_gt3.glb
 @export var use_circuit := true         ## drive on res://silverstone.glb; off (or file missing) = flat test area
 
-## Set when RESTART reloads the scene, so the main menu is not shown a second time.
-static var skip_menu := false
-
 var car: Car
 var cam: ChaseCamera
 var squeal: TireSqueal
@@ -19,6 +16,9 @@ var atmosphere: Atmosphere
 var rain: Rain
 var smoke: TireSmoke
 var floodlights: TrackLights
+var marks: SkidMarks
+var menu_cam: MenuCamera
+var hud: CanvasLayer
 
 
 func _ready() -> void:
@@ -26,6 +26,11 @@ func _ready() -> void:
 	GameSettings.setup_inputs()
 	GameSettings.apply_audio()
 	GameSettings.apply_video(get_tree())
+	var m := MenuSystem.new()
+	add_child(m)
+	m.show_cover()
+	await get_tree().process_frame     # so the cover is on screen during the slow part
+	await get_tree().process_frame
 	_build_world()
 	var on_circuit := use_circuit and ResourceLoader.exists("res://silverstone.glb")
 	if on_circuit:
@@ -41,6 +46,7 @@ func _ready() -> void:
 	car = Car.new()
 	car.model_scene = model_scene
 	car.position = Vector3(0.0, 1.0, 0.0)
+	car.paint_color = GameSettings.PAINTS[GameSettings.paint][1]
 	add_child(car)
 	if on_circuit:
 		circuit.spawn(car)
@@ -62,7 +68,7 @@ func _ready() -> void:
 	smoke.car = car
 	add_child(smoke)
 
-	var marks := SkidMarks.new()
+	marks = SkidMarks.new()
 	marks.car = car
 	add_child(marks)
 
@@ -81,33 +87,38 @@ func _ready() -> void:
 	cam.make_current()
 	cam.snap_to_target()
 
-	var layer := CanvasLayer.new()
+	menu_cam = MenuCamera.new()
+	menu_cam.target = car
+	add_child(menu_cam)
+
+	hud = CanvasLayer.new()
+	hud.visible = false
 	top_bar = TopBar.new()
 	top_bar.car = car
 	top_bar.squeal = squeal
-	layer.add_child(top_bar)
+	hud.add_child(top_bar)
 
 	if circuit:
 		var laps := LapPanel.new()
 		laps.circuit = circuit
-		layer.add_child(laps)
+		hud.add_child(laps)
 		var map := Minimap.new()
 		map.circuit = circuit
 		map.car = car
-		layer.add_child(map)
+		hud.add_child(map)
 
 	var aids := DriverAids.new()
 	aids.car = car
-	layer.add_child(aids)
+	hud.add_child(aids)
 
 	gauge = Speedometer.new()
 	gauge.car = car
-	layer.add_child(gauge)
-	add_child(layer)
+	hud.add_child(gauge)
+	add_child(hud)
 
 	_apply_look()
 
-	# Saved settings, then the menu (it pauses the game until RACE is pressed)
+	# Saved settings, then the menu (it pauses the game until a race starts)
 	car.tc_on = GameSettings.tc
 	car.abs_on = GameSettings.abs_aid
 	car.esp_on = GameSettings.esp
@@ -115,17 +126,18 @@ func _ready() -> void:
 	gauge.use_mph = GameSettings.use_mph
 	top_bar.use_mph = GameSettings.use_mph
 
-	menu = MenuSystem.new()
-	menu.car = car
-	menu.subtitle = "SILVERSTONE" if on_circuit else "TEST TRACK"
-	add_child(menu)
+	m.car = car
+	m.subtitle = "SILVERSTONE" if on_circuit else "TEST TRACK"
+	await _settle()
+	menu = m
+	menu.view_changed.connect(_on_view)
+	menu.look_previewed.connect(_show_look)
+	menu.paint_previewed.connect(_show_paint)
 	menu.option_changed.connect(_on_option)
-	menu.restart_requested.connect(_reload.bind(true))
-	menu.main_menu_requested.connect(_reload.bind(false))
-	if skip_menu:
-		menu.start_game()
-	else:
-		menu.show_main()
+	menu.restart_requested.connect(_restart)
+	menu.main_menu_requested.connect(_back_to_main)
+	menu.show_main()
+	menu.fade_cover()
 
 
 func _on_option(key: String, value) -> void:
@@ -138,10 +150,32 @@ func _on_option(key: String, value) -> void:
 			gauge.use_mph = value
 			top_bar.use_mph = value
 		"look":
-			atmosphere.set_look(value)
-			_apply_look()
+			_show_look(value)
 		"blur": atmosphere.set_motion_blur(value)
 		"quality": atmosphere.set_quality(value)
+
+
+func _show_look(index: int) -> void:
+	atmosphere.set_look(index)
+	_apply_look()
+
+
+func _show_paint(index: int) -> void:
+	car.set_paint(GameSettings.PAINTS[index][1])
+
+
+## Which camera films the car, and whether the HUD is there. The pause menu keeps the race in view.
+func _on_view(view: MenuSystem.View) -> void:
+	hud.visible = view == MenuSystem.View.NONE
+	match view:
+		MenuSystem.View.NONE, MenuSystem.View.PAUSE:
+			cam.make_current()
+		MenuSystem.View.MAIN:
+			menu_cam.show_shot("main", not menu_cam.current)
+		MenuSystem.View.CONDITIONS:
+			menu_cam.show_shot("conditions")
+		MenuSystem.View.GARAGE:
+			menu_cam.show_shot("garage")
 
 
 ## The parts of a look that live outside the sky: rain, wet ground and lamps.
@@ -161,10 +195,39 @@ func _process(_delta: float) -> void:
 		atmosphere.follow_car(car)
 
 
-func _reload(skip: bool) -> void:
-	skip_menu = skip
-	get_tree().paused = false
-	get_tree().reload_current_scene()
+## Puts the car back on the grid and the clock at zero, without loading everything again.
+func _to_grid() -> void:
+	marks.clear()
+	if circuit:
+		circuit.restart(car)
+	else:
+		car.reset_state()
+		car.linear_velocity = Vector3.ZERO
+		car.angular_velocity = Vector3.ZERO
+		car.global_transform = Transform3D(Basis.IDENTITY, Vector3.UP)
+		car.reset_physics_interpolation()
+	cam.snap_to_target()
+
+
+func _restart() -> void:
+	_to_grid()
+	menu.start_game()
+
+
+func _back_to_main() -> void:
+	menu.start_game()     # closes the pause screen and lets time run
+	menu.show_cover()
+	_to_grid()
+	await _settle()
+	menu.show_main()
+	menu.fade_cover()
+
+
+## The car starts a little above the road. Lets it land on its springs before the menu stops time.
+func _settle() -> void:
+	for i in 50:
+		await get_tree().physics_frame
+	cam.snap_to_target()
 
 
 func _build_world() -> void:

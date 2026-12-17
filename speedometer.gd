@@ -8,10 +8,9 @@ extends Control
 @export var scale_factor := 648.0 / 941.0  ## overall size of the gauge
 @export var max_rpm := 9000.0              ## end of the scale (must be a multiple of 1000)
 @export var use_mph := false
-@export var redline_color := Color(0.82, 0.21, 0.21)
+@export var redline_color := UiStyle.RED_LIT
 @export var shift_light_rpm_before_redline := 500.0
 
-const FONT_PATH := "res://fonts/Saira-Italic.ttf"
 const BOX := Vector2(325.0, 270.0)
 const CENTER := Vector2(165.0, 158.0)
 const START := 137.0                        ## angle of 0 rpm, degrees
@@ -31,15 +30,8 @@ func _ready() -> void:
 	offset_right = -margin.x
 	offset_bottom = -margin.y
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_medium = _weight(500)
-	_bold = _weight(700)
-
-
-func _weight(w: int) -> Font:
-	var f := FontVariation.new()
-	f.base_font = load(FONT_PATH)
-	f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): w}
-	return f
+	_medium = UiStyle.font(500, true)
+	_bold = UiStyle.font(700, true)
 
 
 func _process(delta: float) -> void:
@@ -79,7 +71,7 @@ func _draw() -> void:
 	for i in 73:
 		var a := deg_to_rad(START + i * (403.0 - START) / 72.0)    # 403 = same height as START
 		face.append(CENTER + Vector2.from_angle(a) * 154.0)
-	draw_colored_polygon(face, Color(0.08, 0.08, 0.09, 0.55))
+	draw_colored_polygon(face, UiStyle.slab(0.68))
 
 	# Outer band: dim track, lit up to the current rpm, red from the redline
 	var red := car.redline_rpm
@@ -98,11 +90,9 @@ func _draw() -> void:
 		draw_line(_at(rpm_val, 133.0), _at(rpm_val, 154.0), Color(1, 1, 1, 0.75), 2.0, true)
 		_text(_medium, _at(rpm_val, 117.0), str(i), 22, Color(1, 1, 1, 0.9))
 
-	draw_arc(CENTER, 76.0, deg_to_rad(272.0), deg_to_rad(362.0), 32, Color(1, 1, 1, 0.14), 1.5, true)
-
 	# Gear flashes red when it is time to shift
 	var shift_now := _rpm >= red - shift_light_rpm_before_redline and Time.get_ticks_msec() % 140 < 70
 	_text(_bold, CENTER + Vector2(0, -20), car.gear_label(), 82, redline_color if shift_now else Color.WHITE)
 	_text(_bold, CENTER + Vector2(3, 55), str(roundi(_speed)), 62)
 	_text(_medium, CENTER + Vector2(1, 93), "mph" if use_mph else "km/h", 20, Color(1, 1, 1, 0.8))
-	_text(_medium, CENTER + Vector2(106, 62), "RPM x1000", 14, Color(1, 1, 1, 0.75))
+	_text(_medium, CENTER + Vector2(92, 60), "MANUAL" if car.manual else "AUTO", 15, Color(1, 1, 1, 0.7))

@@ -3,23 +3,19 @@
 Visual work, in the user's priority order. One step at a time, each judged by eye.
 
 - [x] **0. Art direction**: all three, as time-of-day presets. Midday is the default
-- [ ] **1. Lighting and atmosphere** (built, waiting for the user to judge): sky, sun, shadows, ambient light, fog; time-of-day presets as exported values
-- [ ] **2. Post-processing, subtle**: tonemapping, gentle bloom, SSAO, soft grading, light FOV push with speed
-- [ ] **3. Car look**: clearcoat paint, reflections, headlights, tail lights, brake glow, wheel spin, suspension, body roll, paint choice
-- [ ] **4. Track look**: road and kerb materials, tidy trackside, grass and sand clearly different from asphalt
-- [ ] **5. Effects, restrained**: tyre smoke, dust off the grass, optional rain and weather presets
-- [ ] **6. HUD and menus**: minimal transitions, car select with rotating preview, start countdown, finish screen
+- [x] **1. Lighting and atmosphere**: sky, sun, shadows, ambient light, fog; time-of-day presets as exported values
+- [ ] **2. Post-processing, subtle** (built with motion blur, waiting to be judged): tonemapping, gentle bloom, SSAO, soft grading, light FOV push with speed
+- [ ] **3. Car look** (paint, colours and lights done; left: brake discs, body roll, wheel blur): clearcoat paint, reflections, headlights, tail lights, brake glow, wheel spin, suspension, body roll, paint choice
+- [ ] **4. Track look** (road, grass and sand surfaces done; left: kerbs, trackside, start line): road and kerb materials, tidy trackside, grass and sand clearly different from asphalt
+- [ ] **5. Effects, restrained** (rain done; left: dust off the grass, better smoke): tyre smoke, dust off the grass, optional rain and weather presets
+- [ ] **6. HUD and menus** (menus, garage and HUD built, waiting to be judged; left: countdown, finish screen): minimal transitions, car select with rotating preview, start countdown, finish screen
 - [ ] **7. Cameras**: smoother chase, bonnet camera, photo mode without HUD
 
 The graphics quality setting (low, medium, high, ultra) started with step 1 (shadows) and grows with each step.
 
 ## Seen in the first screenshots
 - Step 2: exhaust pops bloom into two large white blobs.
-- Step 3: paint is black and reads as matte; mirrors and headlights are dead.
-- Step 4: asphalt is purple-grey and smeared along the road (needs anisotropic filtering and fine detail);
-  grass is stretched beside some kerbs; the start line floats as a bright box.
-- Step 6: the HUD shows through the main menu; speed, gear and rpm are shown twice (top bar and gauge);
-  "wheels" and "g side" are debug readouts; text sits unbacked on bright scenery; the menu hint wraps badly.
+- Step 4: grass is stretched beside some kerbs; the start line floats as a bright box.
 
 ## Support work, only when a visual step needs it or the user asks
 - [ ] Grass and sand grip

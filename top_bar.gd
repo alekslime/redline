@@ -1,6 +1,6 @@
 class_name TopBar
 extends Control
-## Readout strip along the top left. Set `car` and `squeal` (test_track.gd does).
+## Numbers for testing, along the top left. Hidden until F3 is pressed. Set `car` and `squeal` (test_track.gd does).
 ## Drawing numbers are pixels of the 1672x941 design, scaled to fit the game window.
 
 @export var car: Car
@@ -14,15 +14,15 @@ var _italic: Font
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_plain = _font("res://fonts/Saira.ttf", 400)
-	_italic = _font("res://fonts/Saira-Italic.ttf", 600)
+	_plain = UiStyle.font(400)
+	_italic = UiStyle.font(600, true)
+	visible = false
 
 
-func _font(path: String, weight: int) -> Font:
-	var f := FontVariation.new()
-	f.base_font = load(path)
-	f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): weight}
-	return f
+func _unhandled_key_input(event: InputEvent) -> void:
+	var k := event as InputEventKey
+	if k and k.pressed and not k.echo and k.physical_keycode == KEY_F3:
+		visible = not visible
 
 
 func _process(_delta: float) -> void:
@@ -33,6 +33,7 @@ func _draw() -> void:
 	if car == null:
 		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * scale_factor)
+	draw_rect(Rect2(0, 18, 1010, 58), UiStyle.slab(0.6))
 	draw_string(_italic, Vector2(36, 57), ("%d mph" % roundi(car.speed_kmh() * 0.621371)) if use_mph else ("%d km/h" % roundi(car.speed_kmh())), HORIZONTAL_ALIGNMENT_LEFT, -1, 31)
 
 	# [centre x, text]
