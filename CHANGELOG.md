@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-17, step 19: mixed races and a resolution setting
+- On the race screen: opponents in the "Same car", cars of "My class", or "All cars".
+- Two classes: race cars (both DTM cars, Maserati, Porsche) and road cars (the other six). Each car says which (`race_class`) and how fast the computer laps in it (`lap_seconds`, measured).
+- Every model comes once before any comes twice; the fastest start at the front.
+- In "My class" faster cars are driven with more care, so each car can win against its class. In "All cars" everybody drives flat out: a Golf among DTM cars finishes far back.
+- The results show which car everybody drove when they differ. Engines of quiet cars are quieter.
+- The black screen says "Getting the cars ready" while other models load. The first time takes up to half a minute (shaders are built once), then a few seconds.
+- Settings > Video > Resolution: 60 to 100 % of the screen, on its own. 100 % is the default; quality no longer lowers it. 80 % saves about 5 ms a frame.
+- Frame time with ten mixed cars, High, 100 %, 1080p: about 25 ms by day, 31 ms at night.
+
 ## 2026-12-17, step 18: four more cars
 - Mercedes C-Class DTM (2011): 4.0 V8, 480 hp, 1,120 kg. 0-100 in 2.6 s, computer lap 2:11.
 - Opel Astra V8 DTM (2003): 4.0 V8, 450 hp, 1,080 kg. 0-100 in 2.7 s, computer lap 2:13.
