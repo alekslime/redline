@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17, step 10b: a computer driver
+- `racing_driver.gd` drives a car with the same pedals, steering and grip as the player. Not visible in the game yet.
+- Flying laps, without leaving the road: Maserati 2:17 dry, 2:34 wet; Zafira 2:58 dry, 3:13 wet.
+- New numbers per car, `corner_accel` and `brake_accel`, are only used by the computer to plan its speed.
+- `car.gd` takes its inputs from `driver` if there is one. How the cars drive is unchanged.
+
 ## 2026-12-17, step 10a: a real racing line
 - The old line ran through run-off areas and made a U-turn near the pit entry: 136 of 1387 points were off the asphalt.
 - The new one is computed from the white lines of the road: 5,894 m around (the real circuit: 5,891 m), no point off the asphalt.
