@@ -72,6 +72,23 @@ const SETS := {
 		["off55", 244.2, 2],
 		["off61", 271.4, 2],
 	],
+	# The same way, / 9000
+	"flat6": [
+		["idle", 35.6, 0],
+		["on36", 125.2, 1],
+		["on48", 161.8, 1],
+		["on60", 198.0, 1],
+		["on71", 232.8, 1],
+		["on77", 253.7, 1],
+		["on82", 267.5, 1],
+		["off21", 69.8, 2],
+		["off28", 91.1, 2],
+		["off36", 117.3, 2],
+		["off45", 147.0, 2],
+		["off57", 182.7, 2],
+		["off68", 219.5, 2],
+		["off76", 242.3, 2],
+	],
 }
 const TOP_PITCH := 293.0   ## base pitch (Hz) that the car's sound_top_rpm maps to
 const BUS_NAME := "EngineBus"

@@ -11,12 +11,22 @@ a whole number of them is cut out. The last cycle fades over into the one before
 import array, math, subprocess, sys, wave
 
 RATE = 44100
+# For every set (the prefix): how many seconds the sound is ahead of the picture, and the loops to cut:
 # name, from, to (seconds), how many cycles at most
-CUTS = [("idle", 1.0, 4.6, 24),
+SETS = {
+    "v8": (0.0, [
+        ("idle", 1.0, 4.6, 24),
         ("on26", 13.10, 13.36, 99), ("on34", 13.45, 13.75, 99), ("on42", 13.8, 14.1, 99), ("on51", 22.7, 23.6, 99),
         ("on57", 24.9, 26.1, 99), ("on63", 29.2, 31.2, 99),
         ("off19", 58.8, 60.0, 99), ("off25", 56.7, 57.9, 99), ("off32", 54.8, 55.8, 99), ("off40", 52.9, 53.7, 99),
-        ("off48", 51.2, 52.0, 99), ("off55", 36.6, 37.9, 99), ("off61", 34.7, 35.5, 99)]
+        ("off48", 51.2, 52.0, 99), ("off55", 36.6, 37.9, 99), ("off61", 34.7, 35.5, 99)]),
+    "flat6": (0.1, [
+        ("idle", 16.6, 18.6, 99),
+        ("on36", 22.60, 22.80, 99), ("on48", 23.02, 23.20, 99), ("on60", 23.42, 23.60, 99), ("on71", 30.3, 31.1, 99),
+        ("on77", 32.0, 33.0, 99), ("on82", 42.9, 44.4, 99),
+        ("off21", 97.0, 98.0, 99), ("off28", 95.1, 96.0, 99), ("off36", 93.1, 93.9, 99), ("off45", 91.1, 91.9, 99),
+        ("off57", 89.2, 89.9, 99), ("off68", 84.6, 85.4, 99), ("off76", 75.0, 76.0, 99)]),
+}
 LOUDNESS = 0.17                 # every loop gets the same; EngineSound sets the volume
 
 
@@ -56,12 +66,13 @@ def main():
     low_rate = 8000
     low = load(path, low_rate, 1)
     full = load(path, RATE, 2)
-    for name, t0, t1, most in CUTS:
+    ahead, cuts = SETS[prefix]
+    for name, t0, t1, most in cuts:
         # The edges of the cycles, one after the other
         edges, quality, t = [t0], [], t0
         speeds = []
         while t < t1 and len(edges) <= most + 1:
-            guess = 120.0 / rpm_at(table, t)
+            guess = 120.0 / rpm_at(table, t + ahead)
             length, fit = cycle_length(low, low_rate, t, guess)
             speeds.append((t, length, fit))
             t += length
@@ -106,7 +117,7 @@ def main():
             w.writeframes(data.tobytes())
         rpm = RATE / period * 120.0
         print("%-6s %6.0f rpm (gauge %5.0f)  %2d cycles  %.2f s  repeats %.2f  gain %.2f" % (
-            name, rpm, rpm_at(table, (t0 + t1) / 2), n - 1, len(sides[0]) / RATE, sum(s[2] for s in speeds) / n, gain))
+            name, rpm, rpm_at(table, (t0 + t1) / 2 + ahead), n - 1, len(sides[0]) / RATE, sum(s[2] for s in speeds) / n, gain))
 
 
 main()
