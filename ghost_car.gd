@@ -18,11 +18,15 @@ extends Node3D
 const FRAME := 9                ## numbers per saved position: time, x y z, turn as quaternion (4), steering
 const JUMP := 12.0              ## metres between two positions that mean the car was put back on the track
 
+var gap := 0.0                  ## seconds behind the ghost; negative = ahead of it
+var gap_known := false
+
 var _record := ""
 var _frames := PackedFloat32Array()     # the lap on screen
 var _taking := PackedFloat32Array()     # the lap being driven
 var _at := 0                            # position in _frames that was passed last
 var _last_lap_time := 0.0
+var _passed := 0                        # position in _frames nearest to where you are now
 var _shell: Node3D
 var _wheels: Array[Node3D] = []
 var _turned := 0.0                      # how far the wheels have rolled, radians
@@ -73,15 +77,19 @@ func _physics_process(_delta: float) -> void:
 		_taking.clear()
 		_last_lap_time = 0.0
 		_at = 0
+		_passed = 0
+		gap_known = false
 		visible = false
 		return
 	var t := circuit.lap_time
 	if t < _last_lap_time:          # a new lap
 		_at = 0
+		_passed = 0
 	_last_lap_time = t
 	if _taking.is_empty() or t - _taking[_taking.size() - FRAME] >= interval - 0.001:
 		_take(t)
 	_replay(t)
+	_measure_gap(t)
 
 
 func _take(t: float) -> void:
@@ -116,6 +124,34 @@ func _replay(t: float) -> void:
 		var steer := lerpf(_frames[_at + 8], _frames[_at + FRAME + 8], k) if i < 2 else 0.0
 		_wheels[i].basis = Basis(Vector3.UP, steer) * Basis(Vector3.RIGHT, -_turned)
 	_mat.set_shader_parameter("fade", smoothstep(near_hidden, near_full, global_position.distance_to(car.global_position)))
+
+
+## Compares with the moment the ghost was at this very place. Looks only a little ahead of the last match,
+## as the track passes close to itself in places.
+func _measure_gap(t: float) -> void:
+	gap_known = false
+	if not has_lap():
+		return
+	var here := car.global_position
+	var best := _passed
+	var best_d := INF
+	for i in range(_passed, mini(_passed + 60 * FRAME, _frames.size()), FRAME):
+		var d := here.distance_squared_to(Vector3(_frames[i + 1], _frames[i + 2], _frames[i + 3]))
+		if d < best_d:
+			best_d = d
+			best = i
+	_passed = best
+	if best_d > 40.0 * 40.0:          # far off the track
+		return
+	# Between two saved positions: how far along the ghost's way you are
+	var at := _frames[best]
+	var other := best + FRAME if best + FRAME < _frames.size() else best - FRAME
+	var p := Vector3(_frames[best + 1], _frames[best + 2], _frames[best + 3])
+	var way := Vector3(_frames[other + 1], _frames[other + 2], _frames[other + 3]) - p
+	if way.length_squared() > 0.01:
+		at += clampf((here - p).dot(way) / way.length_squared(), -1.0, 1.0) * (_frames[other] - _frames[best])
+	gap = t - at
+	gap_known = true
 
 
 func _place(i: int) -> Transform3D:
