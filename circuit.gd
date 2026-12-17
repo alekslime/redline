@@ -11,7 +11,8 @@ signal lap_completed(lap_number: int, lap_time: float, is_best: bool)
 @export var gate_half_width := 45.0       ## how far either side of the line a gate counts
 @export var fall_limit := 8.0            ## metres below the lowest road point before the car is put back
 
-# Surfaces that get collision, matched against the start of the material name.
+# Surfaces that get collision, matched against the start of the material name (by tools/split_track.gd, so
+# import silverstone.glb again after a change).
 const SOLID := ["asphalt", "asph_pitlane", "curb", "grass", "sand", "top2", "barriers1", "tyreswall", "walls2", "jersey"]
 const NOT_SOLID := ["top2_refl"]
 
@@ -106,33 +107,40 @@ func _load_model() -> void:
 	var root := scene.instantiate()
 	add_child(root)
 	for node in root.find_children("*", "MeshInstance3D", true, false):
-		var mi := node as MeshInstance3D
-		if mi.mesh == null:
+		# tools/split_track.gd cut the large meshes into tiles, which are the children of an empty one
+		var whole := node as MeshInstance3D
+		var tiles: Array[MeshInstance3D] = [whole]
+		if whole.mesh == null:
+			tiles.assign(whole.get_children())
+		elif whole.get_parent() is MeshInstance3D:
 			continue
-		var mat := mi.get_active_material(0)
+		if tiles.is_empty():
+			continue
+		var mat := tiles[0].get_active_material(0)
 		var mname := mat.resource_name.to_lower() if mat else ""
-		_dress(mi, mat as BaseMaterial3D, mname)
-		if not _is_solid(mname):
+		_dress(tiles, mat as BaseMaterial3D, mname)
+		if not whole.has_meta(&"solid"):
 			continue
 		var body := StaticBody3D.new()
 		var cs := CollisionShape3D.new()
-		cs.shape = mi.mesh.create_trimesh_shape()
+		cs.shape = whole.get_meta(&"solid")
 		body.add_child(cs)
 		for key in FEEL:
 			if mname.begins_with(key):
 				body.set_meta(&"feel", FEEL[key])       # car.gd asks the ground under each wheel
 				break
-		mi.add_child(body)
+		whole.add_child(body)
 		_solid_count += 1
 
 
 ## Gives the ground its own shader and sharpens every other texture seen at a low angle.
-func _dress(mi: MeshInstance3D, mat: BaseMaterial3D, mname: String) -> void:
+func _dress(tiles: Array[MeshInstance3D], mat: BaseMaterial3D, mname: String) -> void:
 	if mat == null:
 		return
 	for key in NO_SHADOW:
 		if mname.begins_with(key):
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			for mi in tiles:
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	for key in GROUND:
 		if not mname.begins_with(key):
@@ -148,7 +156,8 @@ func _dress(mi: MeshInstance3D, mat: BaseMaterial3D, mname: String) -> void:
 		sm.set_shader_parameter("noise_tex", _noise_texture())
 		for p in look:
 			sm.set_shader_parameter(p, look[p])
-		mi.set_surface_override_material(0, sm)
+		for mi in tiles:
+			mi.set_surface_override_material(0, sm)
 		_ground.append(sm)
 		return
 	if not mname.contains("glass") and mname != "top2_refl.001":
@@ -187,19 +196,28 @@ static func _noise_texture() -> ImageTexture:
 		n.fractal_octaves = 5
 		n.fractal_gain = 0.65
 		var img := n.get_seamless_image(512, 512)
+		img = _with_slopes(img)
 		img.generate_mipmaps()
 		_noise = ImageTexture.create_from_image(img)
 	return _noise
 
 
-func _is_solid(mname: String) -> bool:
-	for n in NOT_SOLID:
-		if mname.begins_with(n):
-			return false
-	for s in SOLID:
-		if mname.begins_with(s):
-			return true
-	return false
+## Adds the rise of the noise along x (green) and z (blue) over 6 pixels, so surface.gdshader need not work it out.
+static func _with_slopes(img: Image) -> Image:
+	var n := img.get_width()
+	var from := img.get_data()
+	var to := PackedByteArray()
+	to.resize(n * n * 3)
+	for y in n:
+		var row := y * n
+		var below := ((y + 6) % n) * n
+		for x in n:
+			var h := from[row + x]
+			var at := (row + x) * 3
+			to[at] = h
+			to[at + 1] = clampi(128 + (from[row + (x + 6) % n] - h) * 2, 0, 255)
+			to[at + 2] = clampi(128 + (from[below + x] - h) * 2, 0, 255)
+	return Image.create_from_data(n, n, false, Image.FORMAT_RGB8, to)
 
 
 func _build_gates() -> void:
