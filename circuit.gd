@@ -49,6 +49,7 @@ const WINDOWS := ["hotel.glasses", "newbridge.glasses"]
 const SMOOTHEST := 0.6
 const MOST_METALLIC := 0.3
 
+const LINE_STEP := 4.9          ## metres between two points of the racing line, about
 const GRID_SLOTS := 10
 const GRID_FIRST := 20.0        ## metres from the start line to the first car
 const GRID_STEP := 8.0          ## metres between one grid position and the next
@@ -218,6 +219,11 @@ func _road_middle() -> PackedVector3Array:
 	for i in _line.size():
 		out.append(_line[i] + _tangent(i).cross(Vector3.UP).normalized() * (_room[i].y - _room[i].x) * 0.5)
 	return out
+
+
+## Which way the road goes at a point of the racing line.
+func direction(i: int) -> Vector3:
+	return _tangent(i)
 
 
 func _tangent(i: int) -> Vector3:

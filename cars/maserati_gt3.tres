@@ -6,3 +6,5 @@
 script = ExtResource("1")
 label = "Maserati GT3"
 model_path = "res://maserati_gt3.glb"
+corner_accel = 18.0
+brake_accel = 4.3
