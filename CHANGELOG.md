@@ -1,11 +1,12 @@
 # Changelog
 
-## 2026-12-18, step 20: new rev counter
-- The rev band is made of blocks that fill with rpm, turn red 1,000 rpm before the redline and blink at the limiter; a soft light marks its end.
+## 2026-12-18, step 20: new speedometer
+- No round dial any more: a flat panel in the style of the lap times, bottom right.
+- A straight rev bar on top fills to the right, turns red 1,000 rpm before the redline and blinks at the limiter; thin cuts mark every 1,000 rpm.
+- The gear sits on a red tab that flashes white when it is time to shift, and grows for a moment at each change.
 - Speed is the big number, in digits of equal width with faint zeros in front, so it does not wobble while counting.
-- The gear sits on a red tab that grows for a moment at each change and flashes white when it is time to shift.
-- Two thin bars below the speed show brake (red, to the left) and throttle (white, to the right).
-- The face is darker in the middle; numbers past the redline are red. All of it is set in exported values in `speedometer.gd`.
+- Two leaning bars at the right show brake (red) and throttle (white).
+- All of it is set in exported values in `speedometer.gd`.
 
 ## 2026-12-17, step 19: mixed races and a resolution setting
 - On the race screen: opponents in the "Same car", cars of "My class", or "All cars".
