@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-17, step 8: track details
+- Start line and ten grid boxes are painted onto the road and follow it; the old line floated. The race starts from pole position, left of the middle.
+- Grass and gravel are laid out in real metres, so they are no longer stretched. Kerbs got grain.
+- The strip along the road is grey concrete instead of sand-coloured.
+- Grip: that strip counted as gravel. It now has the numbers of a kerb: grip 0.45 -> 1.0 dry, 0.42 -> 0.62 wet, no more drag.
+- Guard rails and other outdoor metal are dull, so the sun no longer flashes on them in white blobs.
+- Night: nearly half of the lap had almost no floodlight. Masts now stand every 45 m all the way round, and are balanced so the road is evenly bright.
+
 ## 2026-12-17, step 7: ghost car and saved best laps
 - The best lap of every car is saved (user://best_laps), separately for dry and wet, and survives closing the game.
 - A see-through car drives that lap again beside you. It fades out when it is closer than 11 m, so it never hides the road.
