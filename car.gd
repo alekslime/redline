@@ -5,9 +5,9 @@ extends VehicleBody3D
 ## coasting are applied as real forces (newtons) at the wheels, so no guessing units.
 ## Forward is -Z (Godot convention). Positive steering = left.
 
-@export var model_scene: PackedScene          ## drag maserati_gt3.glb here
-@export var model_yaw_degrees := 180.0        ## keep 180: GLB nose faces +Z, physics forward is -Z
-@export var body_lift := 0.10                 ## raises the body over the wheels; lower = lower stance
+signal rebuilt                                ## another car was chosen; the old parts are gone
+
+@export var spec: CarSpec                     ## which car this is (cars/*.tres); to change it later call set_spec()
 
 @export_group("Paint")
 @export var paint_color := Color(0.01, 0.01, 0.012)
@@ -21,60 +21,20 @@ extends VehicleBody3D
 ## A soft dark patch on the road. Real light hardly reaches under a car this low, and the sun's shadow
 ## alone leaves it looking as if it floats, most of all when there is no sun.
 @export_range(0.0, 1.0) var under_shadow := 0.92
-@export var under_shadow_size := Vector2(2.75, 5.6)
 
 @export_group("Lights")
 @export var tail_glow := 0.15                 ## tail lights when not braking
 @export var brake_glow := 10.0                 ## tail lights when braking
 @export var tail_glow_dark := 1.6             ## tail lights with the headlights on
 @export var headlight_glow := 6.0             ## how bright the lamps themselves look
-@export var headlight_energy := 50.0          ## how much they light the road
-@export var headlight_range := 130.0
-@export var headlight_spread := 34.0          ## soft extra light on the road just ahead of the car
-@export var headlight_color := Color(0.93, 0.96, 1.0)
 
-@export_group("Layout")
-@export var wheelbase := 2.75
-@export var track := 1.8
-@export var wheel_radius := 0.34
-@export var axle_height := 0.55               ## raise/lower to change ride height
-@export var car_mass := 1800.0
-@export var center_of_mass_offset := Vector3(0.0, 0.25, -0.1)
-
-@export_group("Drive (real newtons)")
-@export var reverse_power_n := 4500.0        ## total push when reversing
-@export var brake_force_n := 15000.0          ## total over 4 wheels (~1.2 g)
-@export var brake_bias_front := 0.6
-@export var handbrake_n := 6000.0
+@export_group("Drive")
 @export var coast_decel := 1.5                ## m/s^2 slowdown when no pedals pressed
-
-@export_group("Engine & Gearbox")
-@export var peak_torque := 1200.0              ## Nm
-@export var idle_rpm := 1000.0
-@export var redline_rpm := 7500.0
-@export var upshift_rpm := 7000.0             ## auto mode
-@export var launch_rpm := 3500.0              ## clutch slip in 1st gear for strong launches
-@export var gear_ratios: Array[float] = [3.6, 2.4, 1.75, 1.35, 1.08, 0.88]
-@export var final_drive := 3.4
-@export var drivetrain_efficiency := 0.9
-@export var shift_time := 0.15                ## seconds of torque cut per shift
 @export var manual := false                   ## press M in-game to toggle; E = up, Q = down
 
 @export_group("Steering")
-@export var max_steer := 0.5
-@export var min_steer := 0.09
-@export var steer_fade_speed := 60.0
 @export var steer_speed := 1.7
 @export var steer_return_speed := 3.0
-
-@export_group("Grip & Suspension")
-@export var front_grip := 2.4              ## keep grip BELOW the tip-over limit; front > rear = understeer
-@export var rear_grip := 2.3
-@export var suspension_stiffness := 60.0
-@export var suspension_max_force := 20000.0    ## newtons per wheel; too low and the outer side sinks in fast corners
-@export var damping_compression := 3.0
-@export var damping_relaxation := 3.6
-@export var roll_influence := 0.2
 
 @export_group("Handbrake drift")
 @export var drift_grip_loss := 0.5           ## rear grip lost while the handbrake is held (higher = slidier)
@@ -97,10 +57,62 @@ extends VehicleBody3D
 @export var upright_damping := 16.0            ## how fast a roll is slowed down (1/s)
 @export var body_friction := 0.15             ## bodywork against barriers; high values make the car climb them
 
-@export_group("Aero")
-@export var downforce := 0.90
-@export var downforce_rear := 0.3            ## metres behind the middle where it pushes; more = calmer tail at speed
-@export var drag := 0.34
+# The car's own numbers. _read_spec() fills them from `spec`; what each one does is written in car_spec.gd.
+var model_yaw_degrees: float
+var body_lift: float
+var paint_material: String
+var tyre_material: String
+var wheel_materials: Array[String]
+var shadow_materials: Array[String]
+var tail_material: String
+var head_material: String
+var split_ends: Array[String]
+var finishes: Dictionary
+var under_shadow_size: Vector2
+var headlight_position: Vector3
+var headlight_energy: float
+var headlight_range: float
+var headlight_spread: float
+var headlight_color: Color
+var tail_light_position: Vector3
+var wheelbase: float
+var track: float
+var wheel_radius: float
+var axle_height: float
+var car_mass: float
+var center_of_mass_offset: Vector3
+var body_rings: Array[Vector3]
+var front_wheel_drive: bool
+var reverse_power_n: float
+var brake_strength: float
+var brake_bias_front: float
+var peak_torque: float
+var torque_rpm: Array[float]
+var torque_share: Array[float]
+var idle_rpm: float
+var redline_rpm: float
+var upshift_rpm: float
+var downshift_rpm: float
+var kickdown_rpm: float
+var launch_rpm: float
+var gear_ratios: Array[float]
+var final_drive: float
+var drivetrain_efficiency: float
+var shift_time: float
+var max_steer: float
+var min_steer: float
+var steer_fade_speed: float
+var front_grip: float
+var rear_grip: float
+var suspension_stiffness: float
+var suspension_max_force: float
+var damping_compression: float
+var damping_relaxation: float
+var roll_influence: float
+var downforce: float
+var downforce_rear: float
+var drag: float
+var air_damping: float
 
 var throttle_in := 0.0
 var contacts := 0
@@ -114,8 +126,8 @@ var _shift_timer := 0.0
 
 const LIVERY_SCALE := 0.00111                  ## from the model file (KHR_texture_transform)
 const LIVERY_OFFSET := Vector3(0.001, -0.002, 0.0)
-const _TQ_RPM: Array[float] = [1000.0, 2500.0, 4000.0, 5500.0, 6500.0, 7300.0, 7800.0]
-const _TQ_VAL: Array[float] = [0.6, 0.85, 1.0, 1.0, 0.93, 0.75, 0.0]
+const SUSPENSION_REST := 0.15
+const BODY := 4                                ## "corner" of parts that are not on a wheel
 var _front: Array[VehicleWheel3D] = []
 var _rear: Array[VehicleWheel3D] = []
 var _handbrake_amount := 0.0
@@ -131,16 +143,48 @@ var _lights_on := false
 func _ready() -> void:
 	_ensure_inputs()
 	can_sleep = false
+	var slick := PhysicsMaterial.new()
+	slick.friction = body_friction
+	physics_material_override = slick
+	_build()
+
+
+## Turns this into another car, on the spot. Everything that points at the car keeps working.
+func set_spec(new_spec: CarSpec) -> void:
+	spec = new_spec
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
+	_front.clear()
+	_rear.clear()
+	_beams.clear()
+	_tail_mat = null
+	_head_mat = null
+	_paint_mat = null
+	_livery_tex = null
+	_build()
+	reset_state()
+	set_headlights(_lights_on)
+	rebuilt.emit()
+
+
+func _read_spec() -> void:
+	for p in spec.get_property_list():
+		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and p.name in self:
+			set(p.name, spec.get(p.name))
+
+
+func _build() -> void:
+	_read_spec()
 	mass = car_mass
+	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	linear_damp = air_damping
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = center_of_mass_offset
 
 	var col := CollisionShape3D.new()
 	col.shape = _body_shape()
 	add_child(col)
-	var slick := PhysicsMaterial.new()
-	slick.friction = body_friction
-	physics_material_override = slick
 
 	var hx := track * 0.5
 	var hz := wheelbase * 0.5
@@ -149,26 +193,30 @@ func _ready() -> void:
 	_rear.append(_make_wheel(Vector3(-hx, axle_height, hz), false))
 	_rear.append(_make_wheel(Vector3(hx, axle_height, hz), false))
 
-	if model_scene:
-		var m := model_scene.instantiate() as Node3D
-		m.rotation_degrees.y = model_yaw_degrees
-		add_child(m)
-		_trim_shadows(m)
-		_attach_wheel_meshes(m)
-		_setup_paint(m)
-		_setup_tail_lights(m)
-		_setup_headlights(m)
+	var m := (load(spec.model_path) as PackedScene).instantiate() as Node3D
+	m.rotation_degrees.y = model_yaw_degrees
+	add_child(m)
+	_split_ends(m)
+	_apply_finishes(m)
+	_trim_shadows(m)
+	_attach_wheel_meshes(m)
+	_setup_paint(m)
+	_setup_tail_lights(m)
+	_setup_headlights(m)
 	_add_under_shadow()
+	# The garage shows the car while time stands still, so it can't sink onto its springs by itself
+	for w in _front + _rear:
+		w.position.y = axle_height - SUSPENSION_REST + 9.8 / (4.0 * suspension_stiffness)
 
 
 ## A box with its edges cut away, most of all under the nose and tail, so it slides over kerbs and along
 ## walls. The floor stays wide: in the hardest corners it is what the car leans on.
 func _body_shape() -> ConvexPolygonShape3D:
 	var pts := PackedVector3Array()
-	for ring in [[0.25, 0.96, 2.05], [0.42, 1.0, 2.3], [0.80, 1.0, 2.3], [1.0, 0.8, 1.7]]:     # height, half width, half length
+	for ring in body_rings:     # height, half width, half length
 		for x in [-1.0, 1.0]:
 			for z in [-1.0, 1.0]:
-				pts.append(Vector3(x * ring[1], ring[0], z * ring[2]))
+				pts.append(Vector3(x * ring.y, ring.x, z * ring.z))
 	var s := ConvexPolygonShape3D.new()
 	s.points = pts
 	return s
@@ -176,13 +224,14 @@ func _body_shape() -> ConvexPolygonShape3D:
 
 func _add_under_shadow() -> void:
 	const N := 64
+	var core := under_shadow_size * 0.5 - Vector2(0.755, 0.85)
 	var img := Image.create(N, N * 2, false, Image.FORMAT_RGBA8)
 	for y in N * 2:
 		for x in N:
 			# Distance from a rounded box, in metres: solid under the floor, soft past the edge of the body
 			var p := Vector2(x + 0.5, y + 0.5) / Vector2(N, N * 2) - Vector2(0.5, 0.5)
 			p = (p * under_shadow_size).abs()
-			var d := (p - Vector2(0.62, 1.95)).max(Vector2.ZERO).length()
+			var d := (p - core).max(Vector2.ZERO).length()
 			var a := 1.0 - smoothstep(0.0, 0.72, d)
 			img.set_pixel(x, y, Color(0, 0, 0, a * a * (3.0 - 2.0 * a)))
 	var patch := Decal.new()
@@ -203,7 +252,7 @@ func _make_wheel(pos: Vector3, is_front: bool) -> VehicleWheel3D:
 	var w := VehicleWheel3D.new()
 	w.position = pos
 	w.wheel_radius = wheel_radius
-	w.wheel_rest_length = 0.15
+	w.wheel_rest_length = SUSPENSION_REST
 	w.suspension_travel = 0.22
 	w.suspension_stiffness = suspension_stiffness
 	w.suspension_max_force = suspension_max_force
@@ -217,12 +266,72 @@ func _make_wheel(pos: Vector3, is_front: bool) -> VehicleWheel3D:
 	return w
 
 
+func _split_ends(model: Node3D) -> void:
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		var mat := mi.get_active_material(0)
+		if mat == null or not mat.resource_name in split_ends:
+			continue
+		var xf := _to_car(mi)
+		var arrays := mi.mesh.surface_get_arrays(0)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var halves := {"_Front": PackedInt32Array(), "_Rear": PackedInt32Array()}
+		for i in range(0, indices.size(), 3):
+			var end := "_Front" if (xf * verts[indices[i]]).z < 0.0 else "_Rear"
+			for k in 3:
+				halves[end].append(indices[i + k])
+		for end in halves:
+			if halves[end].is_empty():
+				continue
+			var half := MeshInstance3D.new()
+			var named := mat.duplicate()
+			named.resource_name = mat.resource_name + end
+			half.mesh = _sub_mesh(arrays, halves[end], named)
+			half.transform = mi.transform
+			mi.add_sibling(half)
+		mi.get_parent().remove_child(mi)
+		mi.queue_free()
+
+
+## A new mesh from some of the triangles of another.
+func _sub_mesh(arrays: Array, indices: PackedInt32Array, mat: Material) -> ArrayMesh:
+	arrays[Mesh.ARRAY_INDEX] = indices
+	arrays[Mesh.ARRAY_CUSTOM0] = null    # unused extra UVs on the Maserati's rim
+	var tmp := ArrayMesh.new()
+	tmp.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var st := SurfaceTool.new()
+	st.create_from(tmp, 0)
+	st.deindex()     # deindex + index drops the vertices of the other triangles
+	st.index()
+	var mesh := st.commit()
+	mesh.surface_set_material(0, mat)
+	return mesh
+
+
+## Some models come with flat or black materials where there should be chrome, glass or red plastic.
+func _apply_finishes(model: Node3D) -> void:
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		var mat := mi.get_active_material(0) as StandardMaterial3D
+		if mat == null or not finishes.has(mat.resource_name):
+			continue
+		var f: Array = finishes[mat.resource_name]
+		mat = mat.duplicate()
+		mat.albedo_color = f[0]
+		if not tyre_material in mat.resource_name:      # the tread keeps its picture
+			mat.albedo_texture = null
+		mat.metallic = f[1]
+		mat.roughness = f[2]
+		mi.set_surface_override_material(0, mat)
+
+
 ## Gives the rear light mesh its own glowing material so it can brighten under braking.
 func _setup_tail_lights(model: Node3D) -> void:
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		var mat := mi.get_active_material(0) as StandardMaterial3D
-		if mat == null or not "Emissive_Light_Rear" in mat.resource_name:
+		if mat == null or not tail_material in mat.resource_name:
 			continue
 		_tail_mat = mat.duplicate()
 		_tail_mat.emission_enabled = true
@@ -238,36 +347,50 @@ func _trim_shadows(model: Node3D) -> void:
 		var mi := node as MeshInstance3D
 		var mat := mi.get_active_material(0)
 		var n := mat.resource_name if mat else ""
-		if not ("Carpaint" in n or "baked_EXT" in n):
+		if not _any_in(shadow_materials, n):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _any_in(parts: Array[String], text: String) -> bool:
+	for p in parts:
+		if p in text:
+			return true
+	return false
 
 
 func _setup_paint(model: Node3D) -> void:
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		var mat := mi.get_active_material(0) as StandardMaterial3D
-		if mat == null or not "Carpaint" in mat.resource_name:
+		if mat == null or not paint_material in mat.resource_name:
 			continue
-		_livery_tex = mat.albedo_texture
-		_paint_mat = mat.duplicate()
-		_paint_mat.metallic = paint_metallic
-		_paint_mat.roughness = paint_roughness
-		_paint_mat.clearcoat_enabled = true
-		_paint_mat.clearcoat = clearcoat
-		_paint_mat.clearcoat_roughness = clearcoat_roughness
-		_paint_mat.emission_enabled = false
-		# The model stores the livery's coordinates about 900 times too large, with a correction that
-		# the import drops. Without it the whole livery repeats on every few millimetres of the car.
-		_paint_mat.uv1_scale = Vector3(LIVERY_SCALE, LIVERY_SCALE, 1.0)
-		_paint_mat.uv1_offset = LIVERY_OFFSET
-		_paint_mat.texture_repeat = true       # the coordinates count from -2 to -1
-		_paint_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		if _paint_mat == null:
+			_paint_mat = _make_paint(mat)
 		mi.set_surface_override_material(0, _paint_mat)
 	set_paint(paint_color)
 
 
+func _make_paint(mat: StandardMaterial3D) -> StandardMaterial3D:
+	var p := mat.duplicate() as StandardMaterial3D
+	p.metallic = paint_metallic
+	p.roughness = paint_roughness
+	p.clearcoat_enabled = true
+	p.clearcoat = clearcoat
+	p.clearcoat_roughness = clearcoat_roughness
+	p.emission_enabled = false
+	if spec.has_livery:
+		_livery_tex = mat.albedo_texture
+		# The model stores the livery's coordinates about 900 times too large, with a correction that
+		# the import drops. Without it the whole livery repeats on every few millimetres of the car.
+		p.uv1_scale = Vector3(LIVERY_SCALE, LIVERY_SCALE, 1.0)
+		p.uv1_offset = LIVERY_OFFSET
+		p.texture_repeat = true       # the coordinates count from -2 to -1
+		p.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return p
+
+
 func set_paint(c: Color, use_livery := livery) -> void:
-	livery = use_livery
+	livery = use_livery and spec.has_livery
 	paint_color = c
 	if _paint_mat:
 		_paint_mat.albedo_texture = _livery_tex if livery else null
@@ -279,16 +402,17 @@ func _setup_headlights(model: Node3D) -> void:
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		var mat := mi.get_active_material(0) as StandardMaterial3D
-		if mat == null or not "Emissive_Light_Front" in mat.resource_name:
+		if mat == null or not head_material in mat.resource_name:
 			continue
-		_head_mat = mat.duplicate()
-		_head_mat.emission_enabled = true
-		_head_mat.emission = headlight_color
-		_head_mat.emission_energy_multiplier = 0.0
+		if _head_mat == null:
+			_head_mat = mat.duplicate()
+			_head_mat.emission_enabled = true
+			_head_mat.emission = headlight_color
+			_head_mat.emission_energy_multiplier = 0.0
 		mi.set_surface_override_material(0, _head_mat)
-	for x in [-0.68, 0.68]:
+	for x in [-headlight_position.x, headlight_position.x]:
 		var l := SpotLight3D.new()
-		l.position = Vector3(x, 0.72, -2.3)
+		l.position = Vector3(x, headlight_position.y, headlight_position.z)
 		l.rotation_degrees = Vector3(-3.0, -signf(x) * 1.5, 0.0)     # dipped, and spread slightly outwards
 		l.light_color = headlight_color
 		l.light_energy = headlight_energy
@@ -315,7 +439,7 @@ func _setup_headlights(model: Node3D) -> void:
 	add_child(near)
 	_beams.append(near)
 	_tail_light = OmniLight3D.new()
-	_tail_light.position = Vector3(0.0, 0.7, 2.9)
+	_tail_light.position = tail_light_position
 	_tail_light.light_color = Color(1.0, 0.08, 0.04)
 	_tail_light.omni_range = 7.0
 	_tail_light.light_specular = 0.0      # the lamps themselves reflect; this one would add a false spot
@@ -333,48 +457,73 @@ func set_headlights(on: bool) -> void:
 		_head_mat.emission_energy_multiplier = headlight_glow if on else 0.0
 
 
+## The box around each of the four tyres, in car space.
+func _tyre_boxes(model: Node3D) -> Array[AABB]:
+	var boxes: Array = [null, null, null, null]
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		var mat := mi.get_active_material(0)
+		if mat == null or not tyre_material in mat.resource_name:
+			continue
+		var xf := _to_car(mi)
+		for v: Vector3 in mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			var c := xf * v
+			var i := (1 if c.x > 0.0 else 0) + (2 if c.z > 0.0 else 0)
+			boxes[i] = AABB(c, Vector3.ZERO) if boxes[i] == null else boxes[i].expand(c)
+	var out: Array[AABB] = []
+	out.assign(boxes)
+	return out
+
+
+func _to_car(node: Node3D) -> Transform3D:
+	var xf := node.transform
+	var p := node.get_parent() as Node3D
+	while p != self:
+		xf = p.transform * xf
+		p = p.get_parent() as Node3D
+	return xf
+
+
 ## The model has all four wheels merged into one mesh each (tyre, rim, disc).
 ## Split them by corner and move each piece under its physics wheel, so it rolls,
 ## steers and follows the suspension.
 func _attach_wheel_meshes(model: Node3D) -> void:
-	var parts: Array = []        # [source node, surface, corner, mesh, transform]
-	var tyres: Array[AABB] = [AABB(), AABB(), AABB(), AABB()]
+	var parts: Array = []        # [source node, corner, mesh, transform]
+	var tyres := _tyre_boxes(model)
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		var mat := mi.get_active_material(0)
 		if mat == null:
 			continue
 		var n := mat.resource_name
-		if not ("Tyre" in n or "EXT_RIM" in n or "EXT_Disc" in n):
+		if not _any_in(wheel_materials, n):
 			continue
-		var xf := mi.transform
-		var p := mi.get_parent() as Node3D
-		while p != self:
-			xf = p.transform * xf
-			p = p.get_parent() as Node3D
+		var xf := _to_car(mi)
 		var arrays := mi.mesh.surface_get_arrays(0)
 		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-		var split: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+		var split: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
 		for i in range(0, indices.size(), 3):
 			var c := xf * ((verts[indices[i]] + verts[indices[i + 1]] + verts[indices[i + 2]]) / 3.0)
 			var corner := (1 if c.x > 0.0 else 0) + (2 if c.z > 0.0 else 0)
+			# A badge or trim that only shares the rims' material stays on the body
+			var off := c - tyres[corner].get_center()
+			if Vector2(off.y, off.z).length() > tyres[corner].size.y * 0.55:
+				corner = BODY
 			for k in 3:
 				split[corner].append(indices[i + k])
-		for corner in 4:
-			arrays[Mesh.ARRAY_INDEX] = split[corner]
-			arrays[Mesh.ARRAY_CUSTOM0] = null    # unused extra UVs on the rim
-			var tmp := ArrayMesh.new()
-			tmp.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-			var st := SurfaceTool.new()
-			st.create_from(tmp, 0)
-			st.deindex()     # deindex + index drops the other wheels' vertices
-			st.index()
-			var mesh := st.commit()
-			mesh.surface_set_material(0, mat)
-			parts.append([mi, corner, mesh, xf])
-			if "Tyre" in n:
-				tyres[corner] = xf * mesh.get_aabb()
+		for corner in 5:
+			if split[corner].is_empty():
+				continue
+			var mesh := _sub_mesh(arrays, split[corner], mat)
+			if corner == BODY:
+				var rest := MeshInstance3D.new()
+				rest.mesh = mesh
+				rest.transform = mi.transform
+				rest.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.add_sibling(rest)
+			else:
+				parts.append([mi, corner, mesh, xf])
 
 	var wheels := _front + _rear
 	var mid_z := 0.0
@@ -392,7 +541,7 @@ func _attach_wheel_meshes(model: Node3D) -> void:
 		xf.origin += Vector3(shift.x - wheel.position.x, -hub.y, -hub.z)
 		piece.transform = xf
 		# of each wheel, the tyre alone gives the right shadow
-		if not "Tyre" in (part[2] as Mesh).surface_get_material(0).resource_name:
+		if not tyre_material in (part[2] as Mesh).surface_get_material(0).resource_name:
 			piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		wheels[part[1]].add_child(piece)
 	for part in parts:
@@ -417,7 +566,7 @@ func _physics_process(delta: float) -> void:
 				"toggle_esp": esp_on = not esp_on
 
 	# --- Wheel Brakes (ABS eases off any wheel that starts to lock) ---
-	var braking := brake_in * 35.0
+	var braking := brake_in * brake_strength
 	abs_active = false
 
 	for w in _front:
@@ -449,7 +598,7 @@ func _physics_process(delta: float) -> void:
 				if rpm * gear_ratios[gear - 2] / gear_ratios[gear - 1] < redline_rpm:
 					_shift_to(gear - 1)
 		else:
-			var down_rpm := 3000.0 + 1500.0 * throttle_in
+			var down_rpm := downshift_rpm + kickdown_rpm * throttle_in
 
 			if rpm > upshift_rpm and gear < gear_ratios.size():
 				_shift_to(gear + 1)
@@ -469,14 +618,15 @@ func _physics_process(delta: float) -> void:
 	# --- Wheel Contacts + Drive Force ---
 	contacts = 0
 
-	for w in _front:
-		if w.is_in_contact():
-			contacts += 1
+	var driven := _front if front_wheel_drive else _rear
+	# Front wheels pull where they point, so the nose runs wide when there is too much power
+	var pull := fwd.rotated(global_basis.y, steering) if front_wheel_drive else fwd
 
-	for w in _rear:
+	for w in _front + _rear:
 		if w.is_in_contact():
 			contacts += 1
-			_push(w, fwd * drive * 0.5)
+			if w in driven:
+				_push(w, pull * drive * 0.5)
 
 	# --- Drift: only the handbrake loosens the rear end ---
 	var side := global_transform.basis.x.dot(linear_velocity)
@@ -570,13 +720,13 @@ func _abs_factor(w: VehicleWheel3D, brake_in: float) -> float:
 	return clampf((grip - 0.3) / 0.55, 0.2, 1.0)
 
 
-## TC: 1 = full power. Lower when the rear tyres spin or the car is sliding sideways.
+## TC: 1 = full power. Lower when the driven tyres spin or the car is sliding sideways.
 func _tc_factor(hand: float) -> float:
 	tc_active = false
 	if not tc_on or hand > 0.0:
 		return 1.0
 	var grip := 1.0
-	for w in _rear:
+	for w in _front if front_wheel_drive else _rear:
 		if w.is_in_contact():
 			grip = minf(grip, w.get_skidinfo())
 	var k := 1.0
@@ -616,12 +766,12 @@ func _engine_force() -> float:
 
 
 func _torque_factor(r: float) -> float:
-	if r <= _TQ_RPM[0]:
-		return _TQ_VAL[0]
-	for i in range(1, _TQ_RPM.size()):
-		if r <= _TQ_RPM[i]:
-			var t: float = (r - _TQ_RPM[i - 1]) / (_TQ_RPM[i] - _TQ_RPM[i - 1])
-			return lerpf(_TQ_VAL[i - 1], _TQ_VAL[i], t)
+	if r <= torque_rpm[0]:
+		return torque_share[0]
+	for i in range(1, torque_rpm.size()):
+		if r <= torque_rpm[i]:
+			var t: float = (r - torque_rpm[i - 1]) / (torque_rpm[i] - torque_rpm[i - 1])
+			return lerpf(torque_share[i - 1], torque_share[i], t)
 	return 0.0
 
 

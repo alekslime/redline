@@ -2,7 +2,6 @@ extends Node3D
 ## Attach to a plain Node3D root and press F6. Builds a flat test area,
 ## spawns the car, adds a chase camera and the HUD.
 
-@export var model_scene: PackedScene   ## optional; falls back to res://maserati_gt3.glb
 @export var use_circuit := true         ## drive on res://silverstone.glb; off (or file missing) = flat test area
 
 var car: Car
@@ -20,6 +19,7 @@ var marks: SkidMarks
 var menu_cam: MenuCamera
 var hud: CanvasLayer
 var notice: Notice
+var _car_shown := 0         # index into GameSettings.CARS; the garage can show one that is not chosen yet
 
 
 func _ready() -> void:
@@ -41,14 +41,13 @@ func _ready() -> void:
 	else:
 		_build_flat_ground()
 
-	if model_scene == null:
-		model_scene = load("res://maserati_gt3.glb")
-
 	car = Car.new()
-	car.model_scene = model_scene
+	_car_shown = GameSettings.car
+	car.spec = load(GameSettings.CARS[_car_shown])
 	car.position = Vector3(0.0, 1.0, 0.0)
-	car.paint_color = GameSettings.PAINTS[GameSettings.paint][1]
-	car.livery = GameSettings.paint == GameSettings.LIVERY
+	var paint := GameSettings.paints[_car_shown]
+	car.paint_color = GameSettings.PAINTS[paint][1]
+	car.livery = paint == GameSettings.LIVERY
 	add_child(car)
 	if on_circuit:
 		circuit.spawn(car)
@@ -140,6 +139,7 @@ func _ready() -> void:
 	menu.view_changed.connect(_on_view)
 	menu.look_previewed.connect(_show_look)
 	menu.paint_previewed.connect(_show_paint)
+	menu.car_previewed.connect(_show_car)
 	menu.option_changed.connect(_on_option)
 	menu.restart_requested.connect(_restart)
 	menu.main_menu_requested.connect(_back_to_main)
@@ -165,6 +165,17 @@ func _on_option(key: String, value) -> void:
 func _show_look(index: int) -> void:
 	atmosphere.set_look(index)
 	_apply_look()
+
+
+func _show_car(index: int) -> void:
+	if index != _car_shown:
+		_car_shown = index
+		car.set_spec(load(GameSettings.CARS[index]))
+		car.reset_physics_interpolation()
+		cam.snap_to_target()
+		if circuit:
+			circuit.best_time = -1.0      # a lap time only means something against the same car
+	_show_paint(GameSettings.paints[index])
 
 
 func _show_paint(index: int) -> void:

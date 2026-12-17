@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-17, step 4: a second car, the 2002 Opel Zafira
+- The garage has a row of cars above the paint. Each car keeps its own colour; the choice is saved.
+- Everything that belongs to one car is now in `cars/*.tres` (`car_spec.gd`): model, size, engine, grip, lamps, cameras, sound.
+- Opel Zafira 1.8: front-wheel drive, 125 hp, 5 gears. Measured: 0-100 in 10.1 s, 190 km/h, brakes from 100 in 94 m.
+  400 wild test runs on the track: no roll-overs.
+- Its model came with grey lamps and black glass; repaired in `finishes`. The badges share the rims' material and stay on the body.
+- It borrows the Maserati's engine recording, deeper, quieter and more muffled. No flames or pops.
+- The Maserati drives exactly as before (30 test manoeuvres, identical numbers).
+- Found: Godot's standard air damping (0.1) is what holds the Maserati to 205 km/h. Unchanged, but now visible as `air_damping`.
+- The best lap is cleared when another car is shown.
+
 ## 2026-12-17, step 3: cameras, race livery, deeper shadows, a car that stays on its wheels
 - Seven cameras (C): chase, close, far, roof, bonnet, cockpit, trackside. B looks back. The last one used is saved.
 - The chase cameras fall back under power, close in under braking, lean and look into corners, and stay out of walls.

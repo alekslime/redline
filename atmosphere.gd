@@ -141,8 +141,9 @@ func set_motion_blur(level: int) -> void:
 
 
 ## The blur needs to know where the car is, to keep it sharp. test_track.gd calls this every frame.
-func follow_car(car: Node3D) -> void:
+func follow_car(car: Car) -> void:
 	if _blur:
+		_blur.sharp_box = car.spec.sharp_box
 		_blur.car_transform = car.get_global_transform_interpolated()
 
 

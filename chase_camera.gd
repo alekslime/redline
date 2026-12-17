@@ -37,12 +37,8 @@ const NAMES: Array[String] = ["Chase", "Close", "Far", "Roof", "Bonnet", "Cockpi
 @export var fov_full_speed := 75.0            ## m/s
 
 @export_group("On the car")
-## Positions in car space (x right, y up, -z forward)
-@export var roof_offset := Vector3(0.0, 1.5, 0.25)
-@export var bonnet_offset := Vector3(0.0, 1.02, -1.35)
-@export var cockpit_offset := Vector3(-0.32, 1.0, 0.0)
+## Where these cameras sit belongs to the car: see car_spec.gd.
 @export var cockpit_fov := 64.0
-@export var cockpit_tilt := -3.0              ## degrees; negative looks down at the wheel
 
 @export_group("Trackside")
 @export var tv_ahead := 75.0                  ## metres in front of the car where the next camera stands
@@ -94,11 +90,11 @@ func _physics_process(delta: float) -> void:
 		Mode.TRACKSIDE:
 			_film_trackside(delta)
 		Mode.ROOF:
-			_ride(roof_offset, 0.0, 70.0, back)
+			_ride(target.spec.roof_offset, 0.0, 70.0, back)
 		Mode.BONNET:
-			_ride(bonnet_offset, 0.0, 68.0, back)
+			_ride(target.spec.bonnet_offset, 0.0, 68.0, back)
 		Mode.COCKPIT:
-			_ride(cockpit_offset, cockpit_tilt, cockpit_fov, back)
+			_ride(target.spec.cockpit_offset, target.spec.cockpit_tilt, cockpit_fov, back)
 		Mode.CLOSE:
 			_chase(close, back, delta)
 		Mode.FAR:
@@ -138,7 +134,7 @@ func _chase(view: Vector3, back: bool, delta: float) -> void:
 	var right := dir.cross(Vector3.UP)
 
 	var dist := lerpf(view.x, view.y, t) - _g.z * g_distance
-	var pos := target.global_position - dir * dist + Vector3.UP * view.z
+	var pos := target.global_position - dir * dist + Vector3.UP * (view.z + target.spec.chase_lift)
 	if not _snap:
 		pos.y = lerpf(global_position.y, pos.y, 1.0 - exp(-height_smooth * delta))
 	pos = _keep_clear(target.global_position + Vector3.UP * 0.9, pos)
@@ -147,7 +143,7 @@ func _chase(view: Vector3, back: bool, delta: float) -> void:
 	global_position = pos
 
 	var corner := 0.0 if back else clampf(_g.x / 9.8, -2.5, 2.5)
-	look_at(target.global_position + Vector3.UP * look_height + dir * look_ahead * t + right * corner * corner_look * t)
+	look_at(target.global_position + Vector3.UP * (look_height + target.spec.chase_lift) + dir * look_ahead * t + right * corner * corner_look * t)
 	rotate_object_local(Vector3.FORWARD, deg_to_rad(corner * corner_lean))
 
 

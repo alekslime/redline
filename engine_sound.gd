@@ -9,9 +9,7 @@ signal popped(strength: float, big: bool)   # exhaust_flames.gd listens to this
 
 @export var car: Car
 @export var audio_dir := "res://audio/"
-## Car rpm that should sound like the top of the recording (the shift point of the pulls).
-## Raise it if the engine sounds too high-pitched at speed, lower it if it sounds too low.
-@export var rpm_at_top_pitch := 7000.0
+## Pitch, loudness and muffling also depend on the car: see "Sound" in car_spec.gd.
 
 @export_group("Sound")
 @export_range(0.0, 1.0) var volume_idle := 0.4
@@ -55,7 +53,7 @@ const LOOPS := [
 	["off258", 255.0, 2],
 	["off280", 278.0, 2],
 ]
-const TOP_PITCH := 293.0   ## base pitch (Hz) that rpm_at_top_pitch maps to
+const TOP_PITCH := 293.0   ## base pitch (Hz) that the car's sound_top_rpm maps to
 const BUS_NAME := "EngineBus"
 const POP_COUNT := 8
 const POP_VOICES := 10
@@ -159,7 +157,7 @@ func _process(delta: float) -> void:
 		rpm *= 1.0 + clutch_wobble * _shift_amount * exp(-9.0 * bite) * sin(TAU * _wobble_hz * bite)
 	var rpm_t := clampf((rpm - car.idle_rpm) / (car.redline_rpm - car.idle_rpm), 0.0, 1.0)
 	_update_limiter(delta)
-	var bt := clampf(rpm / rpm_at_top_pitch * TOP_PITCH, 20.0, 450.0)   # target base pitch
+	var bt := clampf(rpm / car.spec.sound_top_rpm * TOP_PITCH, 20.0, 450.0)   # target base pitch
 	bt *= 1.0 - 0.05 * (1.0 - _lim_gain)                               # slight pitch dip on each limiter cut
 
 	var w := PackedFloat32Array()
@@ -168,7 +166,7 @@ func _process(delta: float) -> void:
 	_add_weights(_on_list, bt, _load, w)
 	_add_weights(_off_list, bt, 1.0 - _load, w)
 
-	var amp := lerpf(volume_idle, volume_full, rpm_t) * lerpf(off_throttle_level, 1.0, _load) * _lim_gain
+	var amp := lerpf(volume_idle, volume_full, rpm_t) * lerpf(off_throttle_level, 1.0, _load) * _lim_gain * car.spec.sound_volume
 	if clutch_in and not blipping:
 		amp *= clutch_dip
 	for i in LOOPS.size():
@@ -177,7 +175,7 @@ func _process(delta: float) -> void:
 		p.volume_db = linear_to_db(maxf(sqrt(w[i]) * amp, 0.0001))   # equal-power blend
 
 	var open := clampf(_load * 0.6 + rpm_t * 0.4, 0.0, 1.0)
-	_lowpass.cutoff_hz = lerpf(filter_closed_hz, filter_open_hz, open)
+	_lowpass.cutoff_hz = lerpf(filter_closed_hz, filter_open_hz, open) * car.spec.sound_open
 
 	_update_crackle(delta, rpm, rpm_t)
 
@@ -227,7 +225,7 @@ func _update_limiter(delta: float) -> void:
 		cut = fposmod(_lim_phase, 1.0) < 0.4
 	else:
 		_lim_phase = 0.0
-	if cut and not _lim_was_cut:
+	if cut and not _lim_was_cut and car.spec.crackle:
 		_play_pop(0.9, true)
 	_lim_was_cut = cut
 	_lim_gain = lerpf(_lim_gain, limiter_cut_level if cut else 1.0, 1.0 - exp(-70.0 * delta))
@@ -238,7 +236,7 @@ func _update_limiter(delta: float) -> void:
 func _update_crackle(delta: float, rpm: float, rpm_t: float) -> void:
 	var throttle := car.throttle_in
 	var gear := car.gear
-	if crackle_enabled and not _pops.is_empty():
+	if crackle_enabled and car.spec.crackle and not _pops.is_empty():
 		if _prev_throttle > 0.4 and throttle < 0.1 and rpm > crackle_min_rpm:
 			# every lift-off differs: length, delay before the first pop, sometimes nothing
 			_overrun_len = lerpf(0.4, 1.8, rpm_t) * randf_range(0.5, 1.4)

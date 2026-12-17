@@ -22,4 +22,6 @@ The graphics quality setting (low, medium, high, ultra) started with step 1 (sha
 - [ ] Racing line: measures 6.45 km (the brief said 6.9) against the real 5.9 km, and it runs off the road in places (points 420 and 800)
 - [ ] Lap limit
 - [ ] AI opponents
+- [ ] Maserati: higher top speed (`air_damping`) and stronger brakes (93 m from 100 km/h), if the user wants them
+- [ ] Zafira: an engine recording of its own
 - [ ] Git LFS for *.glb (needs git-lfs installed, see CHANGELOG)
