@@ -65,7 +65,7 @@ func _build() -> void:
 		l.transform = look
 		l.light_color = light_color
 		var far := top.distance_to(aim)
-		l.spot_range = far * 1.4 + reach
+		l.spot_range = far * 1.2 + reach * 0.6     # every extra metre is paid for by the graphics card
 		l.spot_angle = clampf(rad_to_deg(atan(reach * 1.25 / far)), 20.0, 65.0)
 		l.spot_attenuation = 0.7
 		l.spot_angle_attenuation = 0.8
