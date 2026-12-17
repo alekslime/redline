@@ -7,6 +7,7 @@ extends Node3D
 @export var engine: EngineSound
 @export var min_strength := 0.3     ## pops quieter than this make no flame (raise = fewer flames)
 @export var size := 1.0
+@export var brightness := 0.6      ## higher turns the flame into a white blob
 
 var _flames: Array[CPUParticles3D] = []
 var _light: OmniLight3D
@@ -39,14 +40,15 @@ func _build() -> void:
 
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = dot
-	mat.albedo_color = Color(1.3, 1.3, 1.3)       # just over 1.0 for a little bloom
+	mat.disable_fog = true
+	mat.albedo_color = Color(brightness, brightness, brightness)       # the layers add up, so each has to be faint
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	mat.vertex_color_use_as_albedo = true
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.13, 0.13) * size
+	quad.size = Vector2(0.1, 0.1) * size
 	quad.material = mat
 
 	# blue-white at the pipe, then orange, then gone
