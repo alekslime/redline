@@ -114,7 +114,7 @@ func _find_tips() -> Array[Vector3]:
 	for node in car.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		var mat := mi.get_active_material(0)
-		if mat == null or not car.spec.exhaust_material in mat.resource_name:
+		if mat == null or not (car.spec.exhaust_material in mat.resource_name or mi.name.begins_with(car.spec.exhaust_material)):
 			continue
 		var xf := mi.transform
 		var parent := mi.get_parent() as Node3D

@@ -18,7 +18,7 @@ extends Resource
 @export var shadow_materials: Array[String] = ["Carpaint", "baked_EXT"]         ## the outer shell; the rest casts no shadow
 @export var tail_material := "Emissive_Light_Rear"
 @export var head_material := "Emissive_Light_Front"
-@export var exhaust_material := "ESCAPAMENTO"  ## flames come from its two tips; empty = no flames
+@export var exhaust_material := "ESCAPAMENTO"  ## flames come from its two tips (material or part name); empty = no flames
 ## Materials used at both ends of the car. They are cut in two, named "..._Front" and "..._Rear" from then on,
 ## so a tail light can be red without the headlight turning red too.
 @export var split_ends: Array[String] = []
@@ -34,6 +34,7 @@ extends Resource
 @export var headlight_range := 130.0
 @export var headlight_spread := 34.0          ## soft extra light on the road just ahead of the car
 @export var headlight_color := Color(0.93, 0.96, 1.0)
+@export var brake_glow := 10.0                ## tail lights when braking; large lamps need less
 @export var tail_light_position := Vector3(0.0, 0.7, 2.9)
 
 @export_group("Cameras")
@@ -77,6 +78,7 @@ extends Resource
 @export var shift_time := 0.15                ## seconds of torque cut per shift
 
 @export_group("Sound")
+@export_enum("engine", "v8") var sound_set := "engine"     ## which recording; see EngineSound.SETS
 @export var sound_top_rpm := 7000.0           ## engine speed that plays the top of the recording; higher = deeper
 @export_range(0.0, 1.0) var sound_volume := 1.0
 @export_range(0.05, 1.0) var sound_open := 1.0     ## lower = more muffled

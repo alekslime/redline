@@ -184,6 +184,7 @@ func set_spec(new_spec: CarSpec) -> void:
 	_front.clear()
 	_rear.clear()
 	_beams.clear()
+	_cabin.clear()
 	_tail_mat = null
 	_head_mat = null
 	_paint_mat = null
@@ -352,8 +353,13 @@ func _split_ends(model: Node3D) -> void:
 		mi.queue_free()
 
 
-## A new mesh from some of the triangles of another.
-func _sub_mesh(arrays: Array, indices: PackedInt32Array, mat: Material) -> ArrayMesh:
+static var _cut := {}          # name -> finished mesh, so ten cars of one kind share their wheels
+
+
+## A new mesh from some of the triangles of another. With a name it is made once, with simpler versions for further away.
+func _sub_mesh(arrays: Array, indices: PackedInt32Array, mat: Material, called := "") -> ArrayMesh:
+	if _cut.has(called):
+		return _cut[called]
 	arrays[Mesh.ARRAY_INDEX] = indices
 	arrays[Mesh.ARRAY_CUSTOM0] = null    # unused extra UVs on the Maserati's rim
 	var tmp := ArrayMesh.new()
@@ -362,9 +368,15 @@ func _sub_mesh(arrays: Array, indices: PackedInt32Array, mat: Material) -> Array
 	st.create_from(tmp, 0)
 	st.deindex()     # deindex + index drops the vertices of the other triangles
 	st.index()
-	var mesh := st.commit()
-	mesh.surface_set_material(0, mat)
-	return mesh
+	if called == "":
+		var mesh := st.commit()
+		mesh.surface_set_material(0, mat)
+		return mesh
+	var detailed := ImporterMesh.new()
+	detailed.add_surface(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays(), [], {}, mat, mat.resource_name)
+	detailed.generate_lods(60.0, 0.0, [])
+	_cut[called] = detailed.get_mesh()
+	return _cut[called]
 
 
 ## Some models come with flat or black materials where there should be chrome, glass or red plastic.
@@ -570,10 +582,12 @@ func _attach_wheel_meshes(model: Node3D) -> void:
 				corner = BODY
 			for k in 3:
 				split[corner].append(indices[i + k])
+		if split[BODY].size() == indices.size():
+			continue          # nothing of it belongs to a wheel
 		for corner in 5:
 			if split[corner].is_empty():
 				continue
-			var mesh := _sub_mesh(arrays, split[corner], mat)
+			var mesh := _sub_mesh(arrays, split[corner], mat, "%s %s %d" % [spec.model_path, mi.name, corner])
 			if corner == BODY:
 				var rest := MeshInstance3D.new()
 				rest.mesh = mesh
