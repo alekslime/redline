@@ -16,6 +16,8 @@ var sharp_box := AABB()               ## the car, in its own space; starts just 
 var _rd: RenderingDevice
 var _shader: RID
 var _pipeline: RID
+var _copy_shader: RID
+var _copy_pipeline: RID
 var _linear: RID
 var _nearest: RID
 var _buffer: RID
@@ -35,6 +37,8 @@ func _setup() -> void:
 		return          # headless or the Compatibility renderer: simply no blur
 	_shader = _rd.shader_create_from_spirv((load("res://motion_blur.glsl") as RDShaderFile).get_spirv())
 	_pipeline = _rd.compute_pipeline_create(_shader)
+	_copy_shader = _rd.shader_create_from_spirv((load("res://motion_blur_copy.glsl") as RDShaderFile).get_spirv())
+	_copy_pipeline = _rd.compute_pipeline_create(_copy_shader)
 	var st := RDSamplerState.new()
 	st.min_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
 	st.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
@@ -45,7 +49,7 @@ func _setup() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and _rd:
-		for r in [_buffer, _linear, _nearest, _shader]:     # the pipeline goes with its shader
+		for r in [_buffer, _linear, _nearest, _shader, _copy_shader]:     # a pipeline goes with its shader
 			if r.is_valid():
 				_rd.free_rid(r)
 
@@ -98,13 +102,18 @@ func _render_callback(_type: int, data: RenderData) -> void:
 		_uniform(2, RenderingDevice.UNIFORM_TYPE_IMAGE, [temp]),
 		_uniform(3, RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER, [_buffer]),
 	]
-	var uset := UniformSetCacheRD.get_cache(_shader, 0, uniforms)
+	_run(_shader, _pipeline, uniforms, size)
+	var back: Array[RDUniform] = [_textured(0, _nearest, temp), _uniform(1, RenderingDevice.UNIFORM_TYPE_IMAGE, [color])]
+	_run(_copy_shader, _copy_pipeline, back, size)
+
+
+func _run(shader: RID, pipeline: RID, uniforms: Array[RDUniform], size: Vector2i) -> void:
+	var uset := UniformSetCacheRD.get_cache(shader, 0, uniforms)
 	var list := _rd.compute_list_begin()
-	_rd.compute_list_bind_compute_pipeline(list, _pipeline)
+	_rd.compute_list_bind_compute_pipeline(list, pipeline)
 	_rd.compute_list_bind_uniform_set(list, uset, 0)
 	_rd.compute_list_dispatch(list, ceili(size.x / 8.0), ceili(size.y / 8.0), 1)
 	_rd.compute_list_end()
-	_rd.texture_copy(temp, color, Vector3.ZERO, Vector3.ZERO, Vector3(size.x, size.y, 1), 0, 0, 0, 0)
 
 
 func _textured(binding: int, sampler: RID, tex: RID) -> RDUniform:
