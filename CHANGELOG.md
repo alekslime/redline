@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17, step 10a: a real racing line
+- The old line ran through run-off areas and made a U-turn near the pit entry: 136 of 1387 points were off the asphalt.
+- The new one is computed from the white lines of the road: 5,894 m around (the real circuit: 5,891 m), no point off the asphalt.
+- It also stores the room to the white line on both sides, for the computer drivers.
+- The minimap, lap gates, floodlights and "put back on track" follow the new line. The grid is centred on the road.
+
 ## 2026-12-17, step 9: effects
 - Smoke, dust and spray share one ragged cloud (`puff.gd`, `puff.gdshader`). It is lit from above, follows the car for a moment, and fades close to the camera.
 - Tyre smoke gets thicker the harder the car slides.
