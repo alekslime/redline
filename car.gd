@@ -23,6 +23,9 @@ signal rebuilt                                ## another car was chosen; the old
 ## alone leaves it looking as if it floats, most of all when there is no sun.
 @export_range(0.0, 1.0) var under_shadow := 0.92
 
+@export_group("Detail")
+@export_range(0.1, 1.0) var cabin_detail := 0.35     ## of the cabin, seen from behind the car. 1 = every triangle
+
 @export_group("Lights")
 @export var tail_glow := 0.15                 ## tail lights when not braking
 @export var brake_glow := 10.0                 ## tail lights when braking
@@ -156,6 +159,7 @@ var _head_mat: StandardMaterial3D
 var _paint_mat: StandardMaterial3D
 var _livery_tex: Texture2D
 var _beams: Array[SpotLight3D] = []
+var _cabin: Array[MeshInstance3D] = []
 var _tail_light: OmniLight3D           ## red light on the road behind the car, only used in the dark
 var _lights_on := false
 var _last_velocity := Vector3.ZERO
@@ -228,6 +232,8 @@ func _build() -> void:
 	_add_under_shadow()
 	if light:
 		_slim_down(m)
+	else:
+		_simplify_cabin(m)
 	# The garage shows the car while time stands still, so it can't sink onto its springs by itself
 	for w in _front + _rear:
 		w.position.y = axle_height - SUSPENSION_REST + 9.8 / (4.0 * suspension_stiffness)
@@ -244,6 +250,21 @@ func _body_shape() -> ConvexPolygonShape3D:
 	var s := ConvexPolygonShape3D.new()
 	s.points = pts
 	return s
+
+
+## The cabin is a third of the car's triangles. From behind it is only seen through dark glass.
+func _simplify_cabin(model: Node3D) -> void:
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mat := (node as MeshInstance3D).get_active_material(0)
+		if mat and mat.resource_name.begins_with("INT_"):
+			_cabin.append(node as MeshInstance3D)
+	set_cabin_detail(false)
+
+
+## The garage and the cockpit camera want every detail.
+func set_cabin_detail(full: bool) -> void:
+	for mi in _cabin:
+		mi.lod_bias = 1.0 if full else cabin_detail
 
 
 ## What an opponent can do without: the cabin from further away, fine shadows, and detail you can't see in a race.

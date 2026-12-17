@@ -102,6 +102,7 @@ func _physics_process(delta: float) -> void:
 		_:
 			_chase(chase, back, delta)
 	_land()
+	target.set_cabin_detail(mode in [Mode.ROOF, Mode.BONNET, Mode.COCKPIT])
 
 
 ## What the driver would feel. Moves the chase views, so the car seems to have weight.
