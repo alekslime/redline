@@ -20,10 +20,13 @@ const NOT_SOLID := ["top2_refl"]
 const GROUND := {
 	"asphalt": {tint = Color(0.8, 0.81, 0.83), saturation = 0.12, grain_size = 1.4, grain = 0.5, bump = 0.5, patches = 0.22, base_roughness = 0.86, puddles = 1.0},
 	"asph_pitlane": {tint = Color(0.85, 0.86, 0.88), saturation = 0.12, grain_size = 1.4, grain = 0.5, bump = 0.5, patches = 0.22, base_roughness = 0.86, puddles = 1.0},
-	"grass": {tint = Color(0.78, 0.95, 0.62), saturation = 1.15, grain_size = 0.9, grain = 1.3, bump = 1.4, patches = 0.5, base_roughness = 0.95, puddles = 0.0},
+	"grass_nm": {tint = Color(0.78, 0.95, 0.62), saturation = 1.15, grain_size = 0.9, grain = 1.3, bump = 1.4, patches = 0.5, base_roughness = 0.95, puddles = 0.0},
+	"grass": {metres = 6.0, tint = Color(0.78, 0.95, 0.62), saturation = 1.15, grain_size = 0.9, grain = 1.3, bump = 1.4, patches = 0.5, base_roughness = 0.95, puddles = 0.0},
 	"top2_refl": {},
 	"top2": {tint = Color(0.31, 0.38, 0.25), saturation = 1.1, grain_size = 0.9, grain = 1.2, bump = 1.2, patches = 0.5, base_roughness = 0.95, puddles = 0.0},
-	"sand": {tint = Color(1.0, 0.93, 0.8), saturation = 0.9, grain_size = 0.7, grain = 0.6, bump = 1.2, patches = 0.3, base_roughness = 0.95, puddles = 0.15},
+	"sand-bordini": {tint = Color(0.66, 0.66, 0.64), saturation = 0.5, grain_size = 1.1, grain = 0.5, bump = 0.6, patches = 0.35, base_roughness = 0.85, puddles = 0.4},
+	"curb_new": {tint = Color(0.9, 0.9, 0.9), saturation = 0.95, grain_size = 0.8, grain = 0.35, bump = 0.4, patches = 0.3, base_roughness = 0.7, puddles = 0.5},
+	"sand": {metres = 5.0, tint = Color(1.0, 0.93, 0.8), saturation = 0.9, grain_size = 0.7, grain = 0.6, bump = 1.2, patches = 0.3, base_roughness = 0.95, puddles = 0.15},
 }
 ## How each solid surface feels to a tyre (matched like SOLID, first hit wins; walls have no entry).
 ## dry / wet: share of the car's own grip. roll / plough: what it costs to roll through it, in m/s² of braking for
