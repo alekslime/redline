@@ -12,7 +12,8 @@
   3. Done: `racing_driver.gd` drives clean laps in both cars, dry and wet.
   4. Done: a full grid from `Circuit.grid_slot()`, overtaking, not driving into each other, recovery when stuck.
   5. Done: positions in the HUD and results, number and strength of opponents in the menu. Frame time with ten cars, 1080p, Quadro M3000M: about 31 ms by day, 39 ms at night.
-- [ ] Frame rate: 27 ms even when driving alone
+- [x] Frame rate: track tiles, shared wheels, lower resolution per quality level
+- [ ] Ultra takes 41 ms with ten cars: full resolution without its costly soft shadows would be a good in-between
 
 Both cars keep their speed and brakes as they are (user, 2026-12-17).
 

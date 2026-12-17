@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-17, step 14: resolution per quality level
+- The 3D view is drawn at 60 / 70 / 80 / 100 % for Low / Medium / High / Ultra (was 67 / 80 / 100 / 100) and sharpened. HUD and menus stay at full resolution.
+- Ten cars at 1080p on High: 22.4 -> 17.8 ms by day, 27.5 -> 21.1 ms at night, 28.9 -> 22.6 ms in the rain.
+
 ## 2026-12-17, step 13: Dodge Challenger
 - Third car: a 1970 Challenger with its own V8 sound. Rear-wheel drive, 4 gears, 540 Nm, 1,700 kg. 0-100 in 4.3 s, about 212 km/h on the track.
 - Cars can have their own recording (`sound_set`, `EngineSound.SETS`). `tools/make_engine_loops.py` cuts seamless loops out of a recording.
