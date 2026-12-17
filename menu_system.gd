@@ -35,6 +35,7 @@ var _foot: TextureRect          # the same for the bottom, behind the cards
 var _head: TextureRect         # and for the top, behind the title
 var _dim: ColorRect
 var _cover: ColorRect           # black with the logo, while loading and between menu and race
+var _cover_text: Label
 var _logo: TextureRect
 var _title: Label
 var _sub: Label
@@ -47,6 +48,7 @@ var _rival_cards: HBoxContainer
 var _rival_buttons: Array[MenuCard] = []
 var _table: ResultTable
 var _paint_cards: HBoxContainer
+var _field_cards: HBoxContainer
 var _car_cards: GridContainer
 var _car_shown := 0             # in the garage; chosen once Enter is pressed
 var _pages: Array[Control] = []
@@ -150,8 +152,9 @@ func start_game() -> void:
 		start_requested.emit()
 
 
-## Black with the logo, at once. fade_cover() takes it away.
-func show_cover() -> void:
+## Black with the logo, at once, and a line below it when it may take long. fade_cover() takes it away.
+func show_cover(text := "") -> void:
+	_cover_text.text = text
 	if _cover_tween:
 		_cover_tween.kill()
 	_cover.visible = true
@@ -254,6 +257,7 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 	_look_cards.visible = view == View.CONDITIONS
 	_lap_cards.visible = view == View.CONDITIONS
 	_rival_cards.visible = view == View.CONDITIONS
+	_field_cards.visible = view == View.CONDITIONS
 	_paint_cards.visible = view == View.GARAGE
 	_car_cards.visible = view == View.GARAGE
 	_foot.visible = view == View.CONDITIONS or view == View.GARAGE
@@ -304,7 +308,17 @@ func _choose_rivals(i: int) -> void:
 	_mark_laps()
 
 
+func _choose_field(i: int) -> void:
+	GameSettings.opponents = i
+	GameSettings.save_all()
+	_mark_laps()
+
+
 func _mark_laps() -> void:
+	for n in _field_cards.get_child_count():
+		var c := _field_cards.get_child(n) as MenuCard
+		c.marked = n == GameSettings.opponents
+		c.modulate.a = 1.0 if GameSettings.rival_count() > 0 else 0.4
 	for n in _rival_buttons.size():
 		var count := GameSettings.RIVAL_NAMES.size()
 		_rival_buttons[n].marked = n == GameSettings.rivals or n - count == GameSettings.level
@@ -478,12 +492,21 @@ func _build_cover() -> void:
 	var logo := _logo_rect(370.0)
 	logo.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
 	_cover.add_child(logo)
+	_cover_text = Label.new()
+	_cover_text.add_theme_font_override("font", UiStyle.font(500, true))
+	_cover_text.add_theme_font_size_override("font_size", 17)
+	_cover_text.add_theme_color_override("font_color", UiStyle.dim(0.6))
+	_cover_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_cover_text.set_anchors_and_offsets_preset(Control.PRESET_HCENTER_WIDE)
+	_cover_text.offset_top = 90.0
+	_cover_text.offset_bottom = 120.0
+	_cover.add_child(_cover_text)
 
 
 func _refresh_hint() -> void:
 	match screen:
 		View.CONDITIONS:
-			_hint.text = "Left / right  choose      Up / down  rivals, laps or conditions      Enter  race      Esc  back"
+			_hint.text = "Left / right  choose      Up / down  rivals, laps and cars, or conditions      Enter  race      Esc  back"
 		View.GARAGE:
 			_hint.text = "Left / right  choose      Up / down  car or paint      Enter  keep      Esc  back"
 		View.SETTINGS:
@@ -530,6 +553,15 @@ func _build_cards() -> void:
 		c.pressed.connect(_choose_rivals.bind(i))
 		_rival_buttons.append(c)
 		_rival_cards.add_child(c)
+	_field_cards = _card_row(44.0)
+	_field_cards.offset_top -= 184.0             # to the right of the laps
+	_field_cards.offset_bottom -= 184.0
+	_field_cards.offset_left += GameSettings.LAP_NAMES.size() * 132.0 + 24.0
+	for i in GameSettings.FIELD_NAMES.size():
+		var c := MenuCard.new(GameSettings.FIELD_NAMES[i], Vector2(100, 44))
+		c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		c.pressed.connect(_choose_field.bind(i))
+		_field_cards.add_child(c)
 	_table = ResultTable.new()
 	_table.position = Vector2(MARGIN, 160.0)
 	_table.visible = false

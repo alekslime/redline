@@ -5,10 +5,12 @@ extends Control
 
 const ROW := 26.0
 const W := 330.0
+const W_CARS := 540.0            ## with a column for the cars, when they are not all the same
 
 var _times: Array[float] = []
 var _total := 0.0
-var _order: Array = []           # [name, time or gap, is it you]
+var _mixed := false
+var _order: Array = []           # [name, time or gap, is it you, car]
 
 
 func show_times(lap_times: Array[float], total: float) -> void:
@@ -26,8 +28,9 @@ func show_order(rivals: Rivals) -> void:
 		var t := Circuit.format_time(r.finish_time)
 		if r != first:
 			t = "+%.2f" % rivals.seconds_between(first, r)
-		_order.append([r.name, t, r.is_you()])
-	size = Vector2(W, _order.size() * ROW + 4.0)
+		_order.append([r.name, t, r.is_you(), r.car.spec.label])
+	_mixed = _order.any(func(row: Array) -> bool: return row[3] != _order[0][3])
+	size = Vector2(W_CARS if _mixed else W, _order.size() * ROW + 4.0)
 	queue_redraw()
 
 
@@ -35,10 +38,12 @@ func _draw() -> void:
 	if not _order.is_empty():
 		for i in _order.size():
 			var y := i * ROW
-			draw_rect(Rect2(0, y, W, ROW - 1.0), UiStyle.RED if _order[i][2] else UiStyle.dim(0.05 if i % 2 == 0 else 0.0))
+			draw_rect(Rect2(0, y, size.x, ROW - 1.0), UiStyle.RED if _order[i][2] else UiStyle.dim(0.05 if i % 2 == 0 else 0.0))
 			draw_string(UiStyle.font(500, true), Vector2(8, y + 19), str(i + 1), HORIZONTAL_ALIGNMENT_RIGHT, 22, 17, UiStyle.dim(0.7))
 			draw_string(UiStyle.font(600, true), Vector2(46, y + 19), _order[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 17)
-			draw_string(UiStyle.font(500, true), Vector2(160, y + 19), _order[i][1], HORIZONTAL_ALIGNMENT_RIGHT, W - 174.0, 17)
+			draw_string(UiStyle.font(500, true), Vector2(size.x - 170.0, y + 19), _order[i][1], HORIZONTAL_ALIGNMENT_RIGHT, 156.0, 17)
+			if _mixed:
+				draw_string(UiStyle.font(500, true), Vector2(180, y + 19), _order[i][3], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiStyle.dim(0.75))
 		return
 	var best: float = _times.min() if not _times.is_empty() else -1.0
 	for i in _times.size():

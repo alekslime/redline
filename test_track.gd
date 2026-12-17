@@ -310,7 +310,7 @@ func _on_start() -> void:
 
 func _restart() -> void:
 	menu.start_game()     # closes the screen and lets time run, so the car can land on its springs
-	menu.show_cover()
+	menu.show_cover("Getting the cars ready" if GameSettings.rival_count() > 0 and GameSettings.opponents > 0 else "")
 	if race:
 		race.stop()
 	car.held = true
