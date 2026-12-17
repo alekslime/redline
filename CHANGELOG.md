@@ -1,6 +1,15 @@
 # Changelog
 
+## 2026-12-17, step 13: Dodge Challenger
+- Third car: a 1970 Challenger with its own V8 sound. Rear-wheel drive, 4 gears, 540 Nm, 1,700 kg. 0-100 in 4.3 s, about 212 km/h on the track.
+- Cars can have their own recording (`sound_set`, `EngineSound.SETS`). `tools/make_engine_loops.py` cuts seamless loops out of a recording.
+- Opponents sound like the car they drive.
+- Cars of one kind share their wheels, which get simpler further away: 4.45 -> 3.55 million triangles with ten Maseratis.
+- The other two cars drive exactly as before (same lap times).
+
 ## 2026-12-17, step 12: frame rate (in progress)
+- The track is cut into 150 m tiles when it is imported, and the ground needs fewer texture lookups. The cabin is simpler from behind.
+- Ten cars at 1080p: 25.1 -> 23.7 ms by day, 32.3 -> 30.3 ms in the rain, unchanged at night (28.3 ms).
 - `tools/profile.gd` measures what each part of the picture costs.
 - Fixed: motion blur did nothing but print errors when anti-aliasing was off.
 - Fixed: crash sparks turned into big orange squares in the motion blur.
