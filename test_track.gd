@@ -24,6 +24,9 @@ var ghost: GhostCar             ## only on the circuit
 var race: Race                  ## only on the circuit
 var start_lights: StartLights
 var _lap_panel: LapPanel
+var rivals: Rivals
+var crashes: Crashes
+var _map: Minimap
 var _car_shown := 0         # index into GameSettings.CARS; the garage can show one that is not chosen yet
 
 
@@ -119,6 +122,7 @@ func _ready() -> void:
 		map.circuit = circuit
 		map.car = car
 		hud.add_child(map)
+		_map = map
 
 	var aids := DriverAids.new()
 	aids.car = car
@@ -140,6 +144,20 @@ func _ready() -> void:
 		race.circuit = circuit
 		add_child(race)
 		race.announced.connect(notice.say)
+		crashes = Crashes.new()
+		add_child(crashes)
+		crashes.watch(car)
+		rivals = Rivals.new()
+		rivals.car = car
+		rivals.circuit = circuit
+		rivals.race = race
+		add_child(rivals)
+		rivals.joined.connect(crashes.watch)
+		_map.rivals = rivals
+		m.rivals = rivals
+		var standings := StandingsPanel.new()
+		standings.rivals = rivals
+		hud.add_child(standings)
 		start_lights = StartLights.new()
 		start_lights.race = race
 		hud.add_child(start_lights)
@@ -165,7 +183,7 @@ func _ready() -> void:
 	menu.car_previewed.connect(_show_car)
 	menu.option_changed.connect(_on_option)
 	menu.restart_requested.connect(_restart)
-	menu.start_requested.connect(_begin)
+	menu.start_requested.connect(_on_start)
 	if race:
 		race.finished.connect(menu.show_results)
 	menu.main_menu_requested.connect(_back_to_main)
@@ -246,6 +264,8 @@ func _apply_look() -> void:
 	if ghost:
 		ghost.set_brightness(l.ghost_light)
 	car.set_headlights(l.headlights)
+	if rivals:
+		rivals.set_weather(l.wetness, l.headlights)
 	if circuit:
 		circuit.set_wetness(l.wetness)
 		circuit.set_window_glow(l.window_glow)
@@ -254,7 +274,7 @@ func _apply_look() -> void:
 
 func _process(_delta: float) -> void:
 	if car:
-		atmosphere.follow_car(car, ghost)
+		atmosphere.follow_car(car, rivals.nearest() if rivals and rivals.active() else ghost)
 
 
 ## Puts the car back on the grid and the clock at zero, without loading everything again.
@@ -278,14 +298,29 @@ func _begin() -> void:
 		start_lights.reset()
 
 
+## With opponents the grid has to be filled first, behind the black screen.
+func _on_start() -> void:
+	if rivals and GameSettings.rival_count() > 0:
+		_restart()
+	else:
+		_begin()
+
+
 func _restart() -> void:
 	menu.start_game()     # closes the screen and lets time run, so the car can land on its springs
 	menu.show_cover()
 	if race:
 		race.stop()
 	car.held = true
+	if rivals:
+		rivals.leave()
+		ghost.silent = GameSettings.rival_count() > 0
+		if ghost.silent:
+			await rivals.line_up(GameSettings.rival_count(), GameSettings.level)
 	_to_grid()
 	await _settle()
+	if rivals and rivals.active():
+		rivals.ready_to_start()
 	car.held = false
 	_begin()
 	menu.fade_cover()
@@ -296,6 +331,9 @@ func _back_to_main() -> void:
 	menu.show_cover()
 	if race:
 		race.stop()
+	if rivals:
+		rivals.leave()
+		ghost.silent = false
 	_to_grid()
 	await _settle()
 	menu.show_main()

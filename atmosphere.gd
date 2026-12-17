@@ -90,6 +90,7 @@ func apply() -> void:
 	_sun.rotation_degrees = Vector3(-look.sun_height, look.sun_direction, 0.0)
 	_sun.light_energy = look.sun_energy
 	_sun.light_color = look.sun_color
+	_sun.shadow_enabled = look.sun_shadows
 	_apply_softness()
 
 	_sky_mat.set_shader_parameter("top_color", look.sky_top)
@@ -141,13 +142,14 @@ func set_motion_blur(level: int) -> void:
 
 
 ## The blur needs to know where the car is, to keep it sharp. test_track.gd calls this every frame.
-func follow_car(car: Car, ghost: GhostCar = null) -> void:
+## `other` is a second car that stays sharp: the ghost, or the opponent nearest to you.
+func follow_car(car: Car, other: Node3D = null) -> void:
 	if _blur:
 		_blur.sharp_box = car.spec.sharp_box
 		_blur.car_transform = car.get_global_transform_interpolated()
-		if ghost and ghost.visible:
+		if other and other.visible:
 			_blur.other_box = car.spec.sharp_box       # always the same model as your own
-			_blur.other_transform = ghost.get_global_transform_interpolated()
+			_blur.other_transform = other.get_global_transform_interpolated()
 		else:
 			_blur.other_box = AABB()
 

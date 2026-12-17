@@ -55,6 +55,9 @@ func use_record(record: String) -> void:
 	visible = false
 
 
+var silent := false               ## true in a race against opponents: one more car would only confuse
+
+
 ## How bright the ghost is against the scene; at night it would glow otherwise.
 func set_brightness(b: float) -> void:
 	_mat.set_shader_parameter("brightness", b)
@@ -99,7 +102,7 @@ func _take(t: float) -> void:
 
 
 func _replay(t: float) -> void:
-	if not GameSettings.ghost or not has_lap() or t > _frames[_frames.size() - FRAME]:
+	if silent or not GameSettings.ghost or not has_lap() or t > _frames[_frames.size() - FRAME]:
 		visible = false          # the ghost has finished
 		return
 	while _frames[_at + FRAME] < t:
