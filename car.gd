@@ -5,6 +5,7 @@ extends VehicleBody3D
 ## coasting are applied as real forces (newtons) at the wheels, so no guessing units.
 ## Forward is -Z (Godot convention). Positive steering = left.
 
+signal hit(strength: float, towards: Vector3)  ## something stopped or pushed the car: m/s lost at once, and which way it lay
 signal rebuilt                                ## another car was chosen; the old parts are gone
 
 @export var spec: CarSpec                     ## which car this is (cars/*.tres); to change it later call set_spec()
@@ -41,6 +42,10 @@ signal rebuilt                                ## another car was chosen; the old
 @export_range(0.0, 1.0) var spin_loss := 0.85    ## traction left once the driven wheels spin on a slippery surface; TC avoids it
 @export_range(0.0, 1.0) var lock_loss := 0.8     ## braking left once wheels lock on a slippery surface; ABS avoids it
 @export var surface_blend := 10.0             ## how fast grip follows the ground (1/s); lower = softer over kerb edges
+
+@export_group("Crashes")
+@export var hit_from := 1.6                  ## m/s lost in one step that counts as a hit
+@export_range(0.0, 1.0) var shaken_grip := 0.5     ## rear grip lost for a moment after a crash with another car
 
 @export_group("Handbrake drift")
 @export var drift_grip_loss := 0.5           ## rear grip lost while the handbrake is held (higher = slidier)
@@ -120,6 +125,8 @@ var downforce_rear: float
 var drag: float
 var air_damping: float
 
+var light := false                            ## an opponent: less detail, so a full grid can be drawn. Set before it enters the tree
+var shaken := 0.0                            ## seconds it is still out of control after a crash (crashes.gd sets it)
 var held := false                             ## waiting on the grid: the engine revs, the car stays put
 var driver: RacingDriver                     ## a computer driver; null = the keyboard
 var throttle_in := 0.0
@@ -151,6 +158,8 @@ var _livery_tex: Texture2D
 var _beams: Array[SpotLight3D] = []
 var _tail_light: OmniLight3D           ## red light on the road behind the car, only used in the dark
 var _lights_on := false
+var _last_velocity := Vector3.ZERO
+var _moved := 2                        ## steps in which a jump in speed means it was put somewhere, not hit
 
 
 func _ready() -> void:
@@ -217,6 +226,8 @@ func _build() -> void:
 	_setup_tail_lights(m)
 	_setup_headlights(m)
 	_add_under_shadow()
+	if light:
+		_slim_down(m)
 	# The garage shows the car while time stands still, so it can't sink onto its springs by itself
 	for w in _front + _rear:
 		w.position.y = axle_height - SUSPENSION_REST + 9.8 / (4.0 * suspension_stiffness)
@@ -233,6 +244,19 @@ func _body_shape() -> ConvexPolygonShape3D:
 	var s := ConvexPolygonShape3D.new()
 	s.points = pts
 	return s
+
+
+## What an opponent can do without: the cabin from further away, fine shadows, and detail you can't see in a race.
+func _slim_down(model: Node3D) -> void:
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		var mat := mi.get_active_material(0)
+		var mname := mat.resource_name if mat else ""
+		mi.lod_bias = 0.35
+		if mname.begins_with("INT_"):
+			mi.visibility_range_end = 14.0
+		if not _any_in([paint_material], mname):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _add_under_shadow() -> void:
@@ -463,9 +487,9 @@ func _setup_headlights(model: Node3D) -> void:
 func set_headlights(on: bool) -> void:
 	_lights_on = on
 	for l in _beams:
-		l.visible = on
+		l.visible = on and not light      # an opponent's lamps glow, but lighting the road nine times over costs 6 ms
 	if _tail_light:
-		_tail_light.visible = on
+		_tail_light.visible = on and not light
 	if _head_mat:
 		_head_mat.emission_energy_multiplier = headlight_glow if on else 0.0
 
@@ -586,6 +610,7 @@ func _physics_process(delta: float) -> void:
 				"toggle_abs": abs_on = not abs_on
 				"toggle_esp": esp_on = not esp_on
 
+	_feel_hits(delta)
 	_read_ground(delta)
 	if held:
 		_wait_on_grid(delta)
@@ -667,7 +692,7 @@ func _physics_process(delta: float) -> void:
 
 	for i in 2:
 		_front[i].wheel_friction_slip = front_grip * _grip[i]
-		_rear[i].wheel_friction_slip = rear_grip * (1.0 - drift_grip_loss * _handbrake_amount) * _grip[i + 2]
+		_rear[i].wheel_friction_slip = rear_grip * (1.0 - drift_grip_loss * _handbrake_amount) * _grip[i + 2] * (1.0 - shaken_grip * minf(shaken, 1.0))
 
 	# --- ESP: catches any slide that is not a handbrake drift ---
 	esp_active = false
@@ -695,7 +720,7 @@ func _physics_process(delta: float) -> void:
 			turn = 0.0
 
 		var push := turn + signf(angle) * maxf(excess, 0.0) * 4.0
-		apply_torque(Vector3.UP * -push * spin_guard * mass)
+		apply_torque(Vector3.UP * -push * spin_guard * mass * (1.0 - minf(shaken, 1.0)))
 
 	# --- Speed-Sensitive Steering ---
 	var limit := steer_limit(speed)
@@ -721,6 +746,23 @@ func _physics_process(delta: float) -> void:
 ## How far the front wheels turn at full lock, in radians; less the faster you go.
 func steer_limit(speed: float) -> float:
 	return lerpf(max_steer, min_steer, clampf(speed / steer_fade_speed, 0.0, 1.0))
+
+
+## Notices crashes by the speed that is gone from one step to the next. Up and down is only landing.
+func _feel_hits(delta: float) -> void:
+	shaken = maxf(shaken - delta, 0.0)
+	var jolt := (linear_velocity - _last_velocity).slide(Vector3.UP)
+	_last_velocity = linear_velocity
+	if _moved > 0:
+		_moved -= 1
+	elif jolt.length() > hit_from:
+		hit.emit(jolt.length(), -jolt.normalized())
+
+
+## Call after putting the car somewhere else, so the change of speed is not taken for a crash.
+func was_moved() -> void:
+	_moved = 2
+	shaken = 0.0
 
 
 ## A key that was just pressed, unless the computer drives this car.
@@ -916,6 +958,7 @@ func reset_upright() -> void:
 
 ## Back to standing still in first gear. Used when the race restarts.
 func reset_state() -> void:
+	was_moved()
 	gear = 1
 	rpm = idle_rpm
 	in_reverse = false
