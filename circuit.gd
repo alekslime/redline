@@ -9,7 +9,7 @@ signal lap_completed(lap_number: int, lap_time: float, is_best: bool)
 @export var model_path := "res://silverstone.glb"
 @export var gate_spacing := 400.0         ## metres between timing gates (the lap counts only if all are passed)
 @export var gate_half_width := 45.0       ## how far either side of the line a gate counts
-@export var fall_limit := 40.0            ## metres below the lowest road point before the car is put back
+@export var fall_limit := 8.0            ## metres below the lowest road point before the car is put back
 
 # Surfaces that get collision, matched against the start of the material name.
 const SOLID := ["asphalt", "asph_pitlane", "curb", "grass", "sand", "top2", "barriers1", "tyreswall", "walls2", "jersey"]
@@ -237,6 +237,19 @@ func place_car(c: Car, index: int) -> void:
 func spawn(c: Car) -> void:
 	car = c
 	place_car(c, -4)
+
+
+## A spot on the ground `ahead` metres further along the lap than `pos`, and `side` metres off the line.
+func beside_road(pos: Vector3, ahead: float, side: float) -> Vector3:
+	var i := nearest_index(pos)
+	var left := ahead
+	while left > 0.0:
+		var next := (i + 1) % _line.size()
+		left -= maxf(_line[i].distance_to(_line[next]), 0.1)
+		i = next
+	var p := _line[i] + _tangent(i).cross(Vector3.UP).normalized() * side
+	p.y = ground_y(p, _line[i].y)
+	return p
 
 
 ## The race starts again: car on the grid, clock at zero. The best time of the session stays.
