@@ -38,6 +38,13 @@ signal popped(strength: float, big: bool)   # exhaust_flames.gd listens to this
 @export var blip_rpm := 1200.0                        ## rev-match blip on downshifts (0 = off)
 @export_range(0.0, 1.0) var clunk_volume := 0.5
 
+@export_group("Inside the car")
+## In the cockpit the exhaust is behind you and the body is between: duller, a little quieter, pops further away.
+## The bonnet camera gets half of it; the cameras outside none.
+@export_range(0.05, 1.0) var inside_open := 0.45      ## share of the muffling filter left open
+@export_range(0.0, 1.0) var inside_volume := 0.8
+@export_range(0.0, 1.0) var inside_pops := 0.5
+
 @export_group("Rev limiter")
 @export var limiter_enabled := true
 @export var limiter_hz := 13.0                 ## cuts per second at the limiter
@@ -124,6 +131,7 @@ var _cluster_left := 0       # pops still to fire in the current quick group
 var _bag: Array[int] = []    # small-pop order, reshuffled so none repeats back to back
 var _last_pop := -1
 var _lim_phase := 0.0
+var _inside := 0.0           # 1 in the cockpit, eased so a camera change does not jump
 var _lim_gain := 1.0
 var _lim_was_cut := false
 
@@ -235,10 +243,15 @@ func _process(delta: float) -> void:
 	for i in _loops.size():
 		var p := _players[i]
 		p.pitch_scale = clampf(bt / float(_loops[i][1]), min_pitch, max_pitch)
-		p.volume_db = linear_to_db(maxf(sqrt(w[i]) * amp, 0.0001))   # equal-power blend
+		p.volume_db = linear_to_db(maxf(sqrt(w[i]) * amp * lerpf(1.0, inside_volume, _inside), 0.0001))   # equal-power blend
 
+	var cam := get_viewport().get_camera_3d() as ChaseCamera
+	var inside := 0.0
+	if cam:
+		inside = 1.0 if cam.mode == ChaseCamera.Mode.COCKPIT else 0.5 if cam.mode == ChaseCamera.Mode.BONNET else 0.0
+	_inside = move_toward(_inside, inside, delta * 4.0)
 	var open := clampf(_load * 0.6 + rpm_t * 0.4, 0.0, 1.0)
-	_lowpass.cutoff_hz = lerpf(filter_closed_hz, filter_open_hz, open) * car.spec.sound_open
+	_lowpass.cutoff_hz = lerpf(filter_closed_hz, filter_open_hz, open) * car.spec.sound_open * lerpf(1.0, inside_open, _inside)
 
 	_update_crackle(delta, rpm, rpm_t)
 
@@ -381,7 +394,7 @@ func _play_pop(strength: float, big: bool) -> void:
 	var idx := randi_range(_pops.size() - BIG_POPS, _pops.size() - 1) if big and _pops.size() > BIG_POPS else _small_pop_index()
 	p.stream = _pops[idx]
 	p.pitch_scale = randf_range(1.0 - pop_pitch_spread, 1.0 + pop_pitch_spread)
-	p.volume_db = linear_to_db(clampf(strength * crackle_volume, 0.01, 2.0))
+	p.volume_db = linear_to_db(clampf(strength * crackle_volume * lerpf(1.0, inside_pops, _inside), 0.01, 2.0))
 	p.play()
 
 
