@@ -15,6 +15,8 @@ signal look_previewed(index: int)           ## shown behind the menu, not chosen
 signal paint_previewed(index: int)
 signal car_previewed(index: int)            ## index into GameSettings.CARS
 
+const CAR_COLUMNS := 5          ## names next to each other in the garage
+
 enum View { NONE, MAIN, CONDITIONS, GARAGE, PAUSE, SETTINGS, RESULTS }
 
 @export var car: Car
@@ -45,7 +47,7 @@ var _rival_cards: HBoxContainer
 var _rival_buttons: Array[MenuCard] = []
 var _table: ResultTable
 var _paint_cards: HBoxContainer
-var _car_cards: HBoxContainer
+var _car_cards: GridContainer
 var _car_shown := 0             # in the garage; chosen once Enter is pressed
 var _pages: Array[Control] = []
 var _toggles := {}              # option key -> OptionRow
@@ -368,7 +370,8 @@ func _mark_car(i: int) -> void:
 	for n in _car_cards.get_child_count():
 		var c := _car_cards.get_child(n) as MenuCard
 		c.marked = n == i
-		c.focus_neighbor_bottom = c.get_path_to(_paint_cards.get_child(GameSettings.paints[i]))
+		var below: Control = _car_cards.get_child(n + CAR_COLUMNS) if n + CAR_COLUMNS < _car_cards.get_child_count() else _paint_cards.get_child(GameSettings.paints[i])
+		c.focus_neighbor_bottom = c.get_path_to(below)
 	for p in _paint_cards.get_children():
 		(p as Control).focus_neighbor_top = p.get_path_to(_car_cards.get_child(i))
 
@@ -538,9 +541,16 @@ func _build_cards() -> void:
 		c.focus_entered.connect(paint_previewed.emit.bind(i))
 		c.pressed.connect(_choose_paint.bind(i))
 		_paint_cards.add_child(c)
-	_car_cards = _card_row(44.0)
-	_car_cards.offset_top -= 124.0
-	_car_cards.offset_bottom -= 124.0
+	_car_cards = GridContainer.new()
+	_car_cards.columns = CAR_COLUMNS
+	var rows := ceili(GameSettings.CARS.size() / float(CAR_COLUMNS))
+	var place := _card_row(44.0)        # the same spot as a row of cards, only higher
+	place.offset_top -= 124.0 + (rows - 1) * 48.0
+	place.offset_bottom -= 124.0
+	_car_cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_car_cards.add_theme_constant_override("h_separation", 12)
+	_car_cards.add_theme_constant_override("v_separation", 4)
+	place.add_child(_car_cards)
 	for i in GameSettings.CARS.size():
 		var c := MenuCard.new((load(GameSettings.CARS[i]) as CarSpec).label, Vector2(100, 44))      # they share the width, however many there are
 		c.focus_entered.connect(_preview_car.bind(i))
