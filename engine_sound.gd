@@ -32,6 +32,8 @@ signal popped(strength: float, big: bool)   # exhaust_flames.gd listens to this
 
 @export_group("Gear shifts")
 @export_range(0.0, 1.0) var clutch_dip := 0.35        ## engine loudness while the clutch is in (1 = no dip)
+@export var race_shift := 0.1                         ## shift_time of a race gearbox; slower shifts sound more like a clutch
+@export_range(0.0, 1.0) var race_shift_dip := 0.6     ## loudness during a race gearbox's cut: short and shallow
 @export var clutch_wobble := 0.06                     ## pitch flutter as the clutch bites (0 = off)
 @export var blip_rpm := 1200.0                        ## rev-match blip on downshifts (0 = off)
 @export_range(0.0, 1.0) var clunk_volume := 0.5
@@ -209,7 +211,7 @@ func _process(delta: float) -> void:
 	elif clutch_in:
 		target_load = 0.0
 	# revs move slower while the clutch is in than when it is engaged
-	_rpm_smooth = lerpf(_rpm_smooth, r, 1.0 - exp(-(7.0 if clutch_in and _shift_up else 14.0) * delta))
+	_rpm_smooth = lerpf(_rpm_smooth, r, 1.0 - exp(-(lerpf(14.0, 7.0, _slowness()) if clutch_in and _shift_up else 14.0) * delta))
 	var rate := 14.0 if target_load > _load else 7.0
 	_load = lerpf(_load, target_load, 1.0 - exp(-rate * delta))
 
@@ -229,7 +231,7 @@ func _process(delta: float) -> void:
 
 	var amp := lerpf(volume_idle, volume_full, rpm_t) * lerpf(off_throttle_level, 1.0, _load) * _lim_gain * car.spec.sound_volume
 	if clutch_in and not blipping:
-		amp *= clutch_dip
+		amp *= lerpf(race_shift_dip, clutch_dip, _slowness())
 	for i in _loops.size():
 		var p := _players[i]
 		p.pitch_scale = clampf(bt / float(_loops[i][1]), min_pitch, max_pitch)
@@ -245,10 +247,11 @@ func _process(delta: float) -> void:
 func _start_shift(up: bool) -> void:
 	_shift_up = up
 	_shift_age = 0.0
-	_clutch_time = randf_range(0.08, 0.18)
-	_shift_amount = randf_range(0.4, 1.4)
-	if randf() < 0.1:
-		_shift_amount = 2.2      # now and then a clumsy one
+	# As long as the car's own shift takes: a race gearbox is a quick cut, a road car a slow clutch
+	_clutch_time = car.shift_time * randf_range(0.8, 1.15)
+	_shift_amount = randf_range(0.4, 1.4) * lerpf(0.5, 1.0, _slowness())
+	if randf() < 0.1 * _slowness():
+		_shift_amount = 2.2      # now and then a clumsy one, never in a race car
 		_clutch_time += 0.07
 	_wobble_hz = randf_range(8.0, 14.0)
 	if car.speed_kmh() > 5.0:
@@ -256,6 +259,11 @@ func _start_shift(up: bool) -> void:
 		_clunk_player.volume_db = linear_to_db(clampf(clunk_volume * _shift_amount * randf_range(0.6, 1.0), 0.01, 1.5))
 		_clunk_player.pitch_scale = randf_range(0.85, 1.15)
 		_clunk_player.play()
+
+
+## 0 for a race gearbox (0.1 s shifts), 1 for a slow road car (0.25 s and more).
+func _slowness() -> float:
+	return clampf((car.shift_time - race_shift) / 0.15, 0.0, 1.0)
 
 
 ## Short gearbox knock, generated here so no sound file is needed.
