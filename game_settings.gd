@@ -68,6 +68,7 @@ const LAP_NAMES := ["Practice", "1 lap", "3 laps", "5 laps", "10 laps"]
 const RIVAL_CHOICES: Array[int] = [0, 3, 6, 9]
 const RIVAL_NAMES := ["Alone", "3 rivals", "6 rivals", "9 rivals"]
 const LEVEL_NAMES := ["Easy", "Normal", "Hard"]
+const RESOLUTIONS: Array[int] = [60, 70, 80, 90, 100]      ## per cent of the screen the 3D view is drawn at
 const MSAA_MODES := [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_8X]
 
 # Driving (aids default to OFF)
@@ -91,6 +92,7 @@ static var level := 1           ## how good they are, index into LEVEL_NAMES
 static var car := 0             ## index into CARS
 static var paints: Array[int] = [0, 3, 1, 0, 0, 0, 0, 0, 0, 0]      ## colour of each car, index into PAINTS
 static var quality := 2     ## graphics quality, index into QUALITY_NAMES
+static var resolution := 100        ## one of RESOLUTIONS
 # action -> Array of physical keycodes
 static var keys := {}
 
@@ -129,6 +131,9 @@ static func load_all() -> void:
 	motion_blur = clampi(int(cfg.get_value("video", "blur", 2)), 0, BLUR_NAMES.size() - 1)
 	camera = int(cfg.get_value("car", "camera", 0))
 	quality = clampi(int(cfg.get_value("video", "quality", 2)), 0, QUALITY_NAMES.size() - 1)
+	resolution = int(cfg.get_value("video", "resolution", 100))
+	if not resolution in RESOLUTIONS:
+		resolution = 100
 	race_length = clampi(int(cfg.get_value("race", "length", 2)), 0, LAP_CHOICES.size() - 1)
 	rivals = clampi(int(cfg.get_value("race", "rivals", 3)), 0, RIVAL_CHOICES.size() - 1)
 	level = clampi(int(cfg.get_value("race", "level", 1)), 0, LEVEL_NAMES.size() - 1)
@@ -163,6 +168,7 @@ static func save_all() -> void:
 	cfg.set_value("video", "look", look)
 	cfg.set_value("video", "quality", quality)
 	cfg.set_value("video", "blur", motion_blur)
+	cfg.set_value("video", "resolution", resolution)
 	cfg.set_value("car", "camera", camera)
 	cfg.set_value("race", "length", race_length)
 	cfg.set_value("race", "rivals", rivals)
