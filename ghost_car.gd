@@ -7,8 +7,8 @@ extends Node3D
 @export var circuit: Circuit
 
 @export_group("Look")
-@export_range(0.0, 1.0) var body := 0.16     ## how solid the ghost is
-@export_range(0.0, 1.0) var edge := 0.6      ## the same along its outline
+@export_range(0.0, 1.0) var body := 0.22     ## how solid the ghost is
+@export_range(0.0, 1.0) var edge := 0.8      ## the same along its outline
 @export var near_hidden := 3.0               ## metres from your car where it is gone, so it never hides the road
 @export var near_full := 11.0                ## metres from where it is fully there
 
