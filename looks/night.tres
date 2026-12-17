@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="LookPreset" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://look_preset.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+label = "Night"
+sun_height = 38.0
+sun_direction = -150.0
+sun_energy = 0.3
+sun_color = Color(0.6, 0.72, 1, 1)
+sun_softness = 1.0
+sky_top = Color(0.02, 0.032, 0.065, 1)
+sky_horizon = Color(0.09, 0.11, 0.17, 1)
+sky_energy = 1.0
+cloud_cover = 0.3
+cloud_color = Color(0.11, 0.125, 0.17, 1)
+cloud_shade = Color(0.035, 0.045, 0.07, 1)
+stars = 1.0
+headlights = true
+floodlights = 20.0
+window_glow = 0.9
+ambient_energy = 3.2
+haze_color = Color(0.06, 0.075, 0.11, 1)
+haze_density = 0.0006
+exposure = 1.5
+contrast = 1.08
+saturation = 1.05

@@ -6,6 +6,8 @@ extends Node3D
 @export var slip_start := 0.2       ## sideways speed / forward speed where smoke starts (raise = less smoke)
 @export var min_speed_kmh := 20.0
 
+var wet := false                    ## on a wet road tyres throw water (rain.gd), not smoke
+
 var _puffs: Array[CPUParticles3D] = []
 
 
@@ -22,7 +24,7 @@ func _ready() -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = dot
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX    # follows the light, so it is dark at night
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	mat.vertex_color_use_as_albedo = true
 	mat.proximity_fade_enabled = true    # no hard edge where a puff meets the ground
@@ -66,7 +68,7 @@ func _physics_process(_delta: float) -> void:
 	var v := car.linear_velocity
 	var side := absf(car.global_transform.basis.x.dot(v))
 	var along := absf(car.global_transform.basis.z.dot(v))
-	var sliding := car.speed_kmh() > min_speed_kmh and side / (along + 2.0) > slip_start
+	var sliding := not wet and car.speed_kmh() > min_speed_kmh and side / (along + 2.0) > slip_start
 
 	var i := 0
 	for child in car.get_children():

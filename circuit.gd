@@ -15,6 +15,26 @@ signal lap_completed(lap_number: int, lap_time: float, is_best: bool)
 const SOLID := ["asphalt", "asph_pitlane", "curb", "grass", "sand", "top2", "barriers1", "tyreswall", "walls2", "jersey"]
 const NOT_SOLID := ["top2_refl"]
 
+## How each ground material is drawn by surface.gdshader (matched like SOLID, first hit wins).
+## The numbers in `puddles` say how much standing water it can hold in the rain.
+const GROUND := {
+	"asphalt": {tint = Color(0.8, 0.81, 0.83), saturation = 0.12, grain_size = 1.4, grain = 0.5, bump = 0.5, patches = 0.22, base_roughness = 0.86, puddles = 1.0},
+	"asph_pitlane": {tint = Color(0.85, 0.86, 0.88), saturation = 0.12, grain_size = 1.4, grain = 0.5, bump = 0.5, patches = 0.22, base_roughness = 0.86, puddles = 1.0},
+	"grass": {tint = Color(0.78, 0.95, 0.62), saturation = 1.15, grain_size = 0.9, grain = 1.3, bump = 1.4, patches = 0.5, base_roughness = 0.95, puddles = 0.0},
+	"top2_refl": {},
+	"top2": {tint = Color(0.31, 0.38, 0.25), saturation = 1.1, grain_size = 0.9, grain = 1.2, bump = 1.2, patches = 0.5, base_roughness = 0.95, puddles = 0.0},
+	"sand": {tint = Color(1.0, 0.93, 0.8), saturation = 0.9, grain_size = 0.7, grain = 0.6, bump = 1.2, patches = 0.3, base_roughness = 0.95, puddles = 0.15},
+}
+## Painted or rubbered surfaces that keep their own material but turn shiny when wet.
+const WET := ["groove", "curb", "walls", "jersey", "barriers"]
+## Flat on the ground or too small to matter: casting a shadow would only cost time.
+const NO_SHADOW := ["asph", "grass", "top2", "sand", "groove", "curb", "cameraman", "misc", "hotellogo", "adv_add", "flag", "distanz"]
+## Glass that lights up at night.
+const WINDOWS := ["hotel.glasses", "newbridge.glasses"]
+
+static var _noise: ImageTexture    ## made once and kept, so a restart does not wait for it again
+static var _scene: PackedScene     ## same for the model
+
 var car: Car
 var lap := 1
 var lap_time := 0.0            ## seconds on the current lap
@@ -29,6 +49,9 @@ var _next_gate := 0
 var _prev_pos := Vector3.ZERO
 var _min_y := 0.0
 var _solid_count := 0
+var _ground: Array[ShaderMaterial] = []
+var _wet := {}                         # material -> its dry roughness
+var _windows: Array[BaseMaterial3D] = []
 
 
 func _ready() -> void:
@@ -45,7 +68,9 @@ func ground_ready() -> void:
 
 
 func _load_model() -> void:
-	var scene := load(model_path) as PackedScene
+	if _scene == null:
+		_scene = load(model_path) as PackedScene
+	var scene := _scene
 	if scene == null:
 		push_error("Circuit: could not load " + model_path)
 		return
@@ -57,6 +82,7 @@ func _load_model() -> void:
 			continue
 		var mat := mi.get_active_material(0)
 		var mname := mat.resource_name.to_lower() if mat else ""
+		_dress(mi, mat as BaseMaterial3D, mname)
 		if not _is_solid(mname):
 			continue
 		var body := StaticBody3D.new()
@@ -65,6 +91,69 @@ func _load_model() -> void:
 		body.add_child(cs)
 		mi.add_child(body)
 		_solid_count += 1
+
+
+## Gives the ground its own shader and sharpens every other texture seen at a low angle.
+func _dress(mi: MeshInstance3D, mat: BaseMaterial3D, mname: String) -> void:
+	if mat == null:
+		return
+	for key in NO_SHADOW:
+		if mname.begins_with(key):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	for key in GROUND:
+		if not mname.begins_with(key):
+			continue
+		var look: Dictionary = GROUND[key]
+		if look.is_empty():
+			return
+		var sm := ShaderMaterial.new()
+		sm.shader = load("res://surface.gdshader")
+		sm.set_shader_parameter("albedo_tex", mat.albedo_texture)
+		sm.set_shader_parameter("uv_scale", Vector2(mat.uv1_scale.x, mat.uv1_scale.y))
+		sm.set_shader_parameter("uv_offset", Vector2(mat.uv1_offset.x, mat.uv1_offset.y))
+		sm.set_shader_parameter("noise_tex", _noise_texture())
+		for p in look:
+			sm.set_shader_parameter(p, look[p])
+		mi.set_surface_override_material(0, sm)
+		_ground.append(sm)
+		return
+	for key in WET:
+		if mname.begins_with(key) and not _wet.has(mat):
+			_wet[mat] = mat.roughness
+	for key in WINDOWS:
+		if mname.begins_with(key) and not _windows.has(mat):
+			_windows.append(mat)
+
+
+func set_wetness(w: float) -> void:
+	for sm in _ground:
+		sm.set_shader_parameter("wetness", w)
+	for mat in _wet:
+		mat.roughness = lerpf(_wet[mat], 0.22, w)
+
+
+func set_window_glow(energy: float) -> void:
+	for mat in _windows:
+		mat.emission_enabled = energy > 0.0
+		mat.emission = Color(1.0, 0.8, 0.55)
+		mat.emission_texture = mat.albedo_texture      # keeps the curtains and frames visible
+		mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		mat.emission_energy_multiplier = energy
+
+
+static func _noise_texture() -> ImageTexture:
+	if _noise == null:
+		var n := FastNoiseLite.new()
+		n.seed = 11
+		n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		n.frequency = 0.02
+		n.fractal_octaves = 5
+		n.fractal_gain = 0.65
+		var img := n.get_seamless_image(512, 512)
+		img.generate_mipmaps()
+		_noise = ImageTexture.create_from_image(img)
+	return _noise
 
 
 func _is_solid(mname: String) -> bool:
@@ -140,6 +229,7 @@ func place_car(c: Car, index: int) -> void:
 	c.linear_velocity = Vector3.ZERO
 	c.angular_velocity = Vector3.ZERO
 	c.global_transform = Transform3D(Basis.looking_at(_tangent(index), Vector3.UP), Vector3(p.x, y + 0.9, p.z))
+	c.reset_physics_interpolation()     # a jump, not a movement
 	_prev_pos = c.global_position
 
 
