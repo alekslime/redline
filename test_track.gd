@@ -223,6 +223,7 @@ func _apply_look() -> void:
 	var l := atmosphere.look
 	rain.set_amount(l.rain)
 	smoke.wet = l.wetness > 0.5
+	car.wetness = l.wetness
 	car.set_headlights(l.headlights)
 	if circuit:
 		circuit.set_wetness(l.wetness)

@@ -24,7 +24,7 @@ extends Resource
 
 @export_group("Weather and lamps")
 @export_range(0.0, 1.0) var rain := 0.0                  ## falling rain and wheel spray
-@export_range(0.0, 1.0) var wetness := 0.0               ## how wet the ground looks (grip does not change)
+@export_range(0.0, 1.0) var wetness := 0.0               ## how wet the ground is: its shine, and the grip (Circuit.FEEL)
 @export var headlights := false
 @export var floodlights := 0.0                           ## brightness of the masts along the track; 0 = off
 @export var window_glow := 0.0                           ## lit windows in the buildings
