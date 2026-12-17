@@ -251,6 +251,7 @@ func _on_view(view: MenuSystem.View) -> void:
 			menu_cam.show_shot("results", true)
 		MenuSystem.View.GARAGE:
 			menu_cam.show_shot("garage")
+			car.set_cabin_detail(true)
 
 
 ## The parts of a look that live outside the sky: rain, wet ground and lamps.
