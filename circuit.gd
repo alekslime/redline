@@ -42,6 +42,10 @@ const NO_SHADOW := ["asph", "grass", "top2", "sand", "groove", "curb", "camerama
 ## Glass that lights up at night.
 const WINDOWS := ["hotel.glasses", "newbridge.glasses"]
 
+const GRID_SLOTS := 10
+const GRID_FIRST := 20.0        ## metres from the start line to the first car
+const GRID_STEP := 8.0          ## metres between one grid position and the next
+
 static var _noise: ImageTexture    ## made once and kept, so a restart does not wait for it again
 static var _scene: PackedScene     ## same for the model
 
@@ -70,7 +74,9 @@ func _ready() -> void:
 	_ensure_input()
 	_load_model()
 	_build_gates()
-	_add_start_line()
+	var grid := StartGrid.new()
+	grid.circuit = self
+	add_child(grid)
 
 
 ## Awaiting this lets the physics server register the new collision before the car is placed.
@@ -202,22 +208,25 @@ func _tangent(i: int) -> Vector3:
 	return t.normalized()
 
 
-func _add_start_line() -> void:
-	var img := Image.create(32, 2, false, Image.FORMAT_RGB8)
-	for x in 32:
-		for y in 2:
-			img.set_pixel(x, y, Color.WHITE if (x + y) % 2 == 0 else Color.BLACK)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = ImageTexture.create_from_image(img)
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	var line := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(16.0, 0.03, 1.2)
-	line.mesh = box
-	line.material_override = mat
-	var d := _gate_dir[0]
-	line.transform = Transform3D(Basis.looking_at(d, Vector3.UP), _gate_pos[0] + Vector3.UP * 0.05)
-	add_child(line)
+## A place on the racing line, `metres` after the start line (negative = before it), facing along the track.
+func along(metres: float) -> Transform3D:
+	var n := _line.size()
+	var i := 0
+	var left := absf(metres)
+	var dir := 1 if metres >= 0.0 else -1
+	while true:
+		var step := _line[posmod(i, n)].distance_to(_line[posmod(i + dir, n)])
+		if left <= step:
+			var p := _line[posmod(i, n)].lerp(_line[posmod(i + dir, n)], left / maxf(step, 0.01))
+			return Transform3D(Basis.looking_at(_tangent(posmod(i, n)), Vector3.UP), p)
+		left -= step
+		i += dir
+	return Transform3D.IDENTITY
+
+
+## Where the car of grid position `slot` stands (0 = pole, on the left), two by two behind the line.
+func grid_slot(slot: int) -> Transform3D:
+	return along(-GRID_FIRST - slot * GRID_STEP).translated_local(Vector3(-3.3 if slot % 2 == 0 else 4.0, 0.0, 0.0))
 
 
 func _ensure_input() -> void:
@@ -238,21 +247,23 @@ func ground_y(pos: Vector3, fallback: float) -> float:
 
 ## Puts the car on the line at point `index`, facing along the track.
 func place_car(c: Car, index: int) -> void:
-	var n := _line.size()
-	index = posmod(index, n)
-	var p := _line[index]
-	var y := ground_y(p, p.y)
+	index = posmod(index, _line.size())
+	_stand(c, Transform3D(Basis.looking_at(_tangent(index), Vector3.UP), _line[index]))
+
+
+func _stand(c: Car, at: Transform3D) -> void:
+	at.origin.y = ground_y(at.origin, at.origin.y) + 0.9
 	c.linear_velocity = Vector3.ZERO
 	c.angular_velocity = Vector3.ZERO
-	c.global_transform = Transform3D(Basis.looking_at(_tangent(index), Vector3.UP), Vector3(p.x, y + 0.9, p.z))
+	c.global_transform = at
 	c.reset_physics_interpolation()     # a jump, not a movement
 	_prev_pos = c.global_position
 
 
-## Start of the race: 20 m before the start line, so the first lap starts the clock as you cross it.
+## Start of the race: pole position, 20 m before the start line, so the first lap starts the clock as you cross it.
 func spawn(c: Car) -> void:
 	car = c
-	place_car(c, -4)
+	_stand(c, grid_slot(0))
 
 
 ## A spot on the ground `ahead` metres further along the lap than `pos`, and `side` metres off the line.
