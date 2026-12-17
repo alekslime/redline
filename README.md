@@ -24,6 +24,7 @@ Choose one in the garage (up and down switch between cars and paint).
 | | Drive | Power | Top speed |
 |---|---|---|---|
 | Maserati GT3 | rear wheels | race engine | 205 km/h |
+| Range Rover Evoque (2011) | all four wheels | 240 hp | 185 km/h on this track |
 | Opel Zafira 1.8 (2002) | front wheels | 125 hp | 190 km/h |
 | Porsche 911 GT3 RS (992) | rear wheels | 525 hp | 234 km/h on this track |
 | Mercedes S 500 (W140) | rear wheels | 320 hp | 196 km/h on this track |
@@ -56,6 +57,7 @@ All keys can be changed in Settings > Controls.
 - Car: "Dodge Challenger 1970" by Artem P, https://sketchfab.com/3d-models/dodge-challenger-1970-915d29c2e6af4ef8a48a93337835f3c8, CC BY 4.0. Changed: size, tyre and tail light materials, paint colours
 - Car: "Mercedes S-Class" by dmas, https://sketchfab.com/3d-models/mercedes-s-class-581e6ce2ba48448a96dc3512d9385bc2, CC BY 4.0. Changed: paint colours, tail light glow
 - Car: "Porsche 911 GT3 RS Weissach" by VTDAT23, https://sketchfab.com/3d-models/porsche-911-gt3-rs-weissach-549c25c48c474274be5373f1f2fe20a8, CC BY 4.0. Changed: paint colours, lights
+- Car: "2011 Land Rover Range Rover Evoque" by Ddiaz Design, https://sketchfab.com/3d-models/2011-land-rover-range-rover-evoque-3454824aab8545578f6a155d64dea273, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: size, tyre material, paint colours, lights
 - V8 and flat-six sound: cut from recordings of the engine simulator at https://keir.is/revving by @probabletrain
 - Track: "Silverstone Circuit 2024 layout" by Dave Love SketchFab, https://sketchfab.com/3d-models/silverstone-circuit-2024-layout-bbaf4b12d5244c76998fd44f771fc0b3, CC BY 4.0
 - Font: Saira, SIL Open Font License (fonts/Saira-OFL.txt)

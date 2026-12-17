@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-17, step 17: Range Rover Evoque
+- Sixth car: the 2011 three-door Evoque. 2.0 turbo, 340 Nm, 240 hp, 6 gears, 1,640 kg. 0-100 in 6.8 s, dry and wet alike.
+- Four-wheel drive (`four_wheel_drive` in `car_spec.gd`): each wheel gets a quarter of the push. Nothing changes for the other cars.
+- Colours: Firenze red, Fuji white, Colima lime, Mauritius blue, Ipanema sand, Orkney grey, Santorini black.
+- Lamps painted on a picture behind clear glass can light up (`tail_picture_material`).
+- The car names in the garage share the width of the screen, so six fit.
+- Its model may not be used commercially (CC BY-NC-SA 4.0).
+
 ## 2026-12-17, step 16: Porsche 911 GT3 RS
 - Fifth car: the 992 GT3 RS with a full cockpit. 4.0 flat six, 465 Nm, 525 hp, 7 gears, red line at 9,000 rpm, 1,450 kg, rear-wheel drive. 0-100 in 2.9 s, computer lap 2:20.
 - Its own sound: 14 loops cut from a recording of a flat six.
