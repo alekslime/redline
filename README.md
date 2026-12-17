@@ -28,6 +28,9 @@ Choose one in the garage (up and down switch between cars and paint).
 
 To add a car, copy a file in `cars/`, fill in its numbers (explained in `car_spec.gd`) and add it to `CARS` in `game_settings.gd`.
 
+## Best laps
+The game saves the best lap of every car, dry and wet, and shows it as a see-through ghost to race against.
+
 ## Controls
 All keys can be changed in Settings > Controls.
 
