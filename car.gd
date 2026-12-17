@@ -121,7 +121,9 @@ var drag: float
 var air_damping: float
 
 var held := false                             ## waiting on the grid: the engine revs, the car stays put
+var driver: RacingDriver                     ## a computer driver; null = the keyboard
 var throttle_in := 0.0
+var brake_in := 0.0
 var contacts := 0
 var gear := 1
 var rpm := 1000.0
@@ -564,13 +566,21 @@ func _physics_process(delta: float) -> void:
 	var fwd_speed := fwd.dot(linear_velocity)
 	var speed := absf(fwd_speed)
 
-	throttle_in = Input.get_action_strength("accelerate")
-	var brake_in := Input.get_action_strength("brake")
-	var steer_in := Input.get_axis("steer_right", "steer_left")
-	var hand := Input.get_action_strength("handbrake")
+	var steer_in := 0.0
+	var hand := 0.0
+	if driver:
+		driver.drive(delta)
+		throttle_in = driver.throttle
+		brake_in = driver.brake
+		steer_in = driver.steer
+	else:
+		throttle_in = Input.get_action_strength("accelerate")
+		brake_in = Input.get_action_strength("brake")
+		steer_in = Input.get_axis("steer_right", "steer_left")
+		hand = Input.get_action_strength("handbrake")
 
 	for key in ["toggle_tc", "toggle_abs", "toggle_esp"]:
-		if Input.is_action_just_pressed(key):
+		if _pressed(key):
 			match key:
 				"toggle_tc": tc_on = not tc_on
 				"toggle_abs": abs_on = not abs_on
@@ -603,14 +613,14 @@ func _physics_process(delta: float) -> void:
 	rpm = maxf(speed / wheel_radius * _total_ratio(gear) * 60.0 / TAU, idle_rpm)
 	_shift_timer = maxf(_shift_timer - delta, 0.0)
 
-	if Input.is_action_just_pressed("toggle_manual"):
+	if _pressed("toggle_manual"):
 		manual = not manual
 
 	if _shift_timer <= 0.0 and not in_reverse:
 		if manual:
-			if Input.is_action_just_pressed("shift_up") and gear < gear_ratios.size():
+			if _pressed("shift_up") and gear < gear_ratios.size():
 				_shift_to(gear + 1)
-			elif Input.is_action_just_pressed("shift_down") and gear > 1:
+			elif _pressed("shift_down") and gear > 1:
 				if rpm * gear_ratios[gear - 2] / gear_ratios[gear - 1] < redline_rpm:
 					_shift_to(gear - 1)
 		else:
@@ -688,7 +698,7 @@ func _physics_process(delta: float) -> void:
 		apply_torque(Vector3.UP * -push * spin_guard * mass)
 
 	# --- Speed-Sensitive Steering ---
-	var limit := lerpf(max_steer, min_steer, clampf(speed / steer_fade_speed, 0.0, 1.0))
+	var limit := steer_limit(speed)
 
 	if sliding:
 		limit = max_steer
@@ -704,8 +714,18 @@ func _physics_process(delta: float) -> void:
 	apply_central_force(-linear_velocity * linear_velocity.length() * drag)
 
 	# --- Reset ---
-	if Input.is_action_just_pressed("reset_car"):
+	if _pressed("reset_car"):
 		reset_upright()
+
+
+## How far the front wheels turn at full lock, in radians; less the faster you go.
+func steer_limit(speed: float) -> float:
+	return lerpf(max_steer, min_steer, clampf(speed / steer_fade_speed, 0.0, 1.0))
+
+
+## A key that was just pressed, unless the computer drives this car.
+func _pressed(action: String) -> bool:
+	return driver == null and Input.is_action_just_pressed(action)
 
 
 ## Looks up the surface under each wheel. A wheel in the air keeps what it had.
@@ -800,7 +820,7 @@ func _plough() -> void:
 ## Brakes are set for dry asphalt. With less grip they can do less, and a wheel that locks does worse still: ABS prevents that.
 func _brake_grip(w: VehicleWheel3D) -> float:
 	var g := _grip[(_front + _rear).find(w)]
-	if abs_on and g < 0.99 and Input.get_action_strength("brake") > 0.5 and linear_velocity.length() > 3.0:
+	if abs_on and g < 0.99 and brake_in > 0.5 and linear_velocity.length() > 3.0:
 		abs_active = true
 	return g if abs_on else g * lerpf(1.0, lock_loss, clampf((1.0 - g) * 2.0, 0.0, 1.0))
 
