@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-17, step 9: effects
+- Smoke, dust and spray share one ragged cloud (`puff.gd`, `puff.gdshader`). It is lit from above, follows the car for a moment, and fades close to the camera.
+- Tyre smoke gets thicker the harder the car slides.
+- Grass and gravel throw up dust and small bits, each in its own colour. In the rain only dark bits fly.
+- Every wheel leaves a track in grass and gravel.
+- In the rain all four wheels throw spray, the rear ones most.
+- Exhaust pops are orange flames instead of two white blobs.
+- No change to how the cars drive.
+
 ## 2026-12-17, step 8: track details
 - Start line and ten grid boxes are painted onto the road and follow it; the old line floated. The race starts from pole position, left of the middle.
 - Grass and gravel are laid out in real metres, so they are no longer stretched. Kerbs got grain.
