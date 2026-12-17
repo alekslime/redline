@@ -45,6 +45,9 @@ const WET := ["groove", "curb", "walls", "jersey", "barriers"]
 const NO_SHADOW := ["asph", "grass", "top2", "sand", "groove", "curb", "cameraman", "misc", "hotellogo", "adv_add", "flag", "distanz"]
 ## Glass that lights up at night.
 const WINDOWS := ["hotel.glasses", "newbridge.glasses"]
+## Outdoor metal is dull. Smoother or more metallic than this, the sun flashes on it in white blobs. Not for glass.
+const SMOOTHEST := 0.6
+const MOST_METALLIC := 0.3
 
 const GRID_SLOTS := 10
 const GRID_FIRST := 20.0        ## metres from the start line to the first car
@@ -144,6 +147,9 @@ func _dress(mi: MeshInstance3D, mat: BaseMaterial3D, mname: String) -> void:
 		mi.set_surface_override_material(0, sm)
 		_ground.append(sm)
 		return
+	if not mname.contains("glass") and mname != "top2_refl.001":
+		mat.roughness = maxf(mat.roughness, SMOOTHEST)
+		mat.metallic = minf(mat.metallic, MOST_METALLIC)
 	for key in WET:
 		if mname.begins_with(key) and not _wet.has(mat):
 			_wet[mat] = mat.roughness
