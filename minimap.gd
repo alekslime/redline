@@ -5,6 +5,7 @@ extends Control
 
 @export var circuit: Circuit
 @export var car: Car
+@export var rivals: Rivals
 @export var scale_factor := 648.0 / 941.0
 
 const BOX := Vector2(220.0, 230.0)
@@ -59,6 +60,11 @@ func _draw() -> void:
 	draw_polyline(loop, UiStyle.slab(0.6), 9.0, true)
 	draw_polyline(loop, UiStyle.dim(0.95), 4.0, true)
 	draw_circle(_pts[0], 5.0, Color.WHITE)
+	if rivals:
+		for r in rivals.field:
+			if not r.is_you():
+				draw_circle(_map(r.car.global_position), 7.0, UiStyle.BLACK, true, -1.0, true)
+				draw_circle(_map(r.car.global_position), 5.0, Color.WHITE, true, -1.0, true)
 	var f := -car.global_transform.basis.z
 	var a := atan2(f.z, f.x)
 	var c := _map(car.global_position)

@@ -18,6 +18,7 @@ signal car_previewed(index: int)            ## index into GameSettings.CARS
 enum View { NONE, MAIN, CONDITIONS, GARAGE, PAUSE, SETTINGS, RESULTS }
 
 @export var car: Car
+var rivals: Rivals            ## the opponents, for the results
 @export var subtitle := ""
 
 const MARGIN := 64.0
@@ -40,6 +41,8 @@ var _list: MenuList
 var _panel: PanelContainer
 var _look_cards: HBoxContainer
 var _lap_cards: HBoxContainer
+var _rival_cards: HBoxContainer
+var _rival_buttons: Array[MenuCard] = []
 var _table: ResultTable
 var _paint_cards: HBoxContainer
 var _car_cards: HBoxContainer
@@ -100,8 +103,13 @@ func show_garage() -> void:
 
 ## The race is over. `lap_times` in order, `total` from the start lights to the flag.
 func show_results(lap_times: Array[float], total: float) -> void:
-	_table.show_times(lap_times, total)
-	_open(View.RESULTS, "FINISHED", "%s      %s      %s" % [subtitle, car.spec.label.to_upper(), GameSettings.LOOK_NAMES[GameSettings.look].to_upper()], [
+	var head := "FINISHED"
+	if rivals and rivals.active():
+		_table.show_order(rivals)
+		head = "YOU WIN" if rivals.place() == 1 else "YOU FINISHED %s" % ["1ST", "2ND", "3RD"][rivals.place() - 1] if rivals.place() < 4 else "YOU FINISHED %dTH" % rivals.place()
+	else:
+		_table.show_times(lap_times, total)
+	_open(View.RESULTS, head, "%s      %s      %s" % [subtitle, car.spec.label.to_upper(), GameSettings.LOOK_NAMES[GameSettings.look].to_upper()], [
 		["RACE AGAIN", _restart],
 		["MAIN MENU", _to_main],
 	])
@@ -243,6 +251,7 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 	_panel.visible = view == View.SETTINGS
 	_look_cards.visible = view == View.CONDITIONS
 	_lap_cards.visible = view == View.CONDITIONS
+	_rival_cards.visible = view == View.CONDITIONS
 	_paint_cards.visible = view == View.GARAGE
 	_car_cards.visible = view == View.GARAGE
 	_foot.visible = view == View.CONDITIONS or view == View.GARAGE
@@ -283,7 +292,22 @@ func _on_lap_focus(i: int) -> void:
 		_choose_laps(i)
 
 
+## The first cards are how many opponents, the others how good they are.
+func _choose_rivals(i: int) -> void:
+	if i < GameSettings.RIVAL_NAMES.size():
+		GameSettings.rivals = i
+	else:
+		GameSettings.level = i - GameSettings.RIVAL_NAMES.size()
+	GameSettings.save_all()
+	_mark_laps()
+
+
 func _mark_laps() -> void:
+	for n in _rival_buttons.size():
+		var count := GameSettings.RIVAL_NAMES.size()
+		_rival_buttons[n].marked = n == GameSettings.rivals or n - count == GameSettings.level
+		# Practice has no opponents
+		_rival_buttons[n].modulate.a = 1.0 if GameSettings.race_length > 0 else 0.4
 	for n in _lap_cards.get_child_count():
 		(_lap_cards.get_child(n) as MenuCard).marked = n == GameSettings.race_length
 	for c in _look_cards.get_children():
@@ -447,7 +471,7 @@ func _build_cover() -> void:
 func _refresh_hint() -> void:
 	match screen:
 		View.CONDITIONS:
-			_hint.text = "Left / right  choose      Up / down  laps or conditions      Enter  race      Esc  back"
+			_hint.text = "Left / right  choose      Up / down  rivals, laps or conditions      Enter  race      Esc  back"
 		View.GARAGE:
 			_hint.text = "Left / right  choose      Up / down  car or paint      Enter  keep      Esc  back"
 		View.SETTINGS:
@@ -480,6 +504,20 @@ func _build_cards() -> void:
 			_choose_laps(i)
 			_focus_look())
 		_lap_cards.add_child(c)
+	_rival_cards = _card_row(44.0)
+	_rival_cards.offset_top -= 236.0
+	_rival_cards.offset_bottom -= 236.0
+	for i in GameSettings.RIVAL_NAMES.size() + GameSettings.LEVEL_NAMES.size():
+		var count := GameSettings.RIVAL_NAMES.size()
+		if i == count:
+			var space := Control.new()
+			space.custom_minimum_size.x = 24.0
+			_rival_cards.add_child(space)
+		var c := MenuCard.new(GameSettings.RIVAL_NAMES[i] if i < count else GameSettings.LEVEL_NAMES[i - count], Vector2(120 if i < count else 100, 44))
+		c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		c.pressed.connect(_choose_rivals.bind(i))
+		_rival_buttons.append(c)
+		_rival_cards.add_child(c)
 	_table = ResultTable.new()
 	_table.position = Vector2(MARGIN, 160.0)
 	_table.visible = false
