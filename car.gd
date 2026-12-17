@@ -18,7 +18,7 @@ extends VehicleBody3D
 @export var track := 1.8
 @export var wheel_radius := 0.34
 @export var axle_height := 0.55               ## raise/lower to change ride height
-@export var car_mass := 1300.0
+@export var car_mass := 1800.0
 @export var center_of_mass_offset := Vector3(0.0, 0.25, -0.1)
 
 @export_group("Drive (real newtons)")
@@ -29,7 +29,7 @@ extends VehicleBody3D
 @export var coast_decel := 1.5                ## m/s^2 slowdown when no pedals pressed
 
 @export_group("Engine & Gearbox")
-@export var peak_torque := 900.0              ## Nm
+@export var peak_torque := 1200.0              ## Nm
 @export var idle_rpm := 1000.0
 @export var redline_rpm := 7500.0
 @export var upshift_rpm := 7000.0             ## auto mode
@@ -48,12 +48,12 @@ extends VehicleBody3D
 @export var steer_return_speed := 3.0
 
 @export_group("Grip & Suspension")
-@export var front_grip := 2.2                 ## keep grip BELOW the tip-over limit; front > rear = understeer
-@export var rear_grip := 2.0
+@export var front_grip := 2.4              ## keep grip BELOW the tip-over limit; front > rear = understeer
+@export var rear_grip := 2.3
 @export var suspension_stiffness := 60.0
 @export var damping_compression := 3.0
 @export var damping_relaxation := 3.6
-@export var roll_influence := 0.05
+@export var roll_influence := 0.2
 
 @export_group("Handbrake drift")
 @export var drift_grip_loss := 0.5           ## rear grip lost while the handbrake is held (higher = slidier)
@@ -69,7 +69,7 @@ extends VehicleBody3D
 @export var esp_strength := 6.0               ## how hard ESP pulls the car straight
 
 @export_group("Aero")
-@export var downforce := 0.80
+@export var downforce := 0.90
 @export var drag := 0.34
 
 var throttle_in := 0.0
@@ -354,11 +354,11 @@ func _physics_process(delta: float) -> void:
 ## ABS: 1 = full brake. Lower when this wheel is slipping (skidinfo below 1 means it lost grip).
 func _abs_factor(w: VehicleWheel3D, brake_in: float) -> float:
 	if not abs_on or brake_in <= 0.0 or not w.is_in_contact():
-		return 1.0
-	var grip := w.get_skidinfo()
+		return 1.0 
+	var grip := w.get_skidinfo() 
 	if grip >= 0.85:
 		return 1.0
-	abs_active = true
+	abs_active = true 
 	return clampf((grip - 0.3) / 0.55, 0.2, 1.0)
 
 
