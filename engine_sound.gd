@@ -25,6 +25,7 @@ signal popped(strength: float, big: bool)   # exhaust_flames.gd listens to this
 @export_range(0.0, 1.5) var crackle_volume := 0.8
 @export var crackle_min_rpm := 3500.0          ## no crackle below this rpm
 @export_range(0.0, 1.0) var decel_crackle := 0.5   ## how often it burbles while engine-braking at high rpm (0 = off)
+@export var pop_pitch_spread := 0.12           ## real recordings sound wrong when pitched far; +- this much
 
 @export_group("Gear shifts")
 @export_range(0.0, 1.0) var clutch_dip := 0.35        ## engine loudness while the clutch is in (1 = no dip)
@@ -92,7 +93,8 @@ const SETS := {
 }
 const TOP_PITCH := 293.0   ## base pitch (Hz) that the car's sound_top_rpm maps to
 const BUS_NAME := "EngineBus"
-const POP_COUNT := 8
+const POP_COUNT := 16           ## pop_*.wav: real cracks cut from the flat six recording, quiet to loud
+const BIG_POPS := 4             ## the last ones are the loud bangs
 const POP_VOICES := 10
 
 var _loops: Array = []       # the rows of SETS for this car
@@ -339,7 +341,7 @@ func _next_pop_in_cluster() -> void:
 
 func _small_pop_index() -> int:
 	if _bag.is_empty():
-		for i in mini(5, _pops.size()):
+		for i in maxi(_pops.size() - BIG_POPS, 1):
 			_bag.append(i)
 		_bag.shuffle()
 		if _bag.size() > 1 and _bag.back() == _last_pop:
@@ -354,9 +356,9 @@ func _play_pop(strength: float, big: bool) -> void:
 	popped.emit(strength, big)
 	var p := _pop_players[_pop_next]
 	_pop_next = (_pop_next + 1) % _pop_players.size()
-	var idx := randi_range(5, mini(7, _pops.size() - 1)) if big and _pops.size() > 5 else _small_pop_index()
+	var idx := randi_range(_pops.size() - BIG_POPS, _pops.size() - 1) if big and _pops.size() > BIG_POPS else _small_pop_index()
 	p.stream = _pops[idx]
-	p.pitch_scale = randf_range(0.7, 1.35)
+	p.pitch_scale = randf_range(1.0 - pop_pitch_spread, 1.0 + pop_pitch_spread)
 	p.volume_db = linear_to_db(clampf(strength * crackle_volume, 0.01, 2.0))
 	p.play()
 
