@@ -19,6 +19,7 @@ const ACTIONS := [
 	["toggle_abs", "ABS"],
 	["toggle_esp", "ESP"],
 	["change_camera", "Change camera"],
+	["look_back", "Look back (hold)"],
 	["reset_car", "Flip car upright"],
 	["reset_track", "Back to the track"],
 ]
@@ -36,6 +37,7 @@ const DEFAULT_KEYS := {
 	"toggle_abs": [KEY_2],
 	"toggle_esp": [KEY_3],
 	"change_camera": [KEY_C],
+	"look_back": [KEY_B],
 	"reset_car": [KEY_R],
 	"reset_track": [KEY_T],
 }
@@ -51,7 +53,10 @@ const PAINTS := [
 	["Silver", Color(0.6, 0.61, 0.63)],
 	["Midnight blue", Color(0.04, 0.11, 0.32)],
 	["Racing green", Color(0.02, 0.2, 0.11)],
+	["Race livery", Color(0.02, 0.2, 0.5)],      # the model's own design; see LIVERY
 ]
+const LIVERY := 6           ## index in PAINTS of the livery
+const BLUR_NAMES := ["Off", "Light", "Strong"]
 const MSAA_MODES := [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_8X]
 
 # Driving (aids default to OFF)
@@ -66,7 +71,8 @@ static var fullscreen := false
 static var vsync := true
 static var msaa := 1
 static var look := 0        ## time of day, index into LOOK_NAMES
-static var motion_blur := true
+static var motion_blur := 2     ## index into BLUR_NAMES
+static var camera := 0          ## last camera used, see ChaseCamera.Mode
 static var paint := 0       ## car colour, index into PAINTS
 static var quality := 2     ## graphics quality, index into QUALITY_NAMES
 # action -> Array of physical keycodes
@@ -86,7 +92,8 @@ static func load_all() -> void:
 	vsync = cfg.get_value("video", "vsync", true)
 	msaa = clampi(int(cfg.get_value("video", "msaa", 1)), 0, MSAA_MODES.size() - 1)
 	look = clampi(int(cfg.get_value("video", "look", 0)), 0, LOOK_NAMES.size() - 1)
-	motion_blur = cfg.get_value("video", "motion_blur", true)
+	motion_blur = clampi(int(cfg.get_value("video", "blur", 2)), 0, BLUR_NAMES.size() - 1)
+	camera = int(cfg.get_value("car", "camera", 0))
 	quality = clampi(int(cfg.get_value("video", "quality", 2)), 0, QUALITY_NAMES.size() - 1)
 	paint = clampi(int(cfg.get_value("car", "paint", 0)), 0, PAINTS.size() - 1)
 	keys = {}
@@ -114,7 +121,8 @@ static func save_all() -> void:
 	cfg.set_value("video", "msaa", msaa)
 	cfg.set_value("video", "look", look)
 	cfg.set_value("video", "quality", quality)
-	cfg.set_value("video", "motion_blur", motion_blur)
+	cfg.set_value("video", "blur", motion_blur)
+	cfg.set_value("car", "camera", camera)
 	cfg.set_value("car", "paint", paint)
 	for action in keys:
 		cfg.set_value("controls", action, keys[action])
