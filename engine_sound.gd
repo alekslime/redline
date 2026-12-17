@@ -4,7 +4,7 @@ signal popped(strength: float, big: bool)   # exhaust_flames.gd listens to this
 ## Sample-based engine sound built from your engine_capture recording.
 ## Seamless loops (idle, free-rev, on-throttle pulls, off-throttle decel) are blended by rpm,
 ## pitch-matched, and cross-faded between the on-throttle and off-throttle banks by the throttle.
-## Also: exhaust crackle (pops on lift-off, upshifts and long decel) and a rev limiter at redline.
+## Also: exhaust crackle (pops on lift-off, on every shift and during long decel) and a rev limiter at redline.
 ## Put all engine_*.wav and pop_*.wav files in res://audio/ and set `car` (test_track.gd already does).
 
 @export var car: Car
@@ -25,6 +25,9 @@ signal popped(strength: float, big: bool)   # exhaust_flames.gd listens to this
 @export_range(0.0, 1.5) var crackle_volume := 0.8
 @export var crackle_min_rpm := 3500.0          ## no crackle below this rpm
 @export_range(0.0, 1.0) var decel_crackle := 0.5   ## how often it burbles while engine-braking at high rpm (0 = off)
+@export_range(0.0, 1.0) var lift_crackle := 0.95    ## chance of a burst when you lift off above crackle_min_rpm
+@export_range(0.0, 1.0) var upshift_crack := 0.9    ## chance of a crack as the ignition cuts for an upshift
+@export_range(0.0, 1.0) var downshift_crackle := 0.85    ## chance of a burble after the blip of a downshift
 @export var pop_pitch_spread := 0.12           ## real recordings sound wrong when pitched far; +- this much
 
 @export_group("Gear shifts")
@@ -298,14 +301,24 @@ func _update_crackle(delta: float, rpm: float, rpm_t: float) -> void:
 		if _prev_throttle > 0.4 and throttle < 0.1 and rpm > crackle_min_rpm:
 			# every lift-off differs: length, delay before the first pop, sometimes nothing
 			_overrun_len = lerpf(0.4, 1.8, rpm_t) * randf_range(0.5, 1.4)
-			_overrun_left = _overrun_len if randf() < 0.8 else 0.0
+			_overrun_left = _overrun_len if randf() < lift_crackle else 0.0
 			_pop_timer = randf_range(0.0, 0.25)
 			_cluster_left = 0
 			_shift_burst = false
-		if gear > _prev_gear and rpm > crackle_min_rpm and throttle > 0.3 and randf() < 0.6:
+		# Upshift: the ignition cuts for a moment, and the unburnt fuel goes off in the exhaust
+		if gear > _prev_gear and rpm > crackle_min_rpm and randf() < upshift_crack:
+			_play_pop(lerpf(0.6, 1.0, rpm_t), randf() < 0.3 + 0.5 * rpm_t)
 			_overrun_len = randf_range(0.08, 0.3)
-			_cluster_left = 0
+			_cluster_left = randi_range(1, 3)
+			_pop_timer = randf_range(0.02, 0.05)
 			_overrun_left = maxf(_overrun_left, _overrun_len)
+			_shift_burst = true
+		# Downshift under braking: the blip, then a burble as the revs fall
+		if gear < _prev_gear and gear > 0 and rpm > crackle_min_rpm - 500.0 and throttle < 0.3 and randf() < downshift_crackle:
+			_overrun_len = randf_range(0.3, 0.7)
+			_overrun_left = maxf(_overrun_left, _overrun_len)
+			_pop_timer = randf_range(0.06, 0.12)       # after the blip
+			_cluster_left = 0
 			_shift_burst = true
 		if throttle > 0.3 and not _shift_burst:
 			_overrun_left = 0.0
