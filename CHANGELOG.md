@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-17, step 12: frame rate (in progress)
+- `tools/profile.gd` measures what each part of the picture costs.
+- Fixed: motion blur did nothing but print errors when anti-aliasing was off.
+- Fixed: crash sparks turned into big orange squares in the motion blur.
+
 ## 2026-12-17, step 11: a full grid
 - Up to nine opponents in your car model, each with its own colour and name. You start last. Choose how many and how good in the RACE menu; practice is alone.
 - They overtake, defend nothing, and take risks: late braking and squeezing past. Stuck cars turn round or are put back on the road.
