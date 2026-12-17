@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-18, step 21: exhaust sound
+- Real pops: 16 cracks cut from the flat six recording (12 small, 4 loud bangs) replace the made-up ones. Pitch varies by only 12 %, so they still sound real.
+- A crack on 9 of 10 upshifts as the ignition cuts, a burble after most downshifts under braking, and a burst after almost every lift-off above 3,500 rpm.
+- The flat six's and the V8's low-rev loops last half a second instead of 0.2 s; the short ones buzzed. Four loops now cover 3,700 to 6,900 rpm on the flat six.
+- Gear changes take as long as the car's own gearbox: a short, shallow cut in race cars, a slower clutch dip in road cars. No clumsy shifts in race cars.
+- Opponents crackle on lift-off and upshifts, heard from where their car is.
+- From the cockpit the engine and pops are duller and a little quieter; the bonnet camera is in between.
+- All loops were checked for clicks where they start over: none.
+
 ## 2026-12-18, step 20: new speedometer
 - No round dial any more: a flat panel in the style of the lap times, bottom right.
 - A straight rev bar on top fills to the right, turns red 1,000 rpm before the redline and blinks at the limiter; thin cuts mark every 1,000 rpm.

@@ -39,6 +39,8 @@ The graphics quality setting (low, medium, high, ultra) started with step 1 (sha
 - Step 4: grass is stretched beside some kerbs; the start line floats as a bright box.
 
 ## Support work, only when a visual step needs it or the user asks
+- [x] Exhaust sound: real pops, pops on shifts, longer loops, shifts per gearbox, cockpit sound (2026-12-18)
+- [ ] Sound: recordings with steady revs would make better low-rev loops than a quick rev-up
 - [ ] Racing line: measures 6.45 km (the brief said 6.9) against the real 5.9 km, and it runs off the road in places (points 420 and 800)
 - [ ] Lap limit
 - [ ] Zafira: an engine recording of its own
