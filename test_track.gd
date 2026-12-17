@@ -19,6 +19,7 @@ var marks: SkidMarks
 var menu_cam: MenuCamera
 var hud: CanvasLayer
 var notice: Notice
+var ghost: GhostCar             ## only on the circuit
 var race: Race                  ## only on the circuit
 var start_lights: StartLights
 var _car_shown := 0         # index into GameSettings.CARS; the garage can show one that is not chosen yet
@@ -123,6 +124,10 @@ func _ready() -> void:
 	notice = Notice.new()
 	hud.add_child(notice)
 	if circuit:
+		ghost = GhostCar.new()
+		ghost.car = car
+		ghost.circuit = circuit
+		add_child(ghost)
 		race = Race.new()
 		race.car = car
 		race.circuit = circuit
@@ -176,6 +181,12 @@ func _on_option(key: String, value) -> void:
 		"quality": atmosphere.set_quality(value)
 
 
+## A lap time only means something against the same car in the same weather.
+func _use_record() -> void:
+	if ghost:
+		ghost.use_record(LapRecords.key(GameSettings.CARS[_car_shown], atmosphere.look.wetness > 0.5))
+
+
 func _show_look(index: int) -> void:
 	atmosphere.set_look(index)
 	_apply_look()
@@ -187,8 +198,7 @@ func _show_car(index: int) -> void:
 		car.set_spec(load(GameSettings.CARS[index]))
 		car.reset_physics_interpolation()
 		cam.snap_to_target()
-		if circuit:
-			circuit.best_time = -1.0      # a lap time only means something against the same car
+		_use_record()
 	_show_paint(GameSettings.paints[index])
 
 
@@ -224,6 +234,7 @@ func _apply_look() -> void:
 	rain.set_amount(l.rain)
 	smoke.wet = l.wetness > 0.5
 	car.wetness = l.wetness
+	_use_record()
 	car.set_headlights(l.headlights)
 	if circuit:
 		circuit.set_wetness(l.wetness)
