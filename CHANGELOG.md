@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-17, step 7: ghost car and saved best laps
+- The best lap of every car is saved (user://best_laps), separately for dry and wet, and survives closing the game.
+- A see-through car drives that lap again beside you. It fades out when it is closer than 11 m, so it never hides the road.
+- The HUD shows the gap to it at your place on the track: + (with a red mark) is behind, - is ahead.
+- Settings > Driving > "Ghost of your best lap" switches it off.
+- A lap in which the weather changed between dry and wet can't become the best one.
+- Motion blur can keep two cars sharp.
+
 ## 2026-12-17, step 6: grip depends on the surface
 - Every wheel reads the ground under it. Share of the car's dry-asphalt grip, in `Circuit.FEEL`:
   asphalt 1.0 dry / 0.74 wet, kerb 1.0 / 0.62, grass 0.50 / 0.36, sand 0.45 / 0.42.
