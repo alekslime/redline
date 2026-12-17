@@ -15,6 +15,7 @@ var circuit: Circuit
 var menu: MenuSystem
 var top_bar: TopBar
 var gauge: Speedometer
+var atmosphere: Atmosphere
 
 
 func _ready() -> void:
@@ -122,6 +123,8 @@ func _on_option(key: String, value) -> void:
 		"mph":
 			gauge.use_mph = value
 			top_bar.use_mph = value
+		"look": atmosphere.set_look(value)
+		"quality": atmosphere.set_quality(value)
 
 
 func _reload(skip: bool) -> void:
@@ -131,24 +134,8 @@ func _reload(skip: bool) -> void:
 
 
 func _build_world() -> void:
-	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	var sky := Sky.new()
-	sky.sky_material = ProceduralSkyMaterial.new()
-	e.background_mode = Environment.BG_SKY
-	e.sky = sky
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	e.glow_enabled = true              # bright lights bloom (brake lights, flames)
-	e.glow_hdr_threshold = 1.0
-	e.glow_intensity = 1.0
-	e.glow_bloom = 0.0
-	env.environment = e
-	add_child(env)
-
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-50.0, -30.0, 0.0)
-	sun.shadow_enabled = true
-	add_child(sun)
+	atmosphere = Atmosphere.new()
+	add_child(atmosphere)
 
 
 func _build_flat_ground() -> void:

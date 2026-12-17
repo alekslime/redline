@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="LookPreset" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://look_preset.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+label = "Golden hour"
+sun_height = 17.0
+sun_direction = -50.0
+sun_energy = 2.9
+sun_color = Color(1, 0.84, 0.65, 1)
+sun_softness = 0.7
+sky_top = Color(0.1, 0.32, 0.6, 1)
+sky_horizon = Color(0.88, 0.8, 0.68, 1)
+sky_energy = 0.95
+cloud_cover = 0.4
+cloud_color = Color(1, 0.86, 0.72, 1)
+cloud_shade = Color(0.58, 0.58, 0.62, 1)
+ambient_energy = 1.1
+haze_color = Color(0.84, 0.77, 0.68, 1)
+haze_density = 0.00025
+exposure = 1.25
+contrast = 1.1
+saturation = 1.0

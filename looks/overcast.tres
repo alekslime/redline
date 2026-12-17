@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="LookPreset" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://look_preset.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+label = "Overcast"
+sun_height = 55.0
+sun_direction = -70.0
+sun_energy = 0.8
+sun_color = Color(1, 0.98, 0.95, 1)
+sun_softness = 3.0
+sky_top = Color(0.52, 0.6, 0.68, 1)
+sky_horizon = Color(0.84, 0.87, 0.89, 1)
+sky_energy = 1.1
+cloud_cover = 0.75
+cloud_color = Color(0.93, 0.95, 0.97, 1)
+cloud_shade = Color(0.66, 0.7, 0.75, 1)
+ambient_energy = 1.05
+haze_color = Color(0.78, 0.82, 0.85, 1)
+haze_density = 0.0004
+exposure = 1.2
+contrast = 1.16
+saturation = 1.1
