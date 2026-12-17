@@ -19,6 +19,7 @@ cloud_shade = Color(0.27, 0.31, 0.36, 1)
 rain = 1.0
 wetness = 1.0
 headlights = true
+ghost_light = 0.8
 floodlights = 0.0
 window_glow = 0.5
 ambient_energy = 1.15

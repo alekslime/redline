@@ -536,7 +536,7 @@ func _attach_wheel_meshes(model: Node3D) -> void:
 			else:
 				parts.append([mi, corner, mesh, xf])
 
-	var wheels := _front + _rear
+	var all := _front + _rear
 	var mid_z := 0.0
 	for box in tyres:
 		mid_z += box.get_center().z * 0.25
@@ -547,14 +547,14 @@ func _attach_wheel_meshes(model: Node3D) -> void:
 		piece.mesh = part[2]
 		var xf: Transform3D = part[3]
 		var hub := tyres[part[1]].get_center()
-		var wheel: VehicleWheel3D = wheels[part[1]]
+		var wheel: VehicleWheel3D = all[part[1]]
 		# centre each wheel on its axle so it rolls true; only the model's width is kept
 		xf.origin += Vector3(shift.x - wheel.position.x, -hub.y, -hub.z)
 		piece.transform = xf
 		# of each wheel, the tyre alone gives the right shadow
 		if not tyre_material in (part[2] as Mesh).surface_get_material(0).resource_name:
 			piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		wheels[part[1]].add_child(piece)
+		all[part[1]].add_child(piece)
 	for part in parts:
 		(part[0] as MeshInstance3D).visible = false
 
@@ -711,16 +711,21 @@ func _physics_process(delta: float) -> void:
 ## Looks up the surface under each wheel. A wheel in the air keeps what it had.
 func _read_ground(delta: float) -> void:
 	var hard := 0
-	var wheels := _front + _rear
+	var all := _front + _rear
 	for i in 4:
-		if wheels[i].is_in_contact():
-			var ground := wheels[i].get_contact_body()
+		if all[i].is_in_contact():
+			var ground := all[i].get_contact_body()
 			_feel[i] = ground.get_meta(&"feel", {}) if ground else {}
 		var want := lerpf(_feel[i].get("dry", 1.0), _feel[i].get("wet", 1.0), wetness)
 		_grip[i] = move_toward(_grip[i], want, surface_blend * delta)
 		if _feel[i].get("hard", true):
 			hard += 1
 	road_share = hard / 4.0
+
+
+## Front pair first, left before right.
+func wheels() -> Array[VehicleWheel3D]:
+	return _front + _rear
 
 
 func is_on_road(w: VehicleWheel3D) -> bool:
@@ -774,16 +779,16 @@ func _abs_factor(w: VehicleWheel3D, brake_in: float) -> float:
 
 ## Grass and sand slow the car down. Pushes at the height of the centre of mass, so sand never trips the car over.
 func _plough() -> void:
-	var wheels := _front + _rear
+	var all := _front + _rear
 	for i in 4:
-		if not wheels[i].is_in_contact() or _feel[i].get("hard", true):
+		if not all[i].is_in_contact() or _feel[i].get("hard", true):
 			continue
 		var v := linear_velocity.slide(global_basis.y)
 		var speed := v.length()
 		if speed < 0.05:
 			continue
 		var slow: float = (_feel[i].roll + _feel[i].plough * speed) * minf(speed, 1.0)      # nothing left to brake at a standstill
-		var arm := (wheels[i].global_position - global_position).slide(global_basis.y) + global_basis * Vector3(0.0, center_of_mass.y, 0.0)
+		var arm := (all[i].global_position - global_position).slide(global_basis.y) + global_basis * Vector3(0.0, center_of_mass.y, 0.0)
 		apply_force(-v / speed * slow * mass * 0.25, arm)
 
 
