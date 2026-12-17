@@ -5,8 +5,7 @@
 # GODOT=/path/to/godot overrides the engine binary, CAP_MSAA=0..3 the anti-aliasing (Off/2x/4x/8x),
 # CAP_LOOK=0..2 the time of day (midday/golden hour/overcast), CAP_QUALITY=0..3 low to ultra,
 # CAP_SCRIPT=/path/to/script.gd runs another script in place of capture.gd.
-# Now and then the headless compositor never hands a frame buffer back and the game waits forever
-# (NVIDIA + Wayland; it does not affect the game itself), so a stalled run is tried again, up to 3 times.
+# A run that takes longer than CAP_TIMEOUT seconds (60) is stopped and tried again, up to 3 times.
 set -e
 out=$(mkdir -p "$1" && realpath "$1")
 project=$(realpath "$(dirname "$0")/..")
@@ -21,6 +20,8 @@ mkdir -p "$tmp/data/godot/app_userdata/racing"
 printf '[video]\nvsync=false\nmsaa=%s\nlook=%s\nquality=%s\n' "${CAP_MSAA:-1}" "${CAP_LOOK:-0}" "${CAP_QUALITY:-2}" >"$tmp/data/godot/app_userdata/racing/settings.cfg"
 args="out=$out"
 [ -n "$2" ] && args="$args shots=$2"
+# The game itself never re-imports changed shaders or pictures; only the editor does
+"$godot" --headless --path "$project" --import >/dev/null 2>&1 || true
 export CAP_SCRIPT=${CAP_SCRIPT:-res://tools/capture.gd}
 export CAP_GODOT=$godot CAP_PROJECT=$project CAP_ARGS=$args CAP_TMP=$tmp
 for try in 1 2 3; do
