@@ -44,4 +44,9 @@ func _draw() -> void:
 	draw_rect(bottom, UiStyle.slab(0.82).lerp(UiStyle.RED, _glow))
 	if marked:
 		draw_rect(Rect2(bottom.position, Vector2(3, foot)), UiStyle.RED)
-	draw_string(UiStyle.font(600, true), bottom.position + Vector2(12, 24), caption, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 20.0, 17, UiStyle.dim(1.0 if marked else 0.7 + 0.3 * _glow))
+	# A long name gets smaller letters rather than being cut off
+	var font := UiStyle.font(600, true)
+	var letters := 17
+	while letters > 11 and font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > r.size.x - 18.0:
+		letters -= 1
+	draw_string(font, bottom.position + Vector2(12, 24), caption, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 14.0, letters, UiStyle.dim(1.0 if marked else 0.7 + 0.3 * _glow))

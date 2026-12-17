@@ -355,7 +355,16 @@ func _preview_car(i: int) -> void:
 ## Shows which car the colours below belong to, and where up and down lead.
 func _mark_car(i: int) -> void:
 	_car_shown = i
-	(_paint_cards.get_child(GameSettings.LIVERY) as Control).visible = (load(GameSettings.CARS[i]) as CarSpec).has_livery
+	var spec := load(GameSettings.CARS[i]) as CarSpec
+	var colours := GameSettings.colours(spec)
+	for n in _paint_cards.get_child_count():
+		var c := _paint_cards.get_child(n) as MenuCard
+		var livery := n == GameSettings.LIVERY and spec.own_paints.is_empty()
+		c.visible = n < colours.size() and (not livery or spec.has_livery)
+		if c.visible:
+			c.caption = colours[n][0]
+			c.swatch = colours[n][1]
+			c.picture = load("res://ui/livery.webp") if livery and ResourceLoader.exists("res://ui/livery.webp") else null
 	for n in _car_cards.get_child_count():
 		var c := _car_cards.get_child(n) as MenuCard
 		c.marked = n == i
@@ -526,8 +535,6 @@ func _build_cards() -> void:
 	for i in GameSettings.PAINTS.size():
 		var c := MenuCard.new(GameSettings.PAINTS[i][0], Vector2(120, 112))
 		c.swatch = GameSettings.PAINTS[i][1]
-		if i == GameSettings.LIVERY and ResourceLoader.exists("res://ui/livery.webp"):
-			c.picture = load("res://ui/livery.webp")
 		c.focus_entered.connect(paint_previewed.emit.bind(i))
 		c.pressed.connect(_choose_paint.bind(i))
 		_paint_cards.add_child(c)
