@@ -29,6 +29,8 @@ extends Resource
 @export var floodlights := 0.0                           ## brightness of the masts along the track; 0 = off
 @export var window_glow := 0.0                           ## lit windows in the buildings
 
+@export_range(0.0, 1.0) var ghost_light := 1.0           ## brightness of the ghost car; lower in the dark, or it glows
+
 @export_group("Air")
 @export var ambient_energy := 1.0                        ## light in the shadows; lower = more contrast
 @export var shadow_color := Color(0.5, 0.53, 0.58)       ## light in the shadows where it is not the sky's own colour
