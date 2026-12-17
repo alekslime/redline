@@ -14,7 +14,6 @@ const LOOKS: Array[String] = ["res://looks/midday.tres", "res://looks/golden_hou
 @export var shadow_distances: Array[float] = [100.0, 150.0, 220.0, 350.0]   ## metres; further = less sharp up close
 
 @export_group("Sharpness (low, medium, high, ultra)")
-@export var render_scales: Array[float] = [0.6, 0.7, 0.8, 1.0]   ## share of the full resolution the 3D view is drawn at
 
 @export_group("Contact shadows (ambient occlusion)")
 @export var ao_radius := 2.2            ## metres
@@ -77,6 +76,7 @@ func _ready() -> void:
 
 	set_motion_blur(GameSettings.motion_blur)
 	set_quality(GameSettings.quality)
+	set_resolution(GameSettings.resolution)
 	set_look(GameSettings.look)
 
 
@@ -170,6 +170,13 @@ func _cloud_texture() -> ImageTexture:
 	return _clouds
 
 
+## Draws the 3D view smaller and sharpens it up again. Menus and HUD always keep every pixel.
+func set_resolution(percent: int) -> void:
+	var view := get_viewport()
+	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if percent < 100 else Viewport.SCALING_3D_MODE_BILINEAR
+	view.scaling_3d_scale = percent / 100.0
+
+
 func set_quality(level: int) -> void:
 	level = clampi(level, 0, 3)
 	_quality = level
@@ -178,9 +185,6 @@ func set_quality(level: int) -> void:
 	_sun.directional_shadow_max_distance = shadow_distances[level]
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if level == 0 \
 			else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	var view := get_viewport()
-	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if render_scales[level] < 1.0 else Viewport.SCALING_3D_MODE_BILINEAR
-	view.scaling_3d_scale = render_scales[level]
 	_env.ssao_enabled = level >= 1
 	RenderingServer.environment_set_ssao_quality(
 			RenderingServer.ENV_SSAO_QUALITY_HIGH if level == 3 else RenderingServer.ENV_SSAO_QUALITY_LOW,

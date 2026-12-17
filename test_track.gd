@@ -204,6 +204,7 @@ func _on_option(key: String, value) -> void:
 			_show_look(value)
 		"blur": atmosphere.set_motion_blur(value)
 		"quality": atmosphere.set_quality(value)
+		"resolution": atmosphere.set_resolution(GameSettings.resolution)
 
 
 ## A lap time only means something against the same car in the same weather.

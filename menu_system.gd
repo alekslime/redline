@@ -10,7 +10,7 @@ signal start_requested
 signal resume_requested
 signal restart_requested
 signal main_menu_requested
-signal option_changed(key: String, value)   ## "tc" "abs" "esp" "manual" "mph" "look" "quality" "blur" (the rest is applied here)
+signal option_changed(key: String, value)   ## "tc" "abs" "esp" "manual" "mph" "look" "quality" "resolution" "blur" (the rest is applied here)
 signal look_previewed(index: int)           ## shown behind the menu, not chosen yet
 signal paint_previewed(index: int)
 signal car_previewed(index: int)            ## index into GameSettings.CARS
@@ -648,11 +648,13 @@ func _build_audio(page: Control) -> void:
 func _build_video(page: Control) -> void:
 	_toggles["look"] = _add_choice(page, "Conditions", GameSettings.LOOK_NAMES, GameSettings.look, _on_choice.bind("look"))
 	_add_choice(page, "Graphics quality", GameSettings.QUALITY_NAMES, GameSettings.quality, _on_choice.bind("quality"))
+	_add_choice(page, "Resolution", GameSettings.RESOLUTIONS.map(func(p: int) -> String: return "%d %%" % p),
+			GameSettings.RESOLUTIONS.find(GameSettings.resolution), _on_choice.bind("resolution"))
 	_add_choice(page, "Anti-aliasing", GameSettings.MSAA_NAMES, GameSettings.msaa, _on_msaa)
 	_add_choice(page, "Motion blur", GameSettings.BLUR_NAMES, GameSettings.motion_blur, _on_choice.bind("blur"))
 	_add_toggle(page, "Fullscreen", "fullscreen")
 	_add_toggle(page, "VSync", "vsync")
-	_add_note(page, "If the game does not feel smooth, try quality Medium first, then less anti-aliasing.")
+	_add_note(page, "If the game does not feel smooth, try Resolution 80 % first, then quality Medium.")
 
 
 # ------------------------------------------------------------------ settings logic
@@ -702,6 +704,7 @@ func _on_choice(i: int, key: String) -> void:
 		"look": GameSettings.look = i
 		"quality": GameSettings.quality = i
 		"blur": GameSettings.motion_blur = i
+		"resolution": GameSettings.resolution = GameSettings.RESOLUTIONS[i]
 	GameSettings.save_all()
 	option_changed.emit(key, i)
 
