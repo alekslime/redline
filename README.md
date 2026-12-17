@@ -14,6 +14,7 @@ A racing game at Silverstone, made with Godot 4.8.
 |---|---|
 | ![Midday](screenshots/midday.jpg) | ![Rain](screenshots/rain.jpg) |
 | ![Night](screenshots/night_front.jpg) | ![Overcast](screenshots/overcast.jpg) |
+| ![Cockpit](screenshots/cockpit.jpg) | ![Trackside](screenshots/trackside.jpg) |
 | ![Main menu](screenshots/menu_main.jpg) | ![Garage](screenshots/menu_garage.jpg) |
 
 ## Controls
@@ -26,7 +27,8 @@ All keys can be changed in Settings > Controls.
 | Q / E | shift down / up (manual gearbox) |
 | 1 / 2 / 3 | traction control / ABS / stability control |
 | M | automatic / manual |
-| C | camera |
+| C | next camera (chase, close, far, roof, bonnet, cockpit, trackside) |
+| B | look back (hold) |
 | T / R | back to the track / flip the car |
 | F3 | test numbers |
 | Esc | pause |

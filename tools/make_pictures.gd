@@ -8,15 +8,17 @@ const CARD := Vector2i(480, 270)
 ## [file, look, paint, point on the racing line, metres/second, camera offset from the car or a menu, field of view, hud]
 const SHOTS := [
 	["midday", 0, 0, 420, 35.0, "game", 0.0, true],
-	["golden_hour", 1, 3, 14, 40.0, Vector3(4.2, 0.8, -4.6), 42.0, false],
-	["overcast", 2, 1, 440, 30.0, Vector3(3.6, 1.0, 5.4), 42.0, false],
+	["golden_hour", 1, 6, 14, 0.0, Vector3(4.2, 0.8, -4.6), 42.0, false],
+	["overcast", 2, 1, 12, 0.0, Vector3(3.6, 1.0, 5.4), 42.0, false],
 	["night", 3, 0, -4, 0.0, "game", 0.0, true],
-	["night_front", 3, 2, 6, 25.0, Vector3(2.6, 0.8, -6.0), 40.0, false],
+	["night_front", 3, 6, 6, 25.0, Vector3(2.6, 0.8, -6.0), 40.0, false],
 	["rain", 4, 1, 12, 45.0, "game", 0.0, true],
 	["rain_front", 4, 4, 30, 45.0, Vector3(-3.0, 0.9, -6.0), 40.0, false],
 	["menu_main", 1, 1, -4, 0.0, "show_main", 0.0, false],
 	["menu_conditions", 0, 1, -4, 0.0, "show_conditions", 0.0, false],
-	["menu_garage", 2, 1, -4, 0.0, "show_garage", 0.0, false],
+	["cockpit", 0, 6, 12, 50.0, "cam5", 0.0, true],
+	["trackside", 0, 6, 12, 50.0, "cam6", 0.0, false],
+	["menu_garage", 2, 6, -4, 0.0, "show_garage", 0.0, false],
 	["menu_settings", 1, 1, -4, 0.0, "show_settings", 0.0, false],
 	["menu_pause", 1, 1, 440, 30.0, "show_pause", 0.0, false],
 ]
@@ -46,6 +48,9 @@ func _run() -> void:
 			var img := await _take(["", i, 0, -4, 0.0, Vector3(-2.2, 1.5, 6.4), 60.0, false])
 			img.resize(CARD.x, CARD.y, Image.INTERPOLATE_LANCZOS)
 			img.save_webp("res://ui/look_%d.webp" % i, true, 0.9)
+		var car_img := await _take(["", 2, GameSettings.LIVERY, -4, 0.0, Vector3(-2.4, 1.9, -4.0), 38.0, false])
+		car_img.resize(CARD.x, CARD.y, Image.INTERPOLATE_LANCZOS)
+		car_img.save_webp("res://ui/livery.webp", true, 0.9)
 	if not want == "cards":
 		for s in SHOTS:
 			if only == "" or s[0] in only.split(","):
@@ -61,6 +66,8 @@ func _take(s: Array) -> Image:
 	_game._show_paint(s[2])
 	_game.menu.start_game()
 	_game.circuit.place_car(_game.car, s[3])
+	var is_cam: bool = s[5] is String and s[5].begins_with("cam")
+	_game.cam.set_mode(int(s[5].trim_prefix("cam")) if is_cam else 0)
 	_game.cam.snap_to_target()
 	await _frames(70)
 	var car: Car = _game.car
@@ -81,7 +88,7 @@ func _take(s: Array) -> Image:
 			var xf := car.get_global_transform_interpolated()
 			cam.global_position = xf * (s[5] as Vector3)
 			cam.look_at(xf * Vector3(0.0, 0.45, 0.0))
-	if s[5] is String and s[5] != "game":
+	if s[5] is String and s[5].begins_with("show_"):
 		if s[5] != "show_pause":
 			_game.menu.show_main()
 		_game.menu.call(s[5])

@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-17, step 3: cameras, race livery, deeper shadows, a car that stays on its wheels
+- Seven cameras (C): chase, close, far, roof, bonnet, cockpit, trackside. B looks back. The last one used is saved.
+- The chase cameras fall back under power, close in under braking, lean and look into corners, and stay out of walls.
+- Motion blur: Off, Light or Strong (new default, a bit over twice as strong as before).
+- A soft shadow under the car, stronger contact shadows everywhere, darker and less blue shade by day.
+- The model's own race livery is in the garage. Its texture coordinates needed a correction the import drops.
+- Physics, so the car no longer rolls over (400 wild test runs on the track: 14 roll-overs before, 0 now):
+  - `suspension_max_force` 9000 -> 20000 N per wheel. The outer side used to sink until the car leaned on its floor.
+  - `body_friction` 1.0 -> 0.15, and the collision box has cut edges: the car slides along walls instead of climbing them.
+  - New upright help. Acts only beyond 9 degrees of roll or 14 of pitch; normal driving stays below 5.
+  - `downforce_rear` 0 -> 0.3 m: downforce acts slightly behind the middle. Calmer tail above about 150 km/h.
+  - Engine, brakes, steering, tyre grip and the handbrake drift are unchanged.
+- `fall_limit` 40 -> 8 m: falling off the map puts the car back sooner.
+
 ## 2026-12-17, step 2: night, rain, motion blur, new interface, logo
 - Two more looks: night (floodlights, headlights, stars) and rain (streaks, spray, wet road with puddles, sound).
   Rain is only visual: grip is unchanged.

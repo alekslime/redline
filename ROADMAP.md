@@ -9,7 +9,7 @@ Visual work, in the user's priority order. One step at a time, each judged by ey
 - [ ] **4. Track look** (road, grass and sand surfaces done; left: kerbs, trackside, start line): road and kerb materials, tidy trackside, grass and sand clearly different from asphalt
 - [ ] **5. Effects, restrained** (rain done; left: dust off the grass, better smoke): tyre smoke, dust off the grass, optional rain and weather presets
 - [ ] **6. HUD and menus** (menus, garage and HUD built, waiting to be judged; left: countdown, finish screen): minimal transitions, car select with rotating preview, start countdown, finish screen
-- [ ] **7. Cameras**: smoother chase, bonnet camera, photo mode without HUD
+- [ ] **7. Cameras** (seven views and look back built, waiting to be judged; left: photo mode): smoother chase, bonnet camera, photo mode without HUD
 
 The graphics quality setting (low, medium, high, ultra) started with step 1 (shadows) and grows with each step.
 
