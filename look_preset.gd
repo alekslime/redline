@@ -31,6 +31,8 @@ extends Resource
 
 @export_group("Air")
 @export var ambient_energy := 1.0                        ## light in the shadows; lower = more contrast
+@export var shadow_color := Color(0.5, 0.53, 0.58)       ## light in the shadows where it is not the sky's own colour
+@export_range(0.0, 1.0) var shadow_neutral := 0.0        ## how much of shadow_color is used; 0 = all sky (blue)
 @export var haze_color := Color(0.7, 0.8, 0.9)
 @export var haze_density := 0.0003
 

@@ -17,12 +17,14 @@ const LOOKS: Array[String] = ["res://looks/midday.tres", "res://looks/golden_hou
 @export var render_scales: Array[float] = [0.67, 0.8, 1.0, 1.0]   ## share of the full resolution the 3D view is drawn at
 
 @export_group("Contact shadows (ambient occlusion)")
-@export var ao_radius := 1.6            ## metres
-@export var ao_strength := 3.2
-@export var ao_on_sunlit := 0.25        ## how much it also darkens surfaces in direct sun
+@export var ao_radius := 2.2            ## metres
+@export var ao_strength := 4.6
+@export var ao_on_sunlit := 0.45        ## how much it also darkens surfaces in direct sun
 
 @export_group("Motion blur")
-@export var blur_strength := 0.55
+## Light and Strong, as in the settings. 1.0 = the shutter stays open for a whole 60 Hz frame.
+@export var blur_strengths: Array[float] = [0.5, 1.25]
+@export var blur_longest: Array[float] = [0.03, 0.07]       ## cap, as a fraction of the screen
 
 @export_group("Glow")
 @export var glow_intensity := 0.5
@@ -99,6 +101,8 @@ func apply() -> void:
 	_sky_mat.set_shader_parameter("stars", look.stars)
 
 	_env.ambient_light_energy = look.ambient_energy
+	_env.ambient_light_color = look.shadow_color
+	_env.ambient_light_sky_contribution = 1.0 - look.shadow_neutral
 	_env.fog_light_color = look.haze_color
 	_env.fog_density = look.haze_density
 	_env.tonemap_exposure = look.exposure
@@ -123,12 +127,15 @@ func _apply_reflections() -> void:
 	_env.ssr_enabled = look != null and look.wetness > 0.3 and _quality >= 2
 
 
-func set_motion_blur(on: bool) -> void:
-	if on and _blur == null:
+## 0 = off, 1 = light, 2 = strong
+func set_motion_blur(level: int) -> void:
+	if level > 0 and _blur == null:
 		_blur = MotionBlur.new()
-		_blur.strength = blur_strength
 	var effects: Array[CompositorEffect] = []
-	if on:
+	if level > 0:
+		_blur.strength = blur_strengths[level - 1]
+		_blur.longest = blur_longest[level - 1]
+		_blur.samples = 8 + 4 * level
 		effects.append(_blur)
 	_compositor.compositor_effects = effects
 

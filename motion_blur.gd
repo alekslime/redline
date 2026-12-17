@@ -9,7 +9,7 @@ extends CompositorEffect
 
 var car_transform := Transform3D.IDENTITY
 
-const BOX_MIN := Vector3(-1.25, 0.17, -2.75)   ## the car, in its own space; starts just above the road
+const BOX_MIN := Vector3(-1.25, 0.22, -2.75)   ## the car, in its own space; starts just above the road
 const BOX_MAX := Vector3(1.25, 1.6, 2.75)
 
 var _rd: RenderingDevice

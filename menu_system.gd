@@ -383,8 +383,10 @@ func _build_cards() -> void:
 		_look_cards.add_child(c)
 	_paint_cards = _card_row(112.0)
 	for i in GameSettings.PAINTS.size():
-		var c := MenuCard.new(GameSettings.PAINTS[i][0], Vector2(130, 112))
+		var c := MenuCard.new(GameSettings.PAINTS[i][0], Vector2(120, 112))
 		c.swatch = GameSettings.PAINTS[i][1]
+		if i == GameSettings.LIVERY and ResourceLoader.exists("res://ui/livery.webp"):
+			c.picture = load("res://ui/livery.webp")
 		c.focus_entered.connect(paint_previewed.emit.bind(i))
 		c.pressed.connect(_choose_paint.bind(i))
 		_paint_cards.add_child(c)
@@ -479,7 +481,7 @@ func _build_video(page: Control) -> void:
 	_toggles["look"] = _add_choice(page, "Conditions", GameSettings.LOOK_NAMES, GameSettings.look, _on_choice.bind("look"))
 	_add_choice(page, "Graphics quality", GameSettings.QUALITY_NAMES, GameSettings.quality, _on_choice.bind("quality"))
 	_add_choice(page, "Anti-aliasing", GameSettings.MSAA_NAMES, GameSettings.msaa, _on_msaa)
-	_add_toggle(page, "Motion blur", "blur")
+	_add_choice(page, "Motion blur", GameSettings.BLUR_NAMES, GameSettings.motion_blur, _on_choice.bind("blur"))
 	_add_toggle(page, "Fullscreen", "fullscreen")
 	_add_toggle(page, "VSync", "vsync")
 	_add_note(page, "If the game does not feel smooth, try quality Medium first, then less anti-aliasing.")
@@ -496,7 +498,6 @@ func _value_of(key: String) -> bool:
 		"mph": return GameSettings.use_mph
 		"fullscreen": return GameSettings.fullscreen
 		"vsync": return GameSettings.vsync
-		"blur": return GameSettings.motion_blur
 	return false
 
 
@@ -515,7 +516,6 @@ func _on_toggle(i: int, key: String) -> void:
 		"mph": GameSettings.use_mph = v
 		"fullscreen": GameSettings.fullscreen = v
 		"vsync": GameSettings.vsync = v
-		"blur": GameSettings.motion_blur = v
 	GameSettings.save_all()
 	GameSettings.apply_video(get_tree())
 	option_changed.emit(key, v)
@@ -531,6 +531,7 @@ func _on_choice(i: int, key: String) -> void:
 	match key:
 		"look": GameSettings.look = i
 		"quality": GameSettings.quality = i
+		"blur": GameSettings.motion_blur = i
 	GameSettings.save_all()
 	option_changed.emit(key, i)
 

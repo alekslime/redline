@@ -19,6 +19,7 @@ var floodlights: TrackLights
 var marks: SkidMarks
 var menu_cam: MenuCamera
 var hud: CanvasLayer
+var notice: Notice
 
 
 func _ready() -> void:
@@ -47,6 +48,7 @@ func _ready() -> void:
 	car.model_scene = model_scene
 	car.position = Vector3(0.0, 1.0, 0.0)
 	car.paint_color = GameSettings.PAINTS[GameSettings.paint][1]
+	car.livery = GameSettings.paint == GameSettings.LIVERY
 	add_child(car)
 	if on_circuit:
 		circuit.spawn(car)
@@ -83,7 +85,10 @@ func _ready() -> void:
 
 	cam = ChaseCamera.new()
 	cam.target = car
+	cam.circuit = circuit
 	add_child(cam)
+	cam.set_mode(GameSettings.camera)
+	cam.view_changed.connect(_on_camera)
 	cam.make_current()
 	cam.snap_to_target()
 
@@ -114,6 +119,8 @@ func _ready() -> void:
 	gauge = Speedometer.new()
 	gauge.car = car
 	hud.add_child(gauge)
+	notice = Notice.new()
+	hud.add_child(notice)
 	add_child(hud)
 
 	_apply_look()
@@ -161,7 +168,13 @@ func _show_look(index: int) -> void:
 
 
 func _show_paint(index: int) -> void:
-	car.set_paint(GameSettings.PAINTS[index][1])
+	car.set_paint(GameSettings.PAINTS[index][1], index == GameSettings.LIVERY)
+
+
+func _on_camera(label: String) -> void:
+	notice.say(label)
+	GameSettings.camera = cam.mode
+	GameSettings.save_all()
 
 
 ## Which camera films the car, and whether the HUD is there. The pause menu keeps the race in view.
