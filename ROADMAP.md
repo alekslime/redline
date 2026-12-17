@@ -5,7 +5,7 @@
 - [x] Grip that depends on the surface: grass, sand, wet road
 - [x] Ghost car of the best lap, best times saved per car
 - [ ] Track details: start line, kerbs, stretched grass beside the kerbs, dark gaps between the floodlights at night (built, waiting to be judged)
-- [ ] Effects: dust and grass when leaving the road, better tyre smoke
+- [ ] Effects: dust and grass when leaving the road, better tyre smoke (built, waiting to be judged)
 - [ ] Computer opponents; the racing line has to stay on the road first
 
 Both cars keep their speed and brakes as they are (user, 2026-12-17).
@@ -25,7 +25,6 @@ In the user's priority order. One step at a time, each judged by eye.
 The graphics quality setting (low, medium, high, ultra) started with step 1 (shadows) and grows with each step.
 
 ## Seen in the first screenshots
-- Step 2: exhaust pops bloom into two large white blobs.
 - Step 4: grass is stretched beside some kerbs; the start line floats as a bright box.
 
 ## Support work, only when a visual step needs it or the user asks
