@@ -102,7 +102,7 @@ func line_up(count: int, level: int) -> void:
 		_release[i] = randf_range(0.08, 0.35)
 		field.append(r)
 	field.append(you)
-	circuit.start_slot = count
+	circuit.clocks[0].start_slot = count
 	clock = 0.0
 	_started = false
 
@@ -158,7 +158,7 @@ func leave() -> void:
 	field.clear()
 	order.clear()
 	you = null
-	circuit.start_slot = 0
+	circuit.clocks[0].start_slot = 0
 
 
 func set_weather(wetness: float, lamps: bool) -> void:

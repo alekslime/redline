@@ -88,7 +88,7 @@ func _process(delta: float) -> void:
 	var front_target := maxf(front_skid, corner)
 
 	# Optional extra: lockup squeal under very hard braking
-	if brake_lockup > 0.0 and Input.get_action_strength("brake") > 0.9 and fwd.dot(v) > 0.0:
+	if brake_lockup > 0.0 and car.brake_in > 0.9 and fwd.dot(v) > 0.0:
 		front_target = maxf(front_target, brake_lockup)
 
 	var gate := smoothstep(squeal_start_speed_kmh / 3.6, squeal_full_speed_kmh / 3.6, speed)

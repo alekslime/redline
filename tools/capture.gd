@@ -62,7 +62,7 @@ func _take(game: Node, shot: String) -> void:
 	var setup: Array = SHOTS[shot]
 	if setup[2] is String and setup[2].begins_with("show_"):
 		game.menu.start_game()
-		game.circuit.restart(game.car)
+		game.clock.restart()
 		await _frames(60)
 		game.menu.call(setup[2])
 		await _frames(90)    # the camera glides to its place
