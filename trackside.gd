@@ -36,7 +36,8 @@ func set_quality(level: int) -> void:
 
 
 ## `amount` of falling rain, and how wet the ground is.
-func set_rain(amount: float, wetness: float) -> void:
+func set_weather(amount: float, wetness: float, snow: float) -> void:
+	grass.set_snow(snow)
 	grass.set_wetness(wetness)
 	_rain = clampf(amount, 0.0, 1.0)
 	crowd.thin_out(_quality, _rain)

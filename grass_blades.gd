@@ -64,6 +64,11 @@ func set_quality(level: int) -> void:
 		m.set_shader_parameter("sight", sight[level])
 
 
+func set_snow(amount: float) -> void:
+	for m: ShaderMaterial in _materials.values():
+		m.set_shader_parameter("snow", amount)
+
+
 func set_wetness(w: float) -> void:
 	for m: ShaderMaterial in _materials.values():
 		m.set_shader_parameter("wetness", w)
@@ -220,7 +225,7 @@ func _material_for(ground: ShaderMaterial) -> ShaderMaterial:
 	if not _materials.has(ground):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://grass_blades.gdshader")
-		for p in ["albedo_tex", "uv_scale", "uv_offset", "metres", "tint", "saturation", "noise_tex", "patches", "wetness"]:
+		for p in ["albedo_tex", "uv_scale", "uv_offset", "metres", "tint", "saturation", "noise_tex", "patches", "wetness", "snow"]:
 			var value: Variant = ground.get_shader_parameter(p)
 			if value != null:
 				m.set_shader_parameter(p, value)

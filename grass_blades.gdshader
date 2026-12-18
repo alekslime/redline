@@ -10,6 +10,7 @@ uniform float saturation = 1.0;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float patches = 0.25;
 uniform float wetness = 0.0;
+uniform float snow = 0.0;
 uniform float sight = 42.0;
 uniform float wider = 0.0007;          // metres a blade gains for each metre away: thin ones would only flicker
 uniform float wind = 0.35;
@@ -24,7 +25,7 @@ void vertex() {
 	float away = distance(CAMERA_POSITION_WORLD, root);
 	float grown = 1.0 - smoothstep(0.6, 1.0, away / sight);
 	VERTEX.xz += NORMAL.xz * clamp((away - 5.0) * wider, 0.0, 0.03);
-	VERTEX.y *= grown;
+	VERTEX.y *= grown * (1.0 - 0.4 * snow);          // pressed down
 	float gust = textureLod(noise_tex, root.xz / 40.0 + TIME * vec2(0.03, 0.02), 2.0).r - 0.5;
 	VERTEX.xz += UV.y * grown * VERTEX.y * wind * (gust * 2.0 + 0.4 * sin(TIME * 5.0 + root.x * 3.0 + UV.x * 6.0));
 	float tile = metres > 0.0 ? metres : 6.0;
@@ -33,6 +34,7 @@ void vertex() {
 	float big = textureLod(noise_tex, root.xz / 61.0, 0.0).r * 0.6 + textureLod(noise_tex, root.zx / 23.0, 0.0).r * 0.4;
 	colour *= 1.0 + (big - 0.5) * patches + (fract(UV.x * 7.3) - 0.5) * 0.35;
 	colour *= mix(root_dark, tip_light, UV.y) * mix(1.0, 0.7, wetness);
+	colour = mix(colour, vec3(0.70, 0.73, 0.78), snow * mix(0.55, 0.95, UV.y));
 	NORMAL = vec3(0.0, 1.0, 0.0);
 }
 

@@ -30,16 +30,26 @@ const GROUND := {
 	"sand": {metres = 5.0, tint = Color(1.0, 0.93, 0.8), saturation = 0.9, grain_size = 0.7, grain = 0.6, bump = 1.2, patches = 0.3, base_roughness = 0.95, puddles = 0.15},
 }
 ## How each solid surface feels to a tyre (matched like Surfaces.SOLID, first hit wins; walls have no entry).
-## dry / wet: share of the car's own grip. roll / plough: what it costs to roll through it, in m/s² of braking for
+## dry / wet / snow: share of the car's own grip. roll / plough: what it costs to roll through it, in m/s² of braking for
 ## the whole car; `kind` picks the dust and tracks; `roll` is always there, `plough` is added for every m/s of speed.
 const FEEL := {
-	"asph": {dry = 1.0, wet = 0.74, roll = 0.0, plough = 0.0, hard = true},
-	"curb": {dry = 1.0, wet = 0.62, roll = 0.0, plough = 0.0, hard = true},
-	"grass": {kind = "grass", dry = 0.5, wet = 0.36, roll = 0.8, plough = 0.05, hard = false},
-	"top2": {kind = "grass", dry = 0.5, wet = 0.36, roll = 0.8, plough = 0.05, hard = false},
-	"sand-bordini": {dry = 1.0, wet = 0.62, roll = 0.0, plough = 0.0, hard = true},       # the concrete edge of the road
-	"sand": {kind = "sand", dry = 0.45, wet = 0.42, roll = 1.5, plough = 0.16, hard = false},
+	"asph": {dry = 1.0, wet = 0.74, snow = 0.52, roll = 0.0, plough = 0.0, hard = true},
+	"curb": {dry = 1.0, wet = 0.62, snow = 0.42, roll = 0.0, plough = 0.0, hard = true},
+	"grass": {kind = "grass", dry = 0.5, wet = 0.36, snow = 0.3, roll = 0.8, plough = 0.05, hard = false},
+	"top2": {kind = "grass", dry = 0.5, wet = 0.36, snow = 0.3, roll = 0.8, plough = 0.05, hard = false},
+	"sand-bordini": {dry = 1.0, wet = 0.62, snow = 0.42, roll = 0.0, plough = 0.0, hard = true},       # the concrete edge of the road
+	"sand": {kind = "sand", dry = 0.45, wet = 0.42, snow = 0.36, roll = 1.5, plough = 0.16, hard = false},
 }
+## How much snow stays lying on each drawn ground: 1 = all white, less = the road shows through.
+const SNOW_HOLD := {"asphalt": 0.40, "asph_pitlane": 0.5, "curb_new": 0.35, "sand-bordini": 0.8}
+
+
+## The share of its grip a tyre has on a surface (an entry of FEEL) in this weather.
+static func grip_on(feel: Dictionary, wetness: float, snow: float) -> float:
+	var g := lerpf(feel.get("dry", 1.0), feel.get("wet", 1.0), wetness)
+	return lerpf(g, feel.get("snow", g), snow)
+
+
 ## Painted or rubbered surfaces that keep their own material but turn shiny when wet.
 const WET := ["groove", "curb", "walls", "jersey", "barriers"]
 ## Flat on the ground or too small to matter: casting a shadow would only cost time.
@@ -49,6 +59,7 @@ const WINDOWS := ["hotel.glasses", "newbridge.glasses"]
 ## Leaves drawn cut out instead of blended: soft blended edges show a pale rim against a dark sky (night, rain),
 ## and blended leaves can be drawn in the wrong order behind each other.
 const CUT_OUT := ["merged_materials"]
+const LEAF_FROST := 0.55              ## how white trees turn in the snow
 const LEAF_ROUGHNESS := 0.95
 const LEAF_SPECULAR := 0.1            ## leaves that shine catch the sky at a low angle and turn pale blue far away
 ## Outdoor metal is dull. Smoother or more metallic than this, the sun flashes on it in white blobs. Not for glass.
@@ -77,6 +88,7 @@ var _parts := {}                       # material name -> its meshes
 var _ground: Array[ShaderMaterial] = []
 var _wet := {}                         # material -> its dry roughness
 var _windows: Array[BaseMaterial3D] = []
+var _leaves: Array[BaseMaterial3D] = []
 
 
 func _ready() -> void:
@@ -163,6 +175,7 @@ func _dress(tiles: Array[MeshInstance3D], mat: BaseMaterial3D, mname: String) ->
 			sm.set_shader_parameter(p, look[p])
 		for mi in tiles:
 			mi.set_surface_override_material(0, sm)
+		sm.set_shader_parameter("snow_hold", SNOW_HOLD.get(key, 1.0))
 		_ground.append(sm)
 		return
 	for key in CUT_OUT:
@@ -172,6 +185,7 @@ func _dress(tiles: Array[MeshInstance3D], mat: BaseMaterial3D, mname: String) ->
 			mat.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
 			mat.roughness = LEAF_ROUGHNESS       # the model asks for no shine, which Godot does not read
 			mat.metallic_specular = LEAF_SPECULAR
+			_leaves.append(mat)
 			return
 	if not mname.contains("glass") and mname != "top2_refl.001":
 		mat.roughness = maxf(mat.roughness, SMOOTHEST)
@@ -198,6 +212,24 @@ func set_wetness(w: float) -> void:
 		sm.set_shader_parameter("wetness", w)
 	for mat in _wet:
 		mat.roughness = lerpf(_wet[mat], 0.22, w)
+
+
+## Covers the ground, and frosts the trees.
+func set_snow(amount: float) -> void:
+	for sm in _ground:
+		sm.set_shader_parameter("snow", amount)
+	for mat in _leaves:
+		mat.detail_enabled = amount > 0.0
+		if amount > 0.0:
+			mat.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+			mat.detail_albedo = _plain(Color(0.86, 0.89, 0.94))
+			mat.detail_mask = _plain(Color.WHITE * (LEAF_FROST * amount))
+
+
+static func _plain(c: Color) -> ImageTexture:
+	var img := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+	img.fill(Color(c, 1.0))
+	return ImageTexture.create_from_image(img)
 
 
 func set_window_glow(energy: float) -> void:
