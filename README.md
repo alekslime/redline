@@ -6,7 +6,7 @@
   </picture>
 </p>
 
-A racing game at Silverstone, made with Godot 4.8.
+A racing game at Silverstone and Suzuka, made with Godot 4.8.
 
 ![Golden hour](screenshots/golden_hour.jpg)
 
@@ -16,7 +16,13 @@ A racing game at Silverstone, made with Godot 4.8.
 | ![Night](screenshots/night_front.jpg) | ![Overcast](screenshots/overcast.jpg) |
 | ![Cockpit](screenshots/cockpit.jpg) | ![Trackside](screenshots/trackside.jpg) |
 | ![Opel Zafira](screenshots/zafira.jpg) | ![Opel Zafira on track](screenshots/zafira_race.jpg) |
+| ![Suzuka](screenshots/suzuka.jpg) | ![Suzuka, under the bridge](screenshots/suzuka_bridge.jpg) |
 | ![Main menu](screenshots/menu_main.jpg) | ![Garage](screenshots/menu_garage.jpg) |
+
+## Circuits
+Choose one at the top of the race screen: Silverstone (2024 layout) or Suzuka (2001 layout, with its bridge where the track crosses itself).
+
+To add a circuit, copy a file in `tracks/`, point it at the model and a racing line (see `tools/make_line_suzuka.py`), map the model's material names onto the known surfaces in `Circuit.ALIASES`, and add it to `TRACKS` in `game_settings.gd`.
 
 ## Cars
 Choose one in the garage (up and down switch between cars and paint).
@@ -70,4 +76,5 @@ All keys can be changed in Settings > Controls.
 - Car: "2022 Hyundai Tucson L 270T" by Ddiaz Design, https://sketchfab.com/3d-models/2022-hyundai-tucson-l-270t-6e69767042b2453ea91d533076821636, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: paint colours, lights
 - V8 and flat-six sound: cut from recordings of the engine simulator at https://keir.is/revving by @probabletrain
 - Track: "Silverstone Circuit 2024 layout" by Dave Love SketchFab, https://sketchfab.com/3d-models/silverstone-circuit-2024-layout-bbaf4b12d5244c76998fd44f771fc0b3, CC BY 4.0
+- Track: "Suzuka Circuit 2001 layout" by Dave Bored SketchFab, https://sketchfab.com/3d-models/suzuka-circuit-2001-layout-0b1085d93dfa4e81aab2c83c26bf185b, CC BY 4.0. Changed: holes in the road filled (`tools/fix_suzuka.py`), trees drawn cut out
 - Font: Saira, SIL Open Font License (fonts/Saira-OFL.txt)
