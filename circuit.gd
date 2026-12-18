@@ -19,6 +19,7 @@ const ALIASES := {
 	"282_56": "grass", "282_57": "grass", "282_58": "grass", "282_60": "grass", "282_61": "grass", "282_62": "grass",
 	"282_9": "grass", "282_59": "sand", "282_10": "curb_new", "282_7": "curb",     # 282_9: the green inside the chicane
 	"282_1": "walls2", "282_2": "walls2", "282_5": "walls2", "282_27": "walls2", "282_52": "walls2", "282_53": "walls2",
+	"282_38": "walls2", "282_90": "walls2",     # the bridge's side walls on the road below, the pit wall
 	"282_8": "barriers1", "282_6": "tyreswall",
 }
 
