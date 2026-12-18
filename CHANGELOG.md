@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-18, step 28: life beside the track
+- People in the grandstands, up to 26,000 at Silverstone and 20,000 at Suzuka. Everyone sits on a real seat or step of the model, some blocks are full and others nearly empty. Fewer come in the rain.
+- Braking boards, 200, 100 and 50 metres before the corners that need real braking. They fall over when hit and are put up again once everybody has gone.
+- Marshal posts behind the barriers, about every 290 m. Their light panels work: they flash yellow when a car has stopped or crawls on the stretch ahead, then show green for five seconds.
+- Blades of grass along the road, in the colour of the ground below them. Off at low quality; seen further away at high and ultra.
+- Driving is untouched: the test lap is the same to the millisecond.
+- Amounts are exported in `crowd.gd`, `braking_boards.gd`, `marshal_posts.gd` and `grass_blades.gd`.
+
 ## 2026-12-18, step 27: the car comes alive
 - Brake discs heat up with the energy the brakes take out and glow from dark red to orange, the front ones more, then cool in the wind. The Challenger has drums, so nothing shows.
 - The spokes smear into a disc from 25 km/h on, fully from 85 km/h. Each car's smear is measured from its own rim: how much of every ring is metal, its colour and how far out it lies.
