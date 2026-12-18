@@ -5,7 +5,9 @@ extends Node3D
 ## quality setting (GameSettings.quality: low, medium, high, ultra).
 
 const LOOKS: Array[String] = ["res://looks/midday.tres", "res://looks/golden_hour.tres", "res://looks/overcast.tres",
-		"res://looks/night.tres", "res://looks/rain.tres"]
+		"res://looks/night.tres", "res://looks/rain.tres", "res://looks/snow.tres", "res://looks/golden_overcast.tres",
+		"res://looks/golden_rain.tres", "res://looks/golden_snow.tres", "res://looks/night_overcast.tres",
+		"res://looks/night_rain.tres", "res://looks/night_snow.tres"]
 
 @export var look: LookPreset
 

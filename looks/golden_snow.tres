@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="LookPreset" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://look_preset.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+label = "Golden hour, snow"
+sun_height = 17.0
+sun_direction = -50.0
+sun_energy = 1.9
+sun_color = Color(1, 0.8, 0.6, 1)
+sun_softness = 1.5
+sky_top = Color(0.3, 0.42, 0.6, 1)
+sky_horizon = Color(0.84, 0.75, 0.7, 1)
+sky_energy = 0.95
+cloud_cover = 0.65
+cloud_color = Color(0.9, 0.8, 0.74, 1)
+cloud_shade = Color(0.5, 0.49, 0.55, 1)
+ambient_energy = 0.8
+shadow_color = Color(0.46, 0.51, 0.6, 1)
+shadow_neutral = 0.6
+haze_color = Color(0.76, 0.72, 0.7, 1)
+haze_density = 0.0016
+exposure = 1.05
+contrast = 1.14
+saturation = 0.92
+snow = 1.0
+headlights = true
+window_glow = 0.7
+ghost_light = 0.8
