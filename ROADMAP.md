@@ -19,7 +19,7 @@
 - [ ] Loading a mixed grid the first time takes up to 30 s (shaders); building them while the menu is open would hide it
 - [ ] Measure `lap_seconds` again when a car's engine, grip or aero change
 - [x] A second circuit: Suzuka (2001 layout), chosen on the race screen
-- [ ] Suzuka: the computer cars with the most power (Porsche, Challenger) sometimes run wide out of the chicane before the last corner
+- [ ] Suzuka in the rain: the Porsche and the Challenger driven by the computer run wide out of the chicane before the last corner (on the grass, then back)
 - [ ] Per-circuit `lap_seconds` (now measured at Silverstone only; the order of cars is the same at Suzuka)
 
 Both cars keep their speed and brakes as they are (user, 2026-12-17).
