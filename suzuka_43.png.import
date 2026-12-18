@@ -1,0 +1,47 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://c2ntg6y1b846p"
+path.s3tc="res://.godot/imported/suzuka_43.png-f832316ce77ac87b5c9a6a38ffe02275.s3tc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
+generator_parameters={
+"md5": "cf1822792cb15142b16e901f4b784d0f"
+}
+
+[deps]
+
+source_file="res://suzuka_43.png"
+dest_files=["res://.godot/imported/suzuka_43.png-f832316ce77ac87b5c9a6a38ffe02275.s3tc.ctex"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/high_quality_mode=0
+compress/lossy_quality=0.7
+compress/uastc_level=0
+compress/rdo_quality_loss=0.0
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+mipmaps/preserve_alpha_test_coverage=false
+mipmaps/alpha_test_threshold=0.5
+roughness/mode=0
+roughness/src_normal=""
+process/channel_remap/red=0
+process/channel_remap/green=1
+process/channel_remap/blue=2
+process/channel_remap/alpha=3
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=0
