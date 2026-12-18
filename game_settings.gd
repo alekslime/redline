@@ -40,7 +40,41 @@ const DEFAULT_KEYS := {
 	"look_back": [KEY_B],
 	"reset_car": [KEY_R],
 	"reset_track": [KEY_T],
+	# Player two, in split screen: the keys around the arrows
+	"p2_accelerate": [KEY_UP],
+	"p2_brake": [KEY_DOWN],
+	"p2_steer_left": [KEY_LEFT],
+	"p2_steer_right": [KEY_RIGHT],
+	"p2_handbrake": [KEY_ENTER],
+	"p2_shift_up": [KEY_PERIOD],
+	"p2_shift_down": [KEY_COMMA],
+	"p2_toggle_manual": [KEY_SEMICOLON],
+	"p2_change_camera": [KEY_SLASH],
+	"p2_look_back": [KEY_APOSTROPHE],
+	"p2_reset_car": [KEY_BRACKETRIGHT],
+	"p2_reset_track": [KEY_BACKSLASH],
 }
+
+## The controls player two has (the driver aids follow the settings, as there are no keys left for them).
+const P2_ACTIONS := ["accelerate", "brake", "steer_left", "steer_right", "handbrake", "shift_up", "shift_down",
+		"toggle_manual", "change_camera", "look_back", "reset_car", "reset_track"]
+
+## Gamepad buttons and sticks of each control: [kind, number, direction]. Kind "axis" is a stick or trigger.
+const PAD := {
+	"accelerate": [["axis", JOY_AXIS_TRIGGER_RIGHT, 1.0]],
+	"brake": [["axis", JOY_AXIS_TRIGGER_LEFT, 1.0]],
+	"steer_left": [["axis", JOY_AXIS_LEFT_X, -1.0], ["button", JOY_BUTTON_DPAD_LEFT]],
+	"steer_right": [["axis", JOY_AXIS_LEFT_X, 1.0], ["button", JOY_BUTTON_DPAD_RIGHT]],
+	"handbrake": [["button", JOY_BUTTON_A]],
+	"shift_up": [["button", JOY_BUTTON_RIGHT_SHOULDER]],
+	"shift_down": [["button", JOY_BUTTON_LEFT_SHOULDER]],
+	"toggle_manual": [["button", JOY_BUTTON_LEFT_STICK]],
+	"change_camera": [["button", JOY_BUTTON_Y]],
+	"look_back": [["button", JOY_BUTTON_RIGHT_STICK]],
+	"reset_car": [["button", JOY_BUTTON_X]],
+	"reset_track": [["button", JOY_BUTTON_BACK]],
+}
+const PAD_DEADZONE := 0.12         ## of sticks and triggers; the strength above it is spread over 0..1
 
 const MSAA_NAMES := ["Off", "2x", "4x", "8x"]
 const LOOK_NAMES := ["Midday", "Golden hour", "Overcast", "Night", "Rain"]    # same order as Atmosphere.LOOKS
@@ -56,6 +90,7 @@ const PAINTS := [
 	["Race livery", Color(0.02, 0.2, 0.5)],      # the model's own design; see LIVERY
 ]
 const LIVERY := 6           ## index in PAINTS of the livery; only for cars that have one
+static var players := 1             ## 2 = split screen; chosen on the main menu each time, not saved
 ## Saved as a number, so add new cars at the end
 ## The circuits, in the order of the race screen. Add new ones at the end: the choice is saved as a number.
 const TRACKS: Array[String] = ["res://tracks/silverstone.tres", "res://tracks/suzuka.tres"]
@@ -207,19 +242,68 @@ static func save_all() -> void:
 	cfg.save(PATH)
 
 
-## Creates every action with its saved (or default) keys. Safe to call again after a rebind.
+## Creates every action with its saved (or default) keys and the gamepads. Safe to call again after a rebind,
+## a change of players or a gamepad plugged in.
+## Alone, player one has every key and every gamepad. In split screen player one loses the keys player two
+## uses; with two gamepads each has one, with one gamepad it goes to player two (player one has the keys).
 static func setup_inputs() -> void:
 	if keys.is_empty():
 		load_all()
-	for action in keys:
-		if InputMap.has_action(action):
-			InputMap.action_erase_events(action)
+	var pads := Input.get_connected_joypads()
+	var pad_of := [-1, -2]           # -1 = every gamepad, -2 = none
+	if players == 2:
+		pad_of = [pads[0], pads[1]] if pads.size() >= 2 else ([-2, pads[0]] if pads.size() == 1 else [-2, -2])
+	var taken := {}
+	if players == 2:
+		for n in P2_ACTIONS:
+			for k in keys.get(action(n, 1), []):
+				taken[k] = true
+	for name in keys:
+		var p := 1 if (name as String).begins_with("p2_") else 0
+		if InputMap.has_action(name):
+			InputMap.action_erase_events(name)
 		else:
-			InputMap.add_action(action)
-		for k in keys[action]:
+			InputMap.add_action(name)
+		for k in keys[name]:
+			if p == 0 and taken.has(k):
+				continue
 			var e := InputEventKey.new()
 			e.physical_keycode = k as Key
-			InputMap.action_add_event(action, e)
+			InputMap.action_add_event(name, e)
+		var plain: String = (name as String).trim_prefix("p2_")
+		if pad_of[p] != -2 and PAD.has(plain):
+			InputMap.action_set_deadzone(name, PAD_DEADZONE)
+			for ev in _pad_events(plain, pad_of[p]):
+				InputMap.action_add_event(name, ev)
+	_menu_pad()
+
+
+static func _pad_events(name: String, device: int) -> Array[InputEvent]:
+	var out: Array[InputEvent] = []
+	for p in PAD[name]:
+		var e: InputEvent
+		if p[0] == "axis":
+			var m := InputEventJoypadMotion.new()
+			m.axis = p[1]
+			m.axis_value = p[2]
+			e = m
+		else:
+			var b := InputEventJoypadButton.new()
+			b.button_index = p[1]
+			e = b
+		e.device = device
+		out.append(e)
+	return out
+
+
+## The menus answer to A (choose), B and Start (back, pause); Godot gives them only the d-pad and stick.
+static func _menu_pad() -> void:
+	for pair in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B], ["ui_cancel", JOY_BUTTON_START]]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = pair[1]
+		e.device = -1
+		if not InputMap.action_has_event(pair[0], e):
+			InputMap.action_add_event(pair[0], e)
 
 
 ## Gives `action` a single new key. If another action already used that key,
