@@ -39,6 +39,7 @@ var _standings: StandingsPanel
 var net: Net
 var _round := 0             # counts the online races, so one that was left does not go on loading
 var _online := false        # an online race is being built or driven
+var _road := ""             # LookPreset.road of what is shown
 var _car_shown := 0         # index into GameSettings.CARS; the garage can show one that is not chosen yet
 
 
@@ -317,7 +318,7 @@ func _on_option(key: String, value) -> void:
 ## A lap time only means something against the same car in the same weather.
 func _use_record() -> void:
 	if ghost:
-		ghost.use_record(LapRecords.key(circuit.spec, GameSettings.CARS[_car_shown], atmosphere.look.wetness > 0.5))
+		ghost.use_record(LapRecords.key(circuit.spec, GameSettings.CARS[_car_shown], atmosphere.look.road()))
 
 
 func _show_look(index: int) -> void:
@@ -368,6 +369,8 @@ func _on_view(view: MenuSystem.View) -> void:
 			menu_cam.show_shot("main", not menu_cam.current)
 		MenuSystem.View.CONDITIONS:
 			menu_cam.show_shot("conditions")
+		MenuSystem.View.WEATHER:
+			menu_cam.show_shot("weather")
 		MenuSystem.View.RESULTS:
 			menu_cam.show_shot("results", true)
 		MenuSystem.View.GARAGE:
@@ -384,7 +387,7 @@ func _enter_showroom(on: bool) -> void:
 		trackside.visible = not on
 	atmosphere.go_inside(showroom.environment if on else null)
 	if on:
-		rain.set_amount(0.0)
+		rain.set_weather(0.0, 0.0)
 		if circuit:
 			floodlights.set_energy(0.0)
 		car.set_headlights(false)
@@ -397,27 +400,35 @@ func _enter_showroom(on: bool) -> void:
 ## The parts of a look that live outside the sky: rain, wet ground and lamps.
 func _apply_look() -> void:
 	var l := atmosphere.look
-	rain.set_amount(l.rain)
-	smoke.wet = l.wetness > 0.5
+	rain.set_weather(l.rain, l.snow)
+	if l.road() != _road:              # tracks in the snow are gone with the snow
+		_road = l.road()
+		marks.clear()
+		if not two.is_empty():
+			two.fx.marks.clear()
+	smoke.wet = l.road() != "dry"
 	dust.wet = l.wetness > 0.5
 	car.wetness = l.wetness
+	car.snow = l.snow
 	_use_record()
 	if ghost:
 		ghost.set_brightness(l.ghost_light)
 	car.set_headlights(l.headlights)
 	if rivals:
-		rivals.set_weather(l.wetness, l.headlights)
+		rivals.set_weather(l.wetness, l.snow, l.headlights)
 	if not two.is_empty():
-		two.rain.set_amount(l.rain)
-		two.fx.smoke.wet = l.wetness > 0.5
+		two.rain.set_weather(l.rain, l.snow)
+		two.fx.smoke.wet = l.road() != "dry"
 		two.fx.dust.wet = l.wetness > 0.5
 		two.car.wetness = l.wetness
+		two.car.snow = l.snow
 		two.car.set_headlights(l.headlights)
 	if circuit:
 		circuit.set_wetness(l.wetness)
+		circuit.set_snow(l.snow)
 		circuit.set_window_glow(l.window_glow)
 		floodlights.set_energy(l.floodlights)
-		trackside.set_rain(l.rain, l.wetness)
+		trackside.set_weather(maxf(l.rain, l.snow), l.wetness, l.snow)
 
 
 func _process(_delta: float) -> void:
