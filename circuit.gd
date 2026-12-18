@@ -306,7 +306,8 @@ func along(metres: float) -> Transform3D:
 		i += dir
 	var from := _middle[posmod(i, n)]
 	var to := _middle[posmod(i + dir, n)]
-	var way := _middle[posmod(i + 1, n)] - _middle[posmod(i - 1, n)]
+	# Heading over ~40 m: where the road widens (a pit lane beside the grid) its middle wavers from point to point
+	var way := _middle[posmod(i + 4, n)] - _middle[posmod(i - 4, n)]
 	return Transform3D(Basis.looking_at(Vector3(way.x, 0.0, way.z).normalized(), Vector3.UP), from.move_toward(to, left))
 
 
