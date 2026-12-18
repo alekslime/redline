@@ -95,6 +95,9 @@ const PAINTS := [
 	["Race livery", Color(0.02, 0.2, 0.5)],      # the model's own design; see LIVERY
 ]
 const LIVERY := 6           ## index in PAINTS of the livery; only for cars that have one
+enum Mode { RACE, TRIAL, CHAMPIONSHIP }
+static var mode := Mode.RACE         ## what the main menu started; not saved
+static var _kept := {}               ## your own choices while a championship or time trial uses others; see lend()
 static var player_name := "DRIVER"   ## what others see online
 static var last_address := ""        ## of the race joined last
 static var players := 1             ## 2 = split screen; chosen on the main menu each time, not saved
@@ -111,6 +114,7 @@ const LAP_CHOICES: Array[int] = [0, 1, 3, 5, 10]           ## 0 = practice
 const LAP_NAMES := ["Practice", "1 lap", "3 laps", "5 laps", "10 laps"]
 const RIVAL_CHOICES: Array[int] = [0, 3, 6, 9]
 const RIVAL_NAMES := ["Alone", "3 rivals", "6 rivals", "9 rivals"]
+const ALONE := {"race_length": 0, "rivals": 0}             ## what a time trial lends itself
 const LEVEL_NAMES := ["Easy", "Normal", "Hard"]
 const FIELD_NAMES := ["Same car", "My class", "All cars"]
 const RESOLUTIONS: Array[int] = [60, 70, 80, 90, 100]      ## per cent of the screen the 3D view is drawn at
@@ -194,6 +198,26 @@ static func rival_count() -> int:
 	return RIVAL_CHOICES[rivals] if LAP_CHOICES[race_length] > 0 else 0
 
 
+## Uses other values for a while without saving them: setting -> value. give_back() ends it.
+static func lend(values: Dictionary) -> void:
+	var me: Script = load("res://game_settings.gd")
+	for key: String in values:
+		if not _kept.has(key):
+			_kept[key] = me.get(key)
+		me.set(key, values[key])
+
+
+static func give_back() -> void:
+	var me: Script = load("res://game_settings.gd")
+	for key: String in _kept:
+		me.set(key, _kept[key])
+	_kept = {}
+
+
+static func _mine(key: String, now: Variant) -> Variant:
+	return _kept.get(key, now)
+
+
 static func load_all() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(PATH)    # a missing file just leaves the defaults
@@ -250,17 +274,17 @@ static func save_all() -> void:
 	cfg.set_value("video", "fullscreen", fullscreen)
 	cfg.set_value("video", "vsync", vsync)
 	cfg.set_value("video", "msaa", msaa)
-	cfg.set_value("video", "look", look)
+	cfg.set_value("video", "look", _mine("look", look))
 	cfg.set_value("video", "quality", quality)
 	cfg.set_value("video", "blur", motion_blur)
 	cfg.set_value("video", "resolution", resolution)
 	cfg.set_value("car", "camera", camera)
-	cfg.set_value("race", "length", race_length)
-	cfg.set_value("race", "rivals", rivals)
-	cfg.set_value("race", "level", level)
-	cfg.set_value("race", "opponents", opponents)
-	cfg.set_value("race", "track", track)
-	cfg.set_value("car", "model", car)
+	cfg.set_value("race", "length", _mine("race_length", race_length))
+	cfg.set_value("race", "rivals", _mine("rivals", rivals))
+	cfg.set_value("race", "level", _mine("level", level))
+	cfg.set_value("race", "opponents", _mine("opponents", opponents))
+	cfg.set_value("race", "track", _mine("track", track))
+	cfg.set_value("car", "model", _mine("car", car))
 	cfg.set_value("car", "model_p2", car2)
 	cfg.set_value("car", "paint", paints[0])       # its name from before there were more cars
 	for i in range(1, CARS.size()):
