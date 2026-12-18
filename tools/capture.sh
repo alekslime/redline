@@ -4,7 +4,7 @@
 # Usage: tools/capture.sh <output folder> [shot,shot,...]     (shot names are in capture.gd)
 # GODOT=/path/to/godot overrides the engine binary, CAP_MSAA=0..3 the anti-aliasing (Off/2x/4x/8x),
 # CAP_LOOK=0..4 the conditions (midday/golden hour/overcast/night/rain), CAP_QUALITY=0..3 low to ultra,
-# CAP_RES=60..100 the resolution in per cent,
+# CAP_RES=60..100 the resolution in per cent, CAP_TRACK=0 Silverstone, 1 Suzuka,
 # CAP_SCRIPT=/path/to/script.gd runs another script in place of capture.gd.
 # A run that takes longer than CAP_TIMEOUT seconds (60) is stopped and tried again, up to 3 times.
 set -e
@@ -18,7 +18,7 @@ mkdir -p "$tmp/config" "$tmp/data" "$tmp/cache"
 export XDG_CONFIG_HOME=$tmp/config XDG_DATA_HOME=$tmp/data XDG_CACHE_HOME=$tmp/cache GSETTINGS_BACKEND=memory GVFS_DISABLE_FUSE=1
 # VSync off, so the printed frame times are not rounded up to the monitor rate.
 mkdir -p "$tmp/data/godot/app_userdata/racing"
-printf '[video]\nvsync=false\nmsaa=%s\nlook=%s\nquality=%s\nresolution=%s\n' "${CAP_MSAA:-1}" "${CAP_LOOK:-0}" "${CAP_QUALITY:-2}" "${CAP_RES:-100}" >"$tmp/data/godot/app_userdata/racing/settings.cfg"
+printf '[video]\nvsync=false\nmsaa=%s\nlook=%s\nquality=%s\nresolution=%s\n[race]\ntrack=%s\n' "${CAP_MSAA:-1}" "${CAP_LOOK:-0}" "${CAP_QUALITY:-2}" "${CAP_RES:-100}" "${CAP_TRACK:-0}" >"$tmp/data/godot/app_userdata/racing/settings.cfg"
 args="out=$out"
 [ -n "$2" ] && args="$args shots=$2"
 # The game itself never re-imports changed shaders or pictures; only the editor does
