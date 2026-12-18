@@ -10,3 +10,5 @@ line_path = "res://circuit_data.gd"
 records = "silverstone"
 cards = "res://ui/look_%d.webp"
 ray_height = 40.0
+seat_rows = Array[String](["structures"])
+seat_heights = Array[float]([0.0975, 0.1445, 0.1895])

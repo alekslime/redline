@@ -10,3 +10,4 @@ line_path = "res://tracks/suzuka_line.gd"
 records = "suzuka"
 cards = "res://ui/suzuka_look_%d.webp"
 ray_height = 5.0
+seat_slopes = Array[String](["282_32", "282_34", "282_36", "282_45"])
