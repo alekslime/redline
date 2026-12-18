@@ -1023,7 +1023,7 @@ func _build_cards() -> void:
 		c.pressed.connect(_choose_car.bind(i))
 		_car_cards.add_child(c)
 	_facts = CarFacts.new()
-	_facts.position = Vector2(MARGIN, 128.0)
+	_facts.position = Vector2(MARGIN, 138.0)
 	_root.add_child(_facts)
 
 
