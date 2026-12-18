@@ -7,6 +7,8 @@
 - Best laps and ghosts are kept per circuit. Silverstone's saved laps keep working.
 - Its trees are drawn cut out and dull, so they stay green in the distance instead of turning pale blue at night and in the rain.
 - The weather cards on the race screen show the chosen circuit.
+- The model's sponsor boards (real brands, one for cigarettes) now carry the game's name in the HUD's red, black and white.
+- The pit wall, the walls beside the road under the bridge and the grass inside the last chicane were not solid; now they are.
 - Checked: computer laps dry and wet in six cars (dry: Maserati 2:17.5, Porsche 2:20.6, Golf 2:51.5), 800 wild runs without a roll-over or a fall, a race with nine mixed opponents, all five looks. Frame time at High, 1080p: about 25 ms by day, 31 ms at night.
 - Silverstone is unchanged: the same lap times to a tenth.
 - Fixed: an error every frame for opponents whose car has no exhaust crackle.
