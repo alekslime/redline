@@ -76,5 +76,5 @@ All keys can be changed in Settings > Controls.
 - Car: "2022 Hyundai Tucson L 270T" by Ddiaz Design, https://sketchfab.com/3d-models/2022-hyundai-tucson-l-270t-6e69767042b2453ea91d533076821636, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: paint colours, lights
 - V8 and flat-six sound: cut from recordings of the engine simulator at https://keir.is/revving by @probabletrain
 - Track: "Silverstone Circuit 2024 layout" by Dave Love SketchFab, https://sketchfab.com/3d-models/silverstone-circuit-2024-layout-bbaf4b12d5244c76998fd44f771fc0b3, CC BY 4.0
-- Track: "Suzuka Circuit 2001 layout" by Dave Bored SketchFab, https://sketchfab.com/3d-models/suzuka-circuit-2001-layout-0b1085d93dfa4e81aab2c83c26bf185b, CC BY 4.0. Changed: holes in the road filled (`tools/fix_suzuka.py`), trees drawn cut out
+- Track: "Suzuka Circuit 2001 layout" by Dave Bored SketchFab, https://sketchfab.com/3d-models/suzuka-circuit-2001-layout-0b1085d93dfa4e81aab2c83c26bf185b, CC BY 4.0. Changed: holes in the road filled (`tools/fix_suzuka.py`), sponsor boards repainted with the game's name (`tools/suzuka_boards.py`), trees drawn cut out
 - Font: Saira, SIL Open Font License (fonts/Saira-OFL.txt)
