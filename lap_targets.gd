@@ -12,6 +12,27 @@ const METALS := [Color(0.83, 0.66, 0.32), Color(0.72, 0.74, 0.77), Color(0.66, 0
 const TIMES := {
 	"silverstone": {
 		"maserati_gt3": {dry = 137.4, wet = 154.0, snow = 185.6},
+		"opel_zafira": {dry = 177.5, wet = 192.7, snow = 215.6},
+		"dodge_challenger": {dry = 156.5, wet = 173.7, snow = 212.1},
+		"mercedes_s500": {dry = 165.8, wet = 181.0, snow = 216.0},
+		"porsche_911": {dry = 140.1, wet = 154.6, snow = 179.3},
+		"range_rover_evoque": {dry = 168.9, wet = 184.4, snow = 208.7},
+		"mercedes_c_dtm": {dry = 131.4, wet = 145.6, snow = 168.7},
+		"opel_astra_dtm": {dry = 133.0, wet = 147.5, snow = 171.2},
+		"golf_gti": {dry = 169.9, wet = 185.5, snow = 207.6},
+		"hyundai_tucson": {dry = 174.5, wet = 190.1, snow = 213.2},
+	},
+	"suzuka": {
+		"maserati_gt3": {dry = 137.5, wet = 154.8, snow = 186.3},
+		"opel_zafira": {dry = 180.9, wet = 195.3, snow = 219.0},
+		"dodge_challenger": {dry = 158.8, wet = 180.0, snow = 210.6},
+		"mercedes_s500": {dry = 166.8, wet = 185.6, snow = 214.3},
+		"porsche_911": {dry = 140.5, wet = 158.4, snow = 185.6},
+		"range_rover_evoque": {dry = 170.6, wet = 187.8, snow = 212.7},
+		"mercedes_c_dtm": {dry = 131.6, wet = 146.5, snow = 172.6},
+		"opel_astra_dtm": {dry = 133.4, wet = 148.6, snow = 175.2},
+		"golf_gti": {dry = 171.6, wet = 187.0, snow = 212.1},
+		"hyundai_tucson": {dry = 176.0, wet = 192.6, snow = 218.1},
 	},
 }
 
