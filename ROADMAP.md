@@ -29,6 +29,17 @@
 
 Both cars keep their speed and brakes as they are (user, 2026-12-17).
 
+## The big list (user, 2026-12-18: all of it, in this order)
+- [ ] 1. Car look: glowing brake discs, wheel blur, visible body roll and dive
+- [ ] 2. Trackside: marshal posts, braking boards, grass, people in the stands
+- [ ] 3. Championship over both circuits with points; time trial medals per car and circuit
+- [ ] 4. Race depth: qualifying, penalties for cutting, tyre wear and pit stops (optional, as wear changes the feel)
+- [ ] 5. Replays from trackside cameras
+- [ ] 6. Online: soft contact, computer opponents, joining without opening a port
+- [ ] 7. Smaller: controller vibration, engine recordings for more cars, changing weather, a third circuit (needs a model)
+
+Not planned: car damage, open world.
+
 ## Visual work
 In the user's priority order. One step at a time, each judged by eye.
 
