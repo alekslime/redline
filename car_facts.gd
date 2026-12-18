@@ -3,7 +3,7 @@ extends Control
 ## The name of the car in the showroom, and bars that compare it with the others. The numbers are the ones the
 ## car really drives with (cars/*.tres).
 
-const W := 300.0
+const W := 380.0
 const ROW := 27.0
 
 var _spec: CarSpec
@@ -24,7 +24,7 @@ func show_car(spec: CarSpec) -> void:
 	for key: String in mine:
 		# The slowest car still gets a short bar
 		_bars[key] = 0.18 + 0.82 * inverse_lerp(_ranges[key][0], _ranges[key][1], mine[key])
-	custom_minimum_size = Vector2(W, 190.0)
+	custom_minimum_size = Vector2(W, 250.0)
 
 
 static func _numbers(s: CarSpec) -> Dictionary:
@@ -49,15 +49,21 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if _spec == null:
 		return
-	draw_rect(Rect2(-18.0, -8.0, W + 36.0, 190.0), UiStyle.slab(0.62))
-	draw_string(UiStyle.font(800, true), Vector2(0, 26), _spec.label.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 30)
+	# A red edge and no box: the stage behind is dark enough to read on
+	draw_rect(Rect2(0.0, 2.0, 4.0, 62.0), UiStyle.RED_LIT)
+	var big := UiStyle.font(800, true)
+	var title := _spec.label.to_upper()
+	var size_px := 42
+	while size_px > 24 and big.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x > W + 60.0:
+		size_px -= 1
+	draw_string(big, Vector2(18, 34), title, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px)
 	var drive := "four-wheel drive" if _spec.four_wheel_drive else "front-wheel drive" if _spec.front_wheel_drive else "rear-wheel drive"
-	draw_string(UiStyle.font(500), Vector2(1, 50), "%s car      %d kg      %s" % [_spec.race_class.capitalize(),
-			roundi(_spec.car_mass), drive], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiStyle.dim(0.65))
-	var y := 70.0
+	draw_string(UiStyle.font(500), Vector2(19, 62), "%s car      %d kg      %s" % [_spec.race_class.capitalize(),
+			roundi(_spec.car_mass), drive], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiStyle.dim(0.65))
+	var y := 82.0
 	for key: String in _bars:
-		draw_string(UiStyle.font(600, true), Vector2(1, y + 13), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiStyle.dim(0.75))
-		var line := Rect2(86.0, y + 5.0, W - 86.0, 6.0)
+		draw_string(UiStyle.font(600, true), Vector2(1, y + 15), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiStyle.dim(0.8))
+		var line := Rect2(100.0, y + 6.0, W - 100.0, 6.0)
 		draw_rect(line, UiStyle.dim(0.14))
 		draw_rect(Rect2(line.position, Vector2(line.size.x * _shown.get(key, 0.0), line.size.y)), UiStyle.RED_LIT)
 		y += ROW
