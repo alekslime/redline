@@ -1,7 +1,8 @@
 extends SceneTree
-## Takes the pictures the project shows: the cards in the conditions menu (ui/look_*.webp) and the
+## Takes the pictures the project shows: the cards in the conditions menu (the circuit's `cards`) and the
 ## screenshots in the README (screenshots/*.jpg). Run it again when the look of the game changes:
 ##   CAP_SCRIPT=res://tools/make_pictures.gd CAP_MSAA=2 CAP_TIMEOUT=200 tools/capture.sh <any folder> [cards|shots]
+## CAP_TRACK=1 makes the cards of Suzuka (the garage card and the README stay Silverstone's).
 
 const CARD := Vector2i(480, 270)
 
@@ -50,7 +51,10 @@ func _run() -> void:
 		for i in 5:
 			var img := await _take(["", i, 0, -4, 0.0, Vector3(-2.2, 1.5, 6.4), 60.0, false])
 			img.resize(CARD.x, CARD.y, Image.INTERPOLATE_LANCZOS)
-			img.save_webp("res://ui/look_%d.webp" % i, true, 0.9)
+			img.save_webp(_game.circuit.spec.cards % i, true, 0.9)
+		if GameSettings.track != 0:
+			quit()
+			return
 		var car_img := await _take(["", 2, GameSettings.LIVERY, -4, 0.0, Vector3(-2.4, 1.9, -4.0), 38.0, false])
 		car_img.resize(CARD.x, CARD.y, Image.INTERPOLATE_LANCZOS)
 		car_img.save_webp("res://ui/livery.webp", true, 0.9)

@@ -533,9 +533,10 @@ func _refresh_hint() -> void:
 
 func _build_cards() -> void:
 	_look_cards = _card_row(172.0)
+	var track: TrackSpec = load(GameSettings.TRACKS[GameSettings.track])
 	for i in GameSettings.LOOK_NAMES.size():
 		var c := MenuCard.new(GameSettings.LOOK_NAMES[i], Vector2(150, 172))
-		var path := "res://ui/look_%d.webp" % i
+		var path := track.cards % i
 		if ResourceLoader.exists(path):
 			c.picture = load(path)
 		c.focus_entered.connect(_preview_look.bind(i))

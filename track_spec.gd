@@ -10,3 +10,5 @@ extends Resource
 @export var records := "silverstone"          ## start of the names of its best-lap files; never change it once used
 ## Rays that look for the ground start this far above a point. Below a bridge they must start under it.
 @export var ray_height := 40.0
+## Pictures of the five looks on the race screen, made by tools/make_pictures.gd; %d is the look.
+@export var cards := "res://ui/look_%d.webp"

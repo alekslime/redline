@@ -8,4 +8,5 @@ label = "Silverstone"
 model_path = "res://silverstone.glb"
 line_path = "res://circuit_data.gd"
 records = "silverstone"
+cards = "res://ui/look_%d.webp"
 ray_height = 40.0
