@@ -20,7 +20,7 @@
 - [ ] Measure `lap_seconds` again when a car's engine, grip or aero change
 - [x] A second circuit: Suzuka (2001 layout), chosen on the race screen
 - [x] Sector times in the lap panel
-- [ ] Keep best sectors with the best lap on disk (now only since the game started)
+- [x] Best sectors kept on disk with the best lap
 - [ ] Suzuka in the rain: the Porsche and the Challenger driven by the computer run wide out of the chicane before the last corner (on the grass, then back)
 - [ ] Per-circuit `lap_seconds` (now measured at Silverstone only; the order of cars is the same at Suzuka)
 

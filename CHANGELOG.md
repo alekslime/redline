@@ -8,7 +8,7 @@
 
 ## 2026-12-18, step 23: sector times
 - Every lap falls into three sectors of about the same length. Three thin bars under the running time fill as you drive: white for a sector faster than your best, red for a slower one. For four seconds after each one the difference shows at the top right ("S2 +0.214"); the first time round it shows the sector time itself.
-- Best sectors are kept from the laps that count, since the game started.
+- Best sectors are kept from the laps that count, per car, weather and circuit like the best lap, and saved beside it (`.sectors` files in `best_laps/`).
 - Checked on both circuits: the three sectors add up to the lap time to the thousandth.
 - Set in `lap_panel.gd` under Sectors: how long the difference stays, the height of the bars and the gap between them.
 
