@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-18, step 22: Suzuka
+- A second circuit: Suzuka, 2001 layout, figure of eight with the bridge. Choose it at the top of the race screen; the game builds the world again behind the black screen and comes back to the race screen. The choice is saved.
+- Its racing line is 5,804 m long (the real lap is 5,807 m), made from the road itself by `tools/make_line_suzuka.py`. The model had holes in the asphalt on three straights; `tools/fix_suzuka.py` fills them.
+- Grass, sand, kerbs, walls and rain work as at Silverstone: the model's numbered materials are mapped onto the same surfaces. The car is never placed on the bridge when it should be under it.
+- Best laps and ghosts are kept per circuit. Silverstone's saved laps keep working.
+- Its trees are drawn cut out and dull, so they stay green in the distance instead of turning pale blue at night and in the rain.
+- The weather cards on the race screen show the chosen circuit.
+- Checked: computer laps dry and wet in six cars (Maserati 2:17.5, Porsche 2:25.2, Golf 2:51.9 dry), 800 wild runs without a roll-over or a fall, a race with nine mixed opponents, all five looks. Frame time at High, 1080p: about 25 ms by day, 31 ms at night.
+- Silverstone is unchanged: the same lap times to a tenth.
+- Fixed: an error every frame for opponents whose car has no exhaust crackle.
+
 ## 2026-12-18, step 21: exhaust sound
 - Real pops: 16 cracks cut from the flat six recording (12 small, 4 loud bangs) replace the made-up ones. Pitch varies by only 12 %, so they still sound real.
 - A crack on 9 of 10 upshifts as the ignition cuts, a burble after most downshifts under braking, and a burst after almost every lift-off above 3,500 rpm.

@@ -2,7 +2,7 @@ extends SceneTree
 ## Takes the pictures the project shows: the cards in the conditions menu (the circuit's `cards`) and the
 ## screenshots in the README (screenshots/*.jpg). Run it again when the look of the game changes:
 ##   CAP_SCRIPT=res://tools/make_pictures.gd CAP_MSAA=2 CAP_TIMEOUT=200 tools/capture.sh <any folder> [cards|shots]
-## CAP_TRACK=1 makes the cards of Suzuka (the garage card and the README stay Silverstone's).
+## CAP_TRACK=1 makes the cards and README pictures of Suzuka (the garage card stays Silverstone's).
 
 const CARD := Vector2i(480, 270)
 
@@ -24,6 +24,9 @@ const SHOTS := [
 	["menu_garage", 2, 6, -4, 0.0, "show_garage", 0.0, false],
 	["menu_settings", 1, 1, -4, 0.0, "show_settings", 0.0, false],
 	["menu_pause", 1, 1, 440, 30.0, "show_pause", 0.0, false],
+	# Taken on Suzuka (CAP_TRACK=1); the ones above on Silverstone
+	["suzuka", 1, 6, 150, 0.0, Vector3(4.0, 1.0, -5.0), 42.0, false, 4],
+	["suzuka_bridge", 0, 0, 420, 40.0, "game", 0.0, true],
 ]
 
 var _game: Node
@@ -60,7 +63,7 @@ func _run() -> void:
 		car_img.save_webp("res://ui/livery.webp", true, 0.9)
 	if not want == "cards":
 		for s in SHOTS:
-			if only == "" or s[0] in only.split(","):
+			if (only == "" or s[0] in only.split(",")) and s[0].begins_with("suzuka") == (GameSettings.track == 1):
 				(await _take(s)).save_jpg("res://screenshots/%s.jpg" % s[0], 0.92)
 				print("PICTURE ", s[0])
 	quit()
