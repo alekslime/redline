@@ -51,7 +51,7 @@ func _run() -> void:
 	GameSettings.race_length = 0        # no waiting at the start lights
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_MAILBOX)    # see capture.gd
 	if "cards" in want:
-		for i in 5:
+		for i in GameSettings.LOOK_NAMES.size():
 			var img := await _take(["", i, 0, -4, 0.0, Vector3(-2.2, 1.5, 6.4), 60.0, false])
 			img.resize(CARD.x, CARD.y, Image.INTERPOLATE_LANCZOS)
 			img.save_webp(_game.circuit.spec.cards % i, true, 0.9)
@@ -67,7 +67,7 @@ func _run() -> void:
 	quit()
 
 
-## Every car and every livery on the stage of the showroom, for the cards of the car selection.
+## Every car in every colour on the stage of the showroom, for the cards of the car selection.
 func _car_cards() -> void:
 	DirAccess.make_dir_recursive_absolute("res://ui/cars")
 	_game.menu.show_main()
@@ -85,7 +85,7 @@ func _car_cards() -> void:
 		_game.menu.visible = false
 		var last := paints.size() - 1
 		for p in paints.size():
-			if GameSettings.design(spec, p) == "":
+			if p == GameSettings.LIVERY and spec.own_paints.is_empty() and not spec.has_livery:
 				continue
 			_game._show_paint(p)
 			var mid: Vector3 = _game.car.global_position
