@@ -22,6 +22,7 @@
 - The model's sponsor boards (real brands, one for cigarettes) now carry the game's name in the HUD's red, black and white.
 - The pit wall, the walls beside the road under the bridge and the grass inside the last chicane were not solid; now they are.
 - The grid stands straight inside the white lines and the start line runs square across the road (the pit exit beside Suzuka's grid had thrown both off).
+- Fixed: at Suzuka every car fell through the road after the editor imported the model again. The import step read `circuit.gd`, which needs the rest of the game and did not load there, so the model was saved without collision. The surface tables now live in `track_surfaces.gd`, which needs nothing else, and the game reports an error if a circuit has no collision.
 - Checked: computer laps dry and wet in six cars (dry: Maserati 2:17.5, Porsche 2:20.6, Golf 2:51.5), 800 wild runs without a roll-over or a fall, a race with nine mixed opponents, all five looks. Frame time at High, 1080p: about 25 ms by day, 31 ms at night.
 - Silverstone is unchanged: the same lap times to a tenth.
 - Fixed: an error every frame for opponents whose car has no exhaust crackle.
