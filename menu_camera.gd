@@ -4,13 +4,14 @@ extends Camera3D
 
 @export var target: Car
 @export var blend_speed := 3.0         ## how fast it moves from one shot to the next
+@export var turn_speed := 10.0         ## degrees per second around the car in the showroom
 @export var background_blur := 0.05    ## softness of everything behind the car (0 = off)
 
 ## angle: degrees from the nose, swing: how far it drifts to each side (360 = keeps turning),
 ## side / up: moves the car away from the menu text
 const SHOTS := {
 	"main": {"angle": 30.0, "swing": 12.0, "dist": 6.9, "height": 1.0, "side": 1.25, "up": 0.15, "fov": 42.0},
-	"garage": {"angle": 38.0, "swing": 360.0, "dist": 6.2, "height": 1.35, "side": 0.0, "up": -0.55, "fov": 42.0},
+	"garage": {"angle": -36.0, "swing": 360.0, "dist": 6.3, "height": 1.3, "side": 1.0, "up": -0.6, "fov": 42.0},
 	"results": {"angle": 32.0, "swing": 14.0, "dist": 7.4, "height": 1.1, "side": 1.4, "up": 0.1, "fov": 42.0},
 	"conditions": {"angle": 152.0, "swing": 8.0, "dist": 7.5, "height": 1.7, "side": 0.0, "up": -0.75, "fov": 55.0},
 }
@@ -25,6 +26,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS     # the game is paused while the menu is open
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	near = 0.05
+	cull_mask &= ~Showroom.HIDDEN_LAYER
 	var lens := CameraAttributesPractical.new()
 	lens.dof_blur_far_enabled = background_blur > 0.0
 	lens.dof_blur_far_distance = 9.0
@@ -48,7 +50,7 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	if _want.swing >= 360.0:
-		_turn += delta * 14.0
+		_turn += delta * turn_speed
 	else:
 		_turn = lerpf(wrapf(_turn, -180.0, 180.0), 0.0, 1.0 - exp(-blend_speed * delta))
 	var k := 1.0 - exp(-blend_speed * delta)
