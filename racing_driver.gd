@@ -28,7 +28,7 @@ var _circuit: Circuit
 var _line: PackedVector3Array
 var _speeds := PackedFloat32Array()      # m/s allowed at every point
 var _bends := PackedFloat32Array()       # 1 / radius, positive = turns right
-var _made_for := Vector2(-1.0, -1.0)     # skill and wetness the speeds were made for
+var _made_for := Vector3(-1.0, -1.0, -1.0)     # skill, wetness and snow the speeds were made for
 var _limit := INF                        # m/s because of a car in front
 var _rush := 0.0                         # seconds left of a risky move
 var _next_rush := 5.0
@@ -54,7 +54,7 @@ func reset(beside: float) -> void:
 
 ## Sets the pedals and the wheel. Called by the car on every physics step.
 func drive(delta: float) -> void:
-	if _made_for != Vector2(skill, _car.wetness):
+	if _made_for != Vector3(skill, _car.wetness, _car.snow):
 		_plan_speeds()
 	index = _circuit.follow(index, _car.global_position)
 	var v := _car.linear_velocity.length()
@@ -204,9 +204,9 @@ func _speed_at(metres: float) -> float:
 
 ## How fast every point can be taken: first from the bend alone, then backwards, so there is room to brake.
 func _plan_speeds() -> void:
-	_made_for = Vector2(skill, _car.wetness)
+	_made_for = Vector3(skill, _car.wetness, _car.snow)
 	var n := _line.size()
-	var grip := lerpf(1.0, Circuit.FEEL["asph"].wet, _car.wetness) * skill
+	var grip := Circuit.grip_on(Circuit.FEEL["asph"], _car.wetness, _car.snow) * skill
 	var corner := _car.spec.corner_accel * grip
 	var slow := _car.spec.brake_accel * grip
 	_speeds.resize(n)

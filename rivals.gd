@@ -43,6 +43,7 @@ var _models := {}                        # keeps the loaded models in memory
 var _started := false                     # the lights went out
 var _online := {}                         # peer id -> the car of another online player
 var _wetness := 0.0
+var _snow := 0.0
 var _lamps := false
 var _release := PackedFloat32Array()     # reaction time of every opponent
 var _pops: Array[AudioStream] = []      # the same real cracks as your own car
@@ -90,6 +91,7 @@ func line_up(count: int, level: int) -> void:
 		c.reset_physics_interpolation()
 		c.held = true
 		c.wetness = _wetness
+		c.snow = _snow
 		c.set_headlights(_lamps)
 		(c.get_meta(&"sound") as AudioStreamPlayer3D).play()
 		var r := Racer.new()
@@ -149,6 +151,7 @@ func line_up_online(net: Net) -> void:
 		circuit._stand(c, circuit.grid_slot(i))
 		c.held = true
 		c.wetness = _wetness
+		c.snow = _snow
 		c.set_headlights(_lamps)
 		c.set_meta(&"sound", _add_sound(c))
 		(c.get_meta(&"sound") as AudioStreamPlayer3D).play()
@@ -253,14 +256,21 @@ func leave() -> void:
 		circuit.clocks[p].start_slot = p
 
 
-func set_weather(wetness: float, lamps: bool) -> void:
+func set_weather(wetness: float, snow: float, lamps: bool) -> void:
 	_wetness = wetness
+	_snow = snow
 	_lamps = lamps
 	for n in _near:
-		n.set("wet", wetness > 0.5)
+		n.set("wet", _no_smoke(n))
 	for c in _cars + _online.values():
 		c.wetness = wetness
+		c.snow = snow
 		c.set_headlights(lamps)
+
+
+## Wet tyres do not smoke and wet ground has no dust; snow has dust, but no smoke either.
+func _no_smoke(effect: Node) -> bool:
+	return _wetness > 0.5 or (effect is TireSmoke and _snow > 0.5)
 
 
 ## Your place (or that of player `p`), 1 = first.
@@ -374,7 +384,7 @@ func _lend_effects() -> void:
 	if _near.is_empty():
 		for i in 2:
 			for e in [TireSmoke.new(), GroundDust.new()]:
-				e.set("wet", _wetness > 0.5)
+				e.set("wet", _no_smoke(e))
 				add_child(e)
 				_near.append(e)
 	var close: Array[Car] = []

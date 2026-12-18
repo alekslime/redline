@@ -77,7 +77,12 @@ const PAD := {
 const PAD_DEADZONE := 0.12         ## of sticks and triggers; the strength above it is spread over 0..1
 
 const MSAA_NAMES := ["Off", "2x", "4x", "8x"]
-const LOOK_NAMES := ["Midday", "Golden hour", "Overcast", "Night", "Rain"]    # same order as Atmosphere.LOOKS
+## Every time of day in every weather, in the order of Atmosphere.LOOKS. Saved as a number: add new ones at the end.
+const LOOK_NAMES := ["Midday", "Golden hour", "Overcast", "Night", "Rain", "Snow", "Golden hour, overcast", "Golden hour, rain",
+		"Golden hour, snow", "Night, overcast", "Night, rain", "Night, snow"]
+const TIME_NAMES := ["Midday", "Golden hour", "Night"]
+const WEATHER_NAMES := ["Clear", "Overcast", "Rain", "Snow"]
+const LOOK_OF := [[0, 2, 4, 5], [1, 6, 7, 8], [3, 9, 10, 11]]      ## LOOK_OF[time][weather] = the look
 const QUALITY_NAMES := ["Low", "Medium", "High", "Ultra"]
 ## [name, colour]
 const PAINTS := [
@@ -175,6 +180,14 @@ static func paint_of_two() -> int:
 	if car2 == car:
 		p = (p + 1) % colours(load(CARS[car2])).size()
 	return p
+
+
+## Which time of day and which weather a look is: [time, weather].
+static func time_and_weather(index: int) -> Array[int]:
+	for t in LOOK_OF.size():
+		if index in LOOK_OF[t]:
+			return [t, (LOOK_OF[t] as Array).find(index)]
+	return [0, 0]
 
 
 static func rival_count() -> int:

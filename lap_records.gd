@@ -1,15 +1,15 @@
 class_name LapRecords
 extends RefCounted
 ## The best lap of every car, kept on disk with the drive itself (ghost_car.gd replays it).
-## Dry and wet are separate records, as the rain costs seconds. The best time of each sector sits in a small file
+## Dry, wet and snow (LookPreset.road) are separate records, as the weather costs seconds. The best time of each sector sits in a small file
 ## beside it, as it can improve on a lap that is no record.
 
 const FOLDER := "user://best_laps/"
 const VERSION := 1              ## raise when the layout of a frame changes; older files are then ignored
 
 
-static func key(track: TrackSpec, car_path: String, wet: bool) -> String:
-	return "%s_%s_%s" % [track.records, car_path.get_file().get_basename(), "wet" if wet else "dry"]
+static func key(track: TrackSpec, car_path: String, road: String) -> String:
+	return "%s_%s_%s" % [track.records, car_path.get_file().get_basename(), road]
 
 
 ## {time: float, frames: PackedFloat32Array}, or empty if there is none.

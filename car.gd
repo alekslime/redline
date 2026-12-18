@@ -30,6 +30,7 @@ signal rebuilt                                ## another car was chosen; the old
 @export var tail_glow := 0.15                 ## tail lights when not braking
 @export var brake_glow := 10.0                 ## tail lights when braking
 @export var tail_glow_dark := 1.6             ## tail lights with the headlights on
+@export_range(0.0, 1.0) var headlight_on_snow := 0.35   ## the beams there, or the white ground in front is one blob
 @export var headlight_glow := 6.0             ## how bright the lamps themselves look
 
 @export_group("Drive")
@@ -155,6 +156,7 @@ const BODY := 4                                ## "corner" of parts that are not
 var _front: Array[VehicleWheel3D] = []
 var _rear: Array[VehicleWheel3D] = []
 var _handbrake_amount := 0.0
+var snow := 0.0                               ## 1 = the ground is covered in it
 var wetness := 0.0                            ## 0 dry, 1 wet road (test_track.gd sets it with the weather)
 var road_share := 1.0                         ## how many of the wheels are on asphalt or kerb, 0 to 1
 var _grip := PackedFloat32Array([1.0, 1.0, 1.0, 1.0])     # share of the normal grip per wheel, front pair first
@@ -582,6 +584,7 @@ func _setup_headlights(model: Node3D) -> void:
 func set_headlights(on: bool) -> void:
 	_lights_on = on
 	for l in _beams:
+		l.light_energy = (headlight_spread if l == _beams.back() else headlight_energy) * lerpf(1.0, headlight_on_snow, snow)
 		l.visible = on and not light      # an opponent's lamps glow, but lighting the road nine times over costs 6 ms
 	if _tail_light:
 		_tail_light.visible = on and not light
@@ -880,7 +883,7 @@ func _read_ground(delta: float) -> void:
 		if all[i].is_in_contact():
 			var ground := all[i].get_contact_body()
 			_feel[i] = ground.get_meta(&"feel", {}) if ground else {}
-		var want := lerpf(_feel[i].get("dry", 1.0), _feel[i].get("wet", 1.0), wetness)
+		var want := Circuit.grip_on(_feel[i], wetness, snow)
 		_grip[i] = move_toward(_grip[i], want, surface_blend * delta)
 		if _feel[i].get("hard", true):
 			hard += 1
