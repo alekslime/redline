@@ -8,17 +8,21 @@ extends EditorScenePostImport
 const TILE := 150.0             ## metres
 const SMALL := 400              ## triangles; a mesh below this is not worth cutting
 
-const Track := preload("res://circuit.gd")
+const Track := preload("res://track_surfaces.gd")     # needs nothing else; circuit.gd may not load here
 
 
 func _post_import(scene: Node) -> Object:
+	var solid := 0
 	for node in scene.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		if mi.mesh == null or mi.mesh.get_surface_count() != 1:
 			continue
 		if _is_solid(mi):
 			mi.set_meta(&"solid", mi.mesh.create_trimesh_shape())
+			solid += 1
 		_cut(mi, scene)
+	if solid == 0:
+		push_error("split_track: nothing in %s is solid; cars would fall through. Check track_surfaces.gd." % scene.name)
 	return scene
 
 
