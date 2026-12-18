@@ -327,9 +327,11 @@ func _play_engine(r: Racer) -> void:
 
 ## A crack when an opponent lifts off or shifts up at high revs, so a car ahead sounds as alive as yours.
 func _crackle(r: Racer) -> void:
-	var pop := r.car.get_meta(&"pop", null) as AudioStreamPlayer3D
+	if not r.car.has_meta(&"pop"):          # quiet cars have none (and get_meta with a null default still complains)
+		return
+	var pop := r.car.get_meta(&"pop") as AudioStreamPlayer3D
 	var p := r.car.get_meta(&"sound") as AudioStreamPlayer3D
-	if pop == null or not p.has_meta(&"gear"):
+	if not p.has_meta(&"gear"):
 		return
 	var lifted := float(p.get_meta(&"throttle")) > 0.4 and r.car.throttle_in < 0.1
 	var shifted := r.car.gear > int(p.get_meta(&"gear"))
