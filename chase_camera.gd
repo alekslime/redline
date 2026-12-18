@@ -77,15 +77,15 @@ func set_mode(m: int) -> void:
 func _physics_process(delta: float) -> void:
 	if target == null:
 		return
-	if Input.is_action_just_pressed("change_camera"):
+	if Input.is_action_just_pressed(GameSettings.action("change_camera", target.player)):
 		set_mode((mode + 1) % Mode.size())
 		view_changed.emit(NAMES[mode])
-	if Input.is_action_just_pressed("look_back") or Input.is_action_just_released("look_back"):
+	if Input.is_action_just_pressed(_look_back()) or Input.is_action_just_released(_look_back()):
 		_snap = true
 	_time += delta
 	_feel_weight(delta)
 
-	var back := Input.is_action_pressed("look_back")
+	var back := Input.is_action_pressed(_look_back())
 	match mode:
 		Mode.TRACKSIDE:
 			_film_trackside(delta)
@@ -221,6 +221,10 @@ func _flat_forward() -> Vector3:
 	if f.length() < 0.01:
 		return _heading
 	return f.normalized()
+
+
+func _look_back() -> String:
+	return GameSettings.action("look_back", target.player)
 
 
 func _ensure_input() -> void:

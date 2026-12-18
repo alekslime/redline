@@ -697,10 +697,21 @@ func _build_controls(page: Control) -> void:
 		row.pressed.connect(_begin_capture.bind(a[0]))
 		list.add_child(row)
 		_key_rows[a[0]] = row
+	_add_note(list, "PLAYER TWO, IN SPLIT SCREEN")
+	var labels := {}
+	for a in GameSettings.ACTIONS:
+		labels[a[0]] = a[1]
+	for n in GameSettings.P2_ACTIONS:
+		var row := OptionRow.new(labels[n], ["-"])
+		row.custom_minimum_size.y = 34.0
+		row.pressed.connect(_begin_capture.bind(GameSettings.action(n, 1)))
+		list.add_child(row)
+		_key_rows[GameSettings.action(n, 1)] = row
 	var reset := OptionRow.new("Reset to defaults", [""])
 	reset.pressed.connect(_reset_keys)
 	list.add_child(reset)
-	_add_note(page, "Select a line, then press the new key. Esc cancels. A key already in use is swapped.")
+	_add_note(page, "Select a line, then press the new key. Esc cancels. A key already in use is swapped. "
+			+ "Gamepads work too: triggers to drive, A handbrake, bumpers to shift, Y camera, X flip, Start pause.")
 
 
 func _build_audio(page: Control) -> void:

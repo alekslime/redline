@@ -836,7 +836,9 @@ func was_moved() -> void:
 
 ## A control of this car's player that was just pressed; never when the computer drives it.
 func just_pressed(action: String) -> bool:
-	return driver == null and Input.is_action_just_pressed(GameSettings.action(action, player))
+	if driver or (player != 0 and not action in GameSettings.P2_ACTIONS):     # player two has no keys for the aids
+		return false
+	return Input.is_action_just_pressed(GameSettings.action(action, player))
 
 
 ## Looks up the surface under each wheel. A wheel in the air keeps what it had.

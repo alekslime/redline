@@ -35,6 +35,7 @@ var _car_shown := 0         # index into GameSettings.CARS; the garage can show 
 func _ready() -> void:
 	GameSettings.load_all()
 	GameSettings.setup_inputs()
+	Input.joy_connection_changed.connect(func(_d: int, _c: bool) -> void: GameSettings.setup_inputs())     # who has which gamepad
 	GameSettings.apply_audio()
 	GameSettings.apply_video(get_tree())
 	var m := MenuSystem.new()
