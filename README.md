@@ -63,6 +63,8 @@ All keys can be changed in Settings > Controls.
 | F3 | test numbers |
 | Esc | pause |
 
+Split screen is on the main menu: player one drives with W A S D, player two with the arrow keys and Enter for the handbrake. Gamepads work too: triggers, left stick, A handbrake, bumpers to shift. With one gamepad player two has it, with two each player has one.
+
 Photo mode is in the pause menu: drag the mouse or use the arrows to go round the car, W / S to come closer or go further, Z / X for the lens, Enter to save the picture (in the game's user folder, `photos/`), H to hide the help line.
 
 ## Credits

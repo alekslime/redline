@@ -22,6 +22,8 @@
 - [x] Sector times in the lap panel
 - [x] Best sectors kept on disk with the best lap
 - [ ] Suzuka in the rain: the Porsche and the Challenger driven by the computer run wide out of the chicane before the last corner (on the grass, then back)
+- [x] Split screen for two players, gamepads (2026-12-18)
+- [ ] Online play: host or join by address (in progress)
 - [ ] Per-circuit `lap_seconds` (now measured at Silverstone only; the order of cars is the same at Suzuka)
 
 Both cars keep their speed and brakes as they are (user, 2026-12-17).
