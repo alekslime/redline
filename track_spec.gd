@@ -15,5 +15,5 @@ extends Resource
 @export var seat_rows: Array[String] = []
 @export var seat_heights: Array[float] = []
 @export var seat_slopes: Array[String] = []
-## Pictures of the five looks on the race screen, made by tools/make_pictures.gd; %d is the look.
+## Pictures of every look on the race screen, made by tools/make_pictures.gd; %d is the look.
 @export var cards := "res://ui/look_%d.webp"
