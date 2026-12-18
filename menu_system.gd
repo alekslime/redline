@@ -18,7 +18,7 @@ signal car_previewed(index: int)            ## index into GameSettings.CARS
 
 const CAR_COLUMNS := 5          ## names next to each other in the garage
 
-enum View { NONE, MAIN, CONDITIONS, GARAGE, PAUSE, SETTINGS, RESULTS }
+enum View { NONE, MAIN, CONDITIONS, GARAGE, PAUSE, SETTINGS, RESULTS, PHOTO }
 
 @export var car: Car
 var rivals: Rivals            ## the opponents, for the results
@@ -124,6 +124,7 @@ func show_results(lap_times: Array[float], total: float) -> void:
 func show_pause() -> void:
 	_open(View.PAUSE, "PAUSED", subtitle, [
 		["RESUME", _resume],
+		["PHOTO MODE", _photo],
 		["RESTART", _restart],
 		["SETTINGS", show_settings],
 		["MAIN MENU", _to_main],
@@ -194,6 +195,8 @@ func _input(event: InputEvent) -> void:
 				show_pause()
 			View.PAUSE:
 				_resume()
+			View.PHOTO:
+				show_pause()
 			View.SETTINGS:
 				_back_in_settings()
 			View.CONDITIONS:
@@ -226,6 +229,16 @@ func _to_main() -> void:
 
 func _quit() -> void:
 	get_tree().quit()
+
+
+## The menu steps aside while the game stays paused; test_track.gd opens photo_mode.gd. Esc comes back here.
+func _photo() -> void:
+	screen = View.PHOTO
+	_root.visible = false
+	var f := get_viewport().gui_get_focus_owner()
+	if f:
+		f.release_focus()
+	view_changed.emit(screen)
 
 
 func _close() -> void:
