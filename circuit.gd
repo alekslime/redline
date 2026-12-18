@@ -12,30 +12,15 @@ signal sector_completed(sector: int, time: float, best: float)     ## best = bef
 @export var gate_half_width := 45.0       ## how far either side of the line a gate counts
 @export var fall_limit := 8.0            ## metres below the lowest road point before the car is put back
 
-## Material names of other models that mean the same as a Silverstone one, so the tables below serve every circuit.
-## Suzuka's materials are only numbered; what each is was found from its picture and where it lies.
-const ALIASES := {
-	"282_69": "asphalt", "282_64": "asphalt", "road_patch": "asphalt",
-	"282_63": "asph_pitlane", "282_65": "asph_pitlane", "282_66": "asph_pitlane", "282_67": "asph_pitlane", "282_68": "asph_pitlane",
-	"282_56": "grass", "282_57": "grass", "282_58": "grass", "282_60": "grass", "282_61": "grass", "282_62": "grass",
-	"282_9": "grass", "282_59": "sand", "282_10": "curb_new", "282_7": "curb",     # 282_9: the green inside the chicane
-	"282_1": "walls2", "282_2": "walls2", "282_5": "walls2", "282_27": "walls2", "282_52": "walls2", "282_53": "walls2",
-	"282_38": "walls2", "282_90": "walls2",     # the bridge's side walls on the road below, the pit wall
-	"282_8": "barriers1", "282_6": "tyreswall",
-}
+## Which surface each material is, and which are solid. Kept in a script that needs nothing else, as
+## tools/split_track.gd reads it while the model is imported, when the rest of the game may not load.
+const Surfaces := preload("res://track_surfaces.gd")
 
 ## The name the tables below know a material by.
 static func surface(material_name: String) -> String:
-	var n := material_name.to_lower()
-	return ALIASES.get(n, n)
+	return Surfaces.surface(material_name)
 
-
-# Surfaces that get collision, matched against the start of the material name (by tools/split_track.gd, so
-# import the models again after a change).
-const SOLID := ["asphalt", "asph_pitlane", "curb", "grass", "sand", "top2", "barriers1", "tyreswall", "walls2", "jersey"]
-const NOT_SOLID := ["top2_refl"]
-
-## How each ground material is drawn by surface.gdshader (matched like SOLID, first hit wins).
+## How each ground material is drawn by surface.gdshader (matched like Surfaces.SOLID, first hit wins).
 ## The numbers in `puddles` say how much standing water it can hold in the rain.
 const GROUND := {
 	"asphalt": {tint = Color(0.8, 0.81, 0.83), saturation = 0.12, grain_size = 1.4, grain = 0.5, bump = 0.5, patches = 0.22, base_roughness = 0.86, puddles = 1.0},
@@ -48,7 +33,7 @@ const GROUND := {
 	"curb_new": {tint = Color(0.9, 0.9, 0.9), saturation = 0.95, grain_size = 0.8, grain = 0.35, bump = 0.4, patches = 0.3, base_roughness = 0.7, puddles = 0.5},
 	"sand": {metres = 5.0, tint = Color(1.0, 0.93, 0.8), saturation = 0.9, grain_size = 0.7, grain = 0.6, bump = 1.2, patches = 0.3, base_roughness = 0.95, puddles = 0.15},
 }
-## How each solid surface feels to a tyre (matched like SOLID, first hit wins; walls have no entry).
+## How each solid surface feels to a tyre (matched like Surfaces.SOLID, first hit wins; walls have no entry).
 ## dry / wet: share of the car's own grip. roll / plough: what it costs to roll through it, in m/s² of braking for
 ## the whole car; `kind` picks the dust and tracks; `roll` is always there, `plough` is added for every m/s of speed.
 const FEEL := {
@@ -165,6 +150,9 @@ func _load_model() -> void:
 				break
 		whole.add_child(body)
 		_solid_count += 1
+	if _solid_count == 0:
+		push_error("%s has no collision: the import step (tools/split_track.gd) failed. Import it again (see CLAUDE.md)." \
+				% spec.model_path)
 
 
 ## Gives the ground its own shader and sharpens every other texture seen at a low angle.
