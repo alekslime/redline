@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TrackSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://track_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+label = "Suzuka"
+model_path = "res://suzuka.glb"
+line_path = "res://tracks/suzuka_line.gd"
+records = "suzuka"
+ray_height = 5.0
