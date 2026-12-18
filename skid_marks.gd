@@ -10,6 +10,8 @@ extends Node3D
 @export var rubber := Color(0.02, 0.02, 0.02)
 @export var grass_track := Color(0.1, 0.075, 0.035)
 @export var sand_track := Color(0.36, 0.26, 0.14)
+@export var snow_track := Color(0.30, 0.33, 0.38)      ## pressed into the snow beside the road
+@export var snow_track_road := Color(0.05, 0.055, 0.065)       ## on the road the tyres reach the asphalt
 @export var max_segments := 6000    ## oldest marks are reused after this many
 
 var _mm := MultiMesh.new()
@@ -59,14 +61,15 @@ func _physics_process(_delta: float) -> void:
 		var w := all[i]
 		var ground := car.ground_under(w)
 		# On the road only the sliding rear tyres leave rubber; soft ground shows every wheel
-		var marking := car.speed_kmh() > 3.0 if ground != "" else sliding and i > 1
+		var snow := car.snow > 0.5
+		var marking := car.speed_kmh() > 3.0 if ground != "" or snow else sliding and i > 1
 		if marking and w.is_in_contact():
 			var p := w.get_contact_point() + w.get_contact_normal() * 0.01
 			if _last[i] == null:
 				_last[i] = p
-			elif p.distance_to(_last[i]) > (0.25 if ground == "" else 0.6):
+			elif p.distance_to(_last[i]) > (0.25 if ground == "" and not snow else 0.6 if not snow else 1.2):
 				var color := rubber if ground == "" else (sand_track if ground == "sand" else grass_track)
-				_add_segment(_last[i], p, w.get_contact_normal(), color)
+				_add_segment(_last[i], p, w.get_contact_normal(), color if not snow else snow_track if ground != "" else snow_track_road)
 				_last[i] = p
 		else:
 			_last[i] = null

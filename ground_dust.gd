@@ -14,9 +14,12 @@ extends Node3D
 @export var grass_dust := Color(0.56, 0.5, 0.36, 0.8)       ## alpha = how much of it there is
 @export var sand_dust := Color(0.86, 0.73, 0.52, 1.0)
 
+@export var snow_dust := Color(0.92, 0.94, 0.97, 1.0)
+
 @export_group("Bits")
 @export var grass_bits := Color(0.16, 0.17, 0.06)
 @export var sand_bits := Color(0.6, 0.48, 0.3)
+@export var snow_bits := Color(0.85, 0.88, 0.92)
 @export var bit_size := 0.026
 
 var wet := false
@@ -79,11 +82,12 @@ func _physics_process(_delta: float) -> void:
 		var at := w.get_contact_point() + Vector3.UP * 0.1
 		_dust[i].global_position = at
 		Puff.drag_along(_dust[i], car.linear_velocity, drag, 1.5)
-		var dust := sand_dust if sand else grass_dust
+		var snow := car.snow > 0.5
+		var dust := snow_dust if snow else sand_dust if sand else grass_dust
 		_dust[i].color = Color(dust, dust.a * (0.25 + 0.75 * k))
 		_bits[i].global_position = at
 		_bits[i].direction = (way * 0.7 + Vector3.UP * 0.8).normalized()
 		_bits[i].initial_velocity_min = 1.0 + 2.5 * k
 		_bits[i].initial_velocity_max = 2.5 + 7.0 * k
-		var bits := sand_bits if sand else grass_bits
+		var bits := snow_bits if snow else sand_bits if sand else grass_bits
 		_bits[i].color = bits.darkened(0.4) if wet else bits

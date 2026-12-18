@@ -99,7 +99,7 @@ func _process(delta: float) -> void:
 	rear_target = maxf(rear_target, slide * drift_gate)
 
 	# Only dry asphalt makes a tyre sing
-	var sing := car.road_share * (1.0 - 0.75 * car.wetness)
+	var sing := car.road_share * (1.0 - 0.75 * car.wetness) * (1.0 - car.snow)
 	front_target *= sing
 	rear_target *= sing
 

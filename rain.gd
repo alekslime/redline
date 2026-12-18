@@ -1,6 +1,6 @@
 class_name Rain
 extends Node3D
-## Falling rain around the camera, spray behind the wheels, and the sound of it.
+## Falling rain or snow around the camera, the spray or powder behind the wheels, and the sound of the rain.
 ## Set `car` (test_track.gd does). `amount` comes from the look preset: 0 = dry.
 
 @export var car: Car
@@ -8,6 +8,12 @@ var cam: Camera3D                ## the camera that looks at this rain; null = t
 var quiet := false               ## a second rain (split screen): only the spray of its car, no streaks or sound
 @export var drops := 12000
 @export var rain_color := Color(0.82, 0.86, 0.9, 0.2)
+
+@export_group("Snow")
+@export var flakes := 9000
+@export var flake_color := Color(0.95, 0.97, 1.0, 0.75)
+@export var powder_start_kmh := 15.0
+@export var powder_color := Color(0.9, 0.92, 0.95)
 
 @export_group("Wheel spray")
 @export var spray_start_kmh := 40.0
@@ -21,6 +27,7 @@ var quiet := false               ## a second rain (split screen): only the spray
 @export_range(0.0, 1.0) var rain_volume := 0.22
 
 var amount := 0.0
+var snowing := false
 
 var _mat := ShaderMaterial.new()
 var _streaks := MultiMeshInstance3D.new()
@@ -32,13 +39,12 @@ var _cam_vel := Vector3.ZERO
 
 func _ready() -> void:
 	_mat.shader = load("res://rain.gdshader")
-	_mat.set_shader_parameter("color", rain_color)
 	var quad := QuadMesh.new()
 	quad.material = _mat
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = quad
-	mm.instance_count = drops
+	mm.instance_count = maxi(drops, flakes)
 	_streaks.multimesh = mm
 	# The shader places the drops, so the engine can't know where they are: never cull them
 	_streaks.custom_aabb = AABB(Vector3.ONE * -5000.0, Vector3.ONE * 10000.0)
@@ -48,20 +54,28 @@ func _ready() -> void:
 	_build_spray()
 	_sound.volume_db = -80.0
 	add_child(_sound)
-	set_amount(amount)
+	set_weather(0.0, 0.0)
 
 
-func set_amount(a: float) -> void:
+## It rains or it snows, never both.
+func set_weather(rain: float, snow: float) -> void:
+	var a := maxf(rain, snow)
 	amount = a
+	snowing = snow > 0.0
+	_mat.set_shader_parameter("color", flake_color if snowing else rain_color)
+	_mat.set_shader_parameter("flake", 1.0 if snowing else 0.0)
+	_mat.set_shader_parameter("fall", Vector3(1.3, -1.9, 0.8) if snowing else Vector3(1.2, -15.0, 0.7))
 	visible = a > 0.0
-	_streaks.multimesh.visible_instance_count = 0 if quiet else int(drops * a)    # the streaks wrap around every camera already
-	if a > 0.0 and _sound.stream == null and not quiet:
+	_streaks.multimesh.visible_instance_count = 0 if quiet else int((flakes if snowing else drops) * a)    # the streaks wrap around every camera already
+	var loud := a > 0.0 and not snowing and not quiet          # snow makes no sound
+	if loud and _sound.stream == null:
 		_sound.stream = _make_rain_sound()
-	if a > 0.0 and not quiet:
+	if loud:
 		_sound.volume_db = linear_to_db(maxf(rain_volume * a, 0.0001))
 		_sound.play()
 	else:
 		_sound.stop()
+	if a <= 0.0:
 		for p in _spray:
 			p.emitting = false
 
@@ -82,7 +96,8 @@ func _process(delta: float) -> void:
 func _physics_process(_delta: float) -> void:
 	if amount <= 0.0 or car == null:
 		return
-	var k := clampf((car.speed_kmh() - spray_start_kmh) / (spray_full_kmh - spray_start_kmh), 0.0, 1.0)
+	var from := powder_start_kmh if snowing else spray_start_kmh
+	var k := clampf((car.speed_kmh() - from) / (spray_full_kmh - from), 0.0, 1.0)
 	var all := car.wheels()
 	for i in 4:
 		var w := all[i]
@@ -91,7 +106,7 @@ func _physics_process(_delta: float) -> void:
 		if on:
 			_spray[i].global_position = w.get_contact_point() + Vector3.UP * 0.15
 			Puff.drag_along(_spray[i], car.linear_velocity, spray_drag, 1.0 + 1.5 * k)
-			_spray[i].color = Color(spray_color, k * amount * (0.45 if i < 2 else 1.0))      # the rear wheels throw most
+			_spray[i].color = Color(powder_color if snowing else spray_color, k * amount * (0.45 if i < 2 else 1.0))      # the rear wheels throw most
 
 
 func _build_spray() -> void:
