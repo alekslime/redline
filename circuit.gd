@@ -92,7 +92,7 @@ var best_time := -1.0
 var running := false
 var lap_counts := true         ## false = this lap can't become the best one
 ## Each lap falls into three sectors of about the same length. Times of this lap (-1 = not yet, or a gate missed)
-## and the best of each since the game started (only from laps that count).
+## and the best of each (only from laps that count; ghost_car.gd keeps them per car and weather on disk).
 var sectors: Array[float] = [-1.0, -1.0, -1.0]
 var best_sectors: Array[float] = [-1.0, -1.0, -1.0]
 

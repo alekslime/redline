@@ -38,6 +38,7 @@ func _ready() -> void:
 	_mat.shader = load("res://ghost.gdshader")
 	_mat.render_priority = 1
 	circuit.lap_completed.connect(_on_lap)
+	circuit.sector_completed.connect(_on_sector)
 	car.rebuilt.connect(_drop_shell)
 	visible = false
 
@@ -49,6 +50,7 @@ func use_record(record: String) -> void:
 	_record = record
 	var saved := LapRecords.read(record)
 	circuit.best_time = saved.get("time", -1.0)
+	circuit.best_sectors = LapRecords.read_sectors(record)
 	circuit.lap_counts = not circuit.running      # a lap that began in other weather is no record
 	_frames = saved.get("frames", PackedFloat32Array())
 	_at = 0
@@ -65,6 +67,11 @@ func set_brightness(b: float) -> void:
 
 func has_lap() -> bool:
 	return _frames.size() >= FRAME * 2
+
+
+func _on_sector(s: int, time: float, _best: float) -> void:
+	if _record != "" and is_equal_approx(circuit.best_sectors[s], time):     # it just became the best
+		LapRecords.write_sectors(_record, circuit.best_sectors)
 
 
 func _on_lap(_number: int, time: float, is_best: bool) -> void:
