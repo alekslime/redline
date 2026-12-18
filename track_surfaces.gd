@@ -2,7 +2,7 @@ extends RefCounted
 ## Material names of the circuit models: what each surface is, and which get collision.
 ## Used by circuit.gd and by tools/split_track.gd during import. It must not use any other script, class
 ## name or autoload: if it fails to load while Godot imports a model, the model is saved without collision
-## and every car falls through the road. Import the models again after changing it (see CLAUDE.md).
+## and every car falls through the road. Import the models again after changing it.
 
 ## Material names of other models that mean the same as a Silverstone one, so the tables in circuit.gd serve every circuit.
 ## Suzuka's materials are only numbered; what each is was found from its picture and where it lies.
