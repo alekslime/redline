@@ -21,6 +21,9 @@ uniform float patches = 0.25;          // large, soft light and dark areas
 uniform float wetness = 0.0;           // 0 = dry, 1 = soaked
 uniform float puddles = 0.0;           // how much standing water this surface can hold
 
+uniform float snow = 0.0;
+uniform float snow_hold = 1.0;         // how much of it stays lying here; on the road the asphalt shows through
+
 varying vec3 world;
 
 void vertex() {
@@ -66,4 +69,11 @@ void fragment() {
 	float wet_rough = mix(base_roughness, 0.3 + n * 0.18, wetness * (0.25 + 0.75 * puddles));
 	ROUGHNESS = mix(wet_rough, 0.04, water);
 	SPECULAR = mix(0.35, 0.5, wetness);
+	if (snow > 0.0) {
+		float cover = smoothstep(0.0, 0.4, snow * snow_hold * 1.4 - big * 0.7 - n * 0.3);
+		vec3 white = vec3(0.74, 0.77, 0.82) * (0.9 + n * 0.16 + big * 0.1) * mix(0.45, 1.0, snow_hold);    // driven over, it turns grey
+		ALBEDO = mix(ALBEDO, white, cover);
+		ROUGHNESS = mix(ROUGHNESS, 0.8, cover);
+		SPECULAR = mix(SPECULAR, 0.3, cover);
+	}
 }
