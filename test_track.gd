@@ -8,6 +8,7 @@ var car: Car
 var cam: ChaseCamera
 var squeal: TireSqueal
 var circuit: Circuit
+var clock: LapClock             ## your lap times; only on the circuit
 var menu: MenuSystem
 var top_bar: TopBar
 var gauge: Speedometer
@@ -61,7 +62,8 @@ func _ready() -> void:
 	car.design = GameSettings.design(car.spec, paint)
 	add_child(car)
 	if on_circuit:
-		circuit.spawn(car)
+		clock = circuit.add_clock(car)
+		clock.spawn()
 
 	var engine_sound := EngineSound.new()
 	engine_sound.car = car
@@ -120,7 +122,7 @@ func _ready() -> void:
 
 	if circuit:
 		var laps := LapPanel.new()
-		laps.circuit = circuit
+		laps.clock = clock
 		hud.add_child(laps)
 		_lap_panel = laps
 		var map := Minimap.new()
@@ -141,12 +143,12 @@ func _ready() -> void:
 	if circuit:
 		ghost = GhostCar.new()
 		ghost.car = car
-		ghost.circuit = circuit
+		ghost.clock = clock
 		add_child(ghost)
 		_lap_panel.ghost = ghost
 		race = Race.new()
 		race.car = car
-		race.circuit = circuit
+		race.clock = clock
 		add_child(race)
 		race.announced.connect(notice.say)
 		crashes = Crashes.new()
@@ -309,7 +311,7 @@ func _process(_delta: float) -> void:
 func _to_grid() -> void:
 	marks.clear()
 	if circuit:
-		circuit.restart(car)
+		clock.restart()
 	else:
 		car.reset_state()
 		car.linear_velocity = Vector3.ZERO

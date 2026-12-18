@@ -126,6 +126,11 @@ static func opponent_cars(yours: CarSpec) -> Array[int]:
 
 
 ## How many opponents the next race has. Practice is always alone.
+## The name of a control for player `p` (0 = one, 1 = two): player two's are the same with "p2_" in front.
+static func action(name: String, p := 0) -> String:
+	return name if p == 0 else "p2_" + name
+
+
 static func rival_count() -> int:
 	return RIVAL_CHOICES[rivals] if LAP_CHOICES[race_length] > 0 else 0
 

@@ -11,7 +11,7 @@ signal finished(lap_times: Array[float], total: float)
 enum State { OFF, LIGHTS, RUNNING, DONE }
 
 @export var car: Car
-@export var circuit: Circuit
+var clock: LapClock              ## the player's
 
 @export_group("Start lights")
 @export var first_wait := 1.2                ## seconds on the grid before the first light
@@ -35,12 +35,12 @@ var _times: Array[float] = []
 
 
 func _ready() -> void:
-	circuit.lap_completed.connect(_on_lap)
+	clock.lap_completed.connect(_on_lap)
 
 
 func start(lap_count: int) -> void:
 	laps = lap_count
-	circuit.laps = laps
+	clock.laps = laps
 	_times = []
 	_clock = 0.0
 	_to_line = -1.0
@@ -72,8 +72,8 @@ func _physics_process(delta: float) -> void:
 				lights_out.emit()
 		State.RUNNING:
 			_clock += delta
-			if _to_line < 0.0 and circuit.running:
-				_to_line = _clock - circuit.lap_time
+			if _to_line < 0.0 and clock.running:
+				_to_line = _clock - clock.lap_time
 		State.DONE:
 			_timer -= delta
 			if _timer <= 0.0:

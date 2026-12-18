@@ -1,11 +1,7 @@
 class_name Circuit
 extends Node3D
 ## A circuit (`spec`, see track_spec.gd): loads the model, makes the road, kerbs, grass, sand and walls solid,
-## spawns the car on the start line and times laps.
-## Lap gates follow the track's racing line. T puts the car back on the track.
-
-signal lap_completed(lap_number: int, lap_time: float, is_best: bool)
-signal sector_completed(sector: int, time: float, best: float)     ## best = before this one; -1 = none yet
+## and holds the timing gates along the racing line. Each player's LapClock (add_clock) times their laps.
 
 @export var spec: TrackSpec = preload("res://tracks/silverstone.tres")
 @export var gate_spacing := 400.0         ## metres between timing gates (the lap counts only if all are passed)
@@ -67,29 +63,14 @@ const GRID_STEP := 8.0          ## metres between one grid position and the next
 static var _noise: ImageTexture    ## made once and kept, so a restart does not wait for it again
 static var _scenes := {}           ## same for the models, by path
 
-var car: Car
-var start_slot := 0            ## grid position of the player, 0 = pole
-var lap := 1
-var laps := 0                  ## length of the race; 0 = practice without end
-var lap_time := 0.0            ## seconds on the current lap
-var last_time := -1.0          ## -1 = none yet
-var best_time := -1.0
-var running := false
-var lap_counts := true         ## false = this lap can't become the best one
-## Each lap falls into three sectors of about the same length. Times of this lap (-1 = not yet, or a gate missed)
-## and the best of each (only from laps that count; ghost_car.gd keeps them per car and weather on disk).
-var sectors: Array[float] = [-1.0, -1.0, -1.0]
-var best_sectors: Array[float] = [-1.0, -1.0, -1.0]
+var clocks: Array[LapClock] = []   ## one per player's car
 
 var _line: PackedVector3Array
 var _room: PackedVector2Array          # metres to the white line, left and right of every point
 var _middle: PackedVector3Array
 var _gate_pos := PackedVector3Array()
 var _gate_dir := PackedVector3Array()
-var _next_gate := 0
-var _split := 0.0                      # lap time where the last sector ended
 var _split_gates := PackedInt32Array()  # the gates where sectors 2 and 3 start
-var _prev_pos := Vector3.ZERO
 var _min_y := 0.0
 var _solid_count := 0
 var _ground: Array[ShaderMaterial] = []
@@ -102,7 +83,6 @@ func _ready() -> void:
 	_line = data.line()
 	_room = data.room()
 	_middle = _road_middle()
-	_ensure_input()
 	_load_model()
 	_build_gates()
 	var grid := StartGrid.new()
@@ -304,15 +284,6 @@ func grid_slot(slot: int) -> Transform3D:
 	return along(-GRID_FIRST - slot * GRID_STEP).translated_local(Vector3(-3.6 if slot % 2 == 0 else 3.6, 0.0, 0.0))
 
 
-func _ensure_input() -> void:
-	if InputMap.has_action("reset_track"):
-		return
-	InputMap.add_action("reset_track")
-	var e := InputEventKey.new()
-	e.physical_keycode = KEY_T
-	InputMap.action_add_event("reset_track", e)
-
-
 func ground_y(pos: Vector3, fallback: float) -> float:
 	var space := get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * spec.ray_height, pos + Vector3.DOWN * 40.0)
@@ -333,13 +304,20 @@ func _stand(c: Car, at: Transform3D) -> void:
 	c.global_transform = at
 	c.was_moved()
 	c.reset_physics_interpolation()     # a jump, not a movement
-	_prev_pos = c.global_position
+	for k in clocks:
+		if k.car == c:
+			k.moved()                   # a jump is no crossing of a gate
 
 
-## Start of the race: on the grid, 20 m or more before the start line, so the first lap starts the clock as you cross it.
-func spawn(c: Car) -> void:
-	car = c
-	_stand(c, grid_slot(start_slot))
+## A lap clock for car `c`, starting from grid place `slot`. It is a child of the circuit and goes with it.
+func add_clock(c: Car, slot := 0) -> LapClock:
+	var k := LapClock.new()
+	k.car = c
+	k.circuit = self
+	k.start_slot = slot
+	clocks.append(k)
+	add_child(k)
+	return k
 
 
 ## A spot on the ground `ahead` metres further along the lap than `pos`, and `side` metres off the line.
@@ -353,19 +331,6 @@ func beside_road(pos: Vector3, ahead: float, side: float) -> Vector3:
 	var p := _line[i] + _tangent(i).cross(Vector3.UP).normalized() * side
 	p.y = ground_y(p, _line[i].y)
 	return p
-
-
-## The race starts again: car on the grid, clock at zero. The best time stays.
-func restart(c: Car) -> void:
-	lap = 1
-	lap_time = 0.0
-	last_time = -1.0
-	running = false
-	lap_counts = true
-	_next_gate = 0
-	sectors = [-1.0, -1.0, -1.0]
-	c.reset_state()
-	spawn(c)
 
 
 func nearest_index(pos: Vector3) -> int:
@@ -416,66 +381,17 @@ static func format_time(t: float) -> String:
 	return "%d:%06.3f" % [m, t - m * 60.0]
 
 
-func _physics_process(delta: float) -> void:
-	if car == null:
-		return
-	if (Input.is_action_just_pressed("reset_track") and not car.held) or car.global_position.y < _min_y - fall_limit:
-		place_car(car, nearest_index(car.global_position))
-	var pos := car.global_position
-	var before := lap_time
-	if running:
-		lap_time += delta
-	# A gate counts when it is the next one, or the one after (so one missed gate doesn't spoil the lap).
-	var g := _gate_pos.size()
-	var reach := 1 if not running else 2
-	for k in reach:
-		var target := (_next_gate + k) % g
-		var t := _cross(target, _prev_pos, pos)
-		if t < 0.0:
-			continue
-		if running and k == 1 and (_next_gate % g) in _split_gates:
-			_split = -1.0                  # the gate between two sectors was missed: neither gets a time
-		if target == 0:
-			if running:
-				_finish_lap(before + t * delta)
-			running = true
-			lap_time = (1.0 - t) * delta
-			_next_gate = 1
-			sectors = [-1.0, -1.0, -1.0]
-			_split = 0.0
-		else:
-			if running and target in _split_gates:
-				_end_sector(_split_gates.find(target), before + t * delta)
-			_next_gate += k + 1
-		break
-	_prev_pos = pos
+func gate_count() -> int:
+	return _gate_pos.size()
 
 
-func _end_sector(s: int, split: float) -> void:
-	var time := split - _split if _split >= 0.0 else -1.0
-	_split = split
-	if time < 0.0:
-		return
-	sectors[s] = time
-	var best := best_sectors[s]
-	if lap_counts and (best < 0.0 or time < best):
-		best_sectors[s] = time
-	sector_completed.emit(s, time, best)
-
-
-func _finish_lap(time: float) -> void:
-	_end_sector(2, time)
-	last_time = time
-	var is_best := lap_counts and (best_time < 0.0 or time < best_time)
-	if is_best:
-		best_time = time
-	lap_counts = true
-	lap_completed.emit(lap, time, is_best)
-	lap += 1
+## The gates where sectors 2 and 3 start.
+func split_gates() -> PackedInt32Array:
+	return _split_gates
 
 
 ## Returns where between the two positions the gate was crossed (0..1), or -1.
-func _cross(i: int, a: Vector3, b: Vector3) -> float:
+func crossing(i: int, a: Vector3, b: Vector3) -> float:
 	var d := _gate_dir[i]
 	var ra := a - _gate_pos[i]
 	var rb := b - _gate_pos[i]

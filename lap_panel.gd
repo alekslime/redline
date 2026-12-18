@@ -1,10 +1,10 @@
 class_name LapPanel
 extends Control
-## Lap number, running time, best and last time, top right. Set `circuit` (test_track.gd does).
+## Lap number, running time, best and last time, top right. Set `clock`, the player's LapClock (test_track.gd does).
 ## Three thin bars stand for the sectors of the lap: white when faster than your best, red when slower.
 ## Drawing numbers are pixels of the 1672x941 design, scaled like the other HUD parts.
 
-@export var circuit: Circuit
+var clock: LapClock
 @export var ghost: GhostCar
 @export var scale_factor := 648.0 / 941.0
 
@@ -33,8 +33,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_med = UiStyle.font(500, true)
 	_bold = UiStyle.font(700, true)
-	if circuit:
-		circuit.sector_completed.connect(_on_sector)
+	if clock:
+		clock.sector_completed.connect(_on_sector)
 
 
 func _on_sector(s: int, time: float, best: float) -> void:
@@ -58,18 +58,18 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	if circuit == null:
+	if clock == null:
 		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * scale_factor)
 	draw_colored_polygon(UiStyle.slanted(Rect2(0, 0, W, 72)), UiStyle.slab(0.68))
 	draw_colored_polygon(UiStyle.slanted(Rect2(0, 0, 22, 72)), UiStyle.RED)
-	draw_string(_med, Vector2(40, 30), ("LAP %d / %d" % [mini(circuit.lap, circuit.laps), circuit.laps]) if circuit.laps > 0 else "LAP %d" % circuit.lap, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UiStyle.dim(0.75))
-	var now := Circuit.format_time(circuit.lap_time if circuit.running else -1.0)
+	draw_string(_med, Vector2(40, 30), ("LAP %d / %d" % [mini(clock.lap, clock.laps), clock.laps]) if clock.laps > 0 else "LAP %d" % clock.lap, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UiStyle.dim(0.75))
+	var now := Circuit.format_time(clock.lap_time if clock.running else -1.0)
 	draw_string(_bold, Vector2(36, 61), now, HORIZONTAL_ALIGNMENT_LEFT, -1, 34)
 	_draw_sectors()
-	var fresh := circuit.best_time >= 0.0 and circuit.best_time == circuit.last_time
-	_row(78, "BEST", circuit.best_time, fresh)
-	_row(112, "LAST", circuit.last_time, false)
+	var fresh := clock.best_time >= 0.0 and clock.best_time == clock.last_time
+	_row(78, "BEST", clock.best_time, fresh)
+	_row(112, "LAST", clock.last_time, false)
 	if ghost and ghost.gap_known:
 		_gap_row(146)
 

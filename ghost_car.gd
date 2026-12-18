@@ -1,10 +1,10 @@
 class_name GhostCar
 extends Node3D
 ## A see-through car that drives your best lap again, and the recorder that saves it.
-## Set `car` and `circuit`, then call use_record() (test_track.gd does).
+## Set `car` and `clock` (its LapClock), then call use_record() (test_track.gd does).
 
 @export var car: Car
-@export var circuit: Circuit
+var clock: LapClock
 
 @export_group("Look")
 @export_range(0.0, 1.0) var body := 0.22     ## how solid the ghost is
@@ -37,8 +37,8 @@ func _ready() -> void:
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://ghost.gdshader")
 	_mat.render_priority = 1
-	circuit.lap_completed.connect(_on_lap)
-	circuit.sector_completed.connect(_on_sector)
+	clock.lap_completed.connect(_on_lap)
+	clock.sector_completed.connect(_on_sector)
 	car.rebuilt.connect(_drop_shell)
 	visible = false
 
@@ -49,9 +49,9 @@ func use_record(record: String) -> void:
 		return
 	_record = record
 	var saved := LapRecords.read(record)
-	circuit.best_time = saved.get("time", -1.0)
-	circuit.best_sectors = LapRecords.read_sectors(record)
-	circuit.lap_counts = not circuit.running      # a lap that began in other weather is no record
+	clock.best_time = saved.get("time", -1.0)
+	clock.best_sectors = LapRecords.read_sectors(record)
+	clock.lap_counts = not clock.running      # a lap that began in other weather is no record
 	_frames = saved.get("frames", PackedFloat32Array())
 	_at = 0
 	visible = false
@@ -70,8 +70,8 @@ func has_lap() -> bool:
 
 
 func _on_sector(s: int, time: float, _best: float) -> void:
-	if _record != "" and is_equal_approx(circuit.best_sectors[s], time):     # it just became the best
-		LapRecords.write_sectors(_record, circuit.best_sectors)
+	if _record != "" and is_equal_approx(clock.best_sectors[s], time):     # it just became the best
+		LapRecords.write_sectors(_record, clock.best_sectors)
 
 
 func _on_lap(_number: int, time: float, is_best: bool) -> void:
@@ -83,7 +83,7 @@ func _on_lap(_number: int, time: float, is_best: bool) -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if not circuit.running:
+	if not clock.running:
 		_taking.clear()
 		_last_lap_time = 0.0
 		_at = 0
@@ -91,7 +91,7 @@ func _physics_process(_delta: float) -> void:
 		gap_known = false
 		visible = false
 		return
-	var t := circuit.lap_time
+	var t := clock.lap_time
 	if t < _last_lap_time:          # a new lap
 		_at = 0
 		_passed = 0

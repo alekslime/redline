@@ -133,7 +133,8 @@ var air_damping: float
 var light := false                            ## an opponent: less detail, so a full grid can be drawn. Set before it enters the tree
 var shaken := 0.0                            ## seconds it is still out of control after a crash (crashes.gd sets it)
 var held := false                             ## waiting on the grid: the engine revs, the car stays put
-var driver: RacingDriver                     ## a computer driver; null = the keyboard
+var driver: RacingDriver                     ## a computer driver; null = a player's controls
+var player := 0                               ## whose controls drive it: 0 = player one, 1 = player two (GameSettings.action)
 var throttle_in := 0.0
 var brake_in := 0.0
 var contacts := 0
@@ -666,13 +667,13 @@ func _physics_process(delta: float) -> void:
 		brake_in = driver.brake
 		steer_in = driver.steer
 	else:
-		throttle_in = Input.get_action_strength("accelerate")
-		brake_in = Input.get_action_strength("brake")
-		steer_in = Input.get_axis("steer_right", "steer_left")
-		hand = Input.get_action_strength("handbrake")
+		throttle_in = Input.get_action_strength(GameSettings.action("accelerate", player))
+		brake_in = Input.get_action_strength(GameSettings.action("brake", player))
+		steer_in = Input.get_axis(GameSettings.action("steer_right", player), GameSettings.action("steer_left", player))
+		hand = Input.get_action_strength(GameSettings.action("handbrake", player))
 
 	for key in ["toggle_tc", "toggle_abs", "toggle_esp"]:
-		if _pressed(key):
+		if just_pressed(key):
 			match key:
 				"toggle_tc": tc_on = not tc_on
 				"toggle_abs": abs_on = not abs_on
@@ -706,14 +707,14 @@ func _physics_process(delta: float) -> void:
 	rpm = maxf(speed / wheel_radius * _total_ratio(gear) * 60.0 / TAU, idle_rpm)
 	_shift_timer = maxf(_shift_timer - delta, 0.0)
 
-	if _pressed("toggle_manual"):
+	if just_pressed("toggle_manual"):
 		manual = not manual
 
 	if _shift_timer <= 0.0 and not in_reverse:
 		if manual:
-			if _pressed("shift_up") and gear < gear_ratios.size():
+			if just_pressed("shift_up") and gear < gear_ratios.size():
 				_shift_to(gear + 1)
-			elif _pressed("shift_down") and gear > 1:
+			elif just_pressed("shift_down") and gear > 1:
 				if rpm * gear_ratios[gear - 2] / gear_ratios[gear - 1] < redline_rpm:
 					_shift_to(gear - 1)
 		else:
@@ -807,7 +808,7 @@ func _physics_process(delta: float) -> void:
 	apply_central_force(-linear_velocity * linear_velocity.length() * drag)
 
 	# --- Reset ---
-	if _pressed("reset_car"):
+	if just_pressed("reset_car"):
 		reset_upright()
 
 
@@ -833,9 +834,9 @@ func was_moved() -> void:
 	shaken = 0.0
 
 
-## A key that was just pressed, unless the computer drives this car.
-func _pressed(action: String) -> bool:
-	return driver == null and Input.is_action_just_pressed(action)
+## A control of this car's player that was just pressed; never when the computer drives it.
+func just_pressed(action: String) -> bool:
+	return driver == null and Input.is_action_just_pressed(GameSettings.action(action, player))
 
 
 ## Looks up the surface under each wheel. A wheel in the air keeps what it had.
