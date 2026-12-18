@@ -90,6 +90,8 @@ const PAINTS := [
 	["Race livery", Color(0.02, 0.2, 0.5)],      # the model's own design; see LIVERY
 ]
 const LIVERY := 6           ## index in PAINTS of the livery; only for cars that have one
+static var player_name := "DRIVER"   ## what others see online
+static var last_address := ""        ## of the race joined last
 static var players := 1             ## 2 = split screen; chosen on the main menu each time, not saved
 ## Saved as a number, so add new cars at the end
 ## The circuits, in the order of the race screen. Add new ones at the end: the choice is saved as a number.
@@ -209,6 +211,8 @@ static func load_all() -> void:
 	paints[0] = clampi(int(cfg.get_value("car", "paint", 0)), 0, PAINTS.size() - 1)
 	for i in range(1, CARS.size()):
 		paints[i] = clampi(int(cfg.get_value("car", "paint_%d" % i, paints[i])), 0, PAINTS.size() - 1)
+	player_name = str(cfg.get_value("online", "name", "DRIVER")).left(12)
+	last_address = str(cfg.get_value("online", "address", ""))
 	keys = {}
 	for action in DEFAULT_KEYS:
 		var stored = cfg.get_value("controls", action, DEFAULT_KEYS[action])
@@ -248,6 +252,8 @@ static func save_all() -> void:
 	cfg.set_value("car", "paint", paints[0])       # its name from before there were more cars
 	for i in range(1, CARS.size()):
 		cfg.set_value("car", "paint_%d" % i, paints[i])
+	cfg.set_value("online", "name", player_name)
+	cfg.set_value("online", "address", last_address)
 	for action in keys:
 		cfg.set_value("controls", action, keys[action])
 	cfg.save(PATH)

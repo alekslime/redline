@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-18, step 26: online play
+- Main menu > Online: host a race, or join one by the address the host sees in the lobby. Up to eight players, each with their own car and colour.
+- The host chooses circuit, conditions and laps. Everybody loads them, and the start lights wait until the last one is ready (60 seconds at most).
+- Every computer drives its own car and sends it 30 times a second. The others are real cars on your track (wheels, lights, smoke, engine) but there is no contact with them, and no computer opponents.
+- The race goes on while a menu is open. Results fill in as the others finish.
+- It uses UDP port 24680. On a home network nothing needs setting up; over the internet the host has to forward that port on the router.
+- Measured with three copies on one computer: lights out within 4 ms, other cars usually within half a metre. With 60 ms delay each way and 3 % lost packets: about 2.5 m behind, 0.16 m sideways at most in 98 % of samples.
+- Set in `net.gd` (port, players, how often it sends) and `remote_driver.gd` (how firmly a car is pulled to its place).
+- Screenshots: `tools/capture.sh` no longer stalls (NVIDIA driver and headless compositor waited for each other).
+
 ## 2026-12-18, step 25: split screen and gamepads
 - Main menu > Split screen: two players, player one in the top half and player two in the bottom half. Each has a camera, HUD, lap times and car of their own; player two's car is chosen at the top of the race screen. Up to nine opponents can join.
 - Player one drives with W A S D, player two with the arrow keys and Enter for the handbrake. All of it can be changed on the controls page.

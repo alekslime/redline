@@ -6,6 +6,7 @@ extends Node
 signal light_on(count: int)                  ## one more red light, 1 to 5
 signal lights_out                            ## go
 signal announced(words: String, player: int)  ## player -1 = everyone
+signal player_finished(player: int)          ## right as a player takes the flag
 signal finished(lap_times: Array[float], total: float)
 
 enum State { OFF, LIGHTS, RUNNING, DONE }
@@ -29,6 +30,7 @@ var laps := 0
 var state := State.OFF
 
 var _lit := 0
+var _hold_time := 1.0
 var _timer := 0.0
 var _clock := 0.0               # since the lights went out
 var _to_line := -1.0            # from lights out to the start line, where the first lap begins
@@ -47,8 +49,10 @@ func set_players(new_cars: Array[Car], new_clocks: Array[LapClock]) -> void:
 		k.lap_completed.connect(_on_lap.bind(k))
 
 
-func start(lap_count: int) -> void:
+## `hold` fixes how long all five lights stay on (online everybody gets the same); below 0 it is random.
+func start(lap_count: int, hold := -1.0) -> void:
 	laps = lap_count
+	_hold_time = hold if hold >= 0.0 else randf_range(hold_min, hold_max)
 	for k in clocks:
 		k.laps = laps
 	_times = []
@@ -81,7 +85,7 @@ func _physics_process(delta: float) -> void:
 				return
 			if _lit < LIGHTS:
 				_lit += 1
-				_timer = light_gap if _lit < LIGHTS else randf_range(hold_min, hold_max)
+				_timer = light_gap if _lit < LIGHTS else _hold_time
 				light_on.emit(_lit)
 			else:
 				state = State.RUNNING
@@ -111,6 +115,7 @@ func _on_lap(number: int, time: float, _is_best: bool, k: LapClock) -> void:
 	if number >= laps:
 		_done[k] = true
 		announced.emit("Finish", who)
+		player_finished.emit(clocks.find(k))
 		if _done.size() == clocks.size():
 			_flag()
 		elif _grace < 0.0:

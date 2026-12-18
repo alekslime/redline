@@ -34,11 +34,17 @@ var split: SplitScreen
 var two := {}
 const SPLIT_ROWS := 3             ## cars listed in the standings of a half
 var _standings: StandingsPanel
+var net: Net
+var _round := 0             # counts the online races, so one that was left does not go on loading
+var _online := false        # an online race is being built or driven
 var _car_shown := 0         # index into GameSettings.CARS; the garage can show one that is not chosen yet
 
 
 func _ready() -> void:
 	GameSettings.load_all()
+	net = Net.of(get_tree())
+	if net.called:                     # an online race on another circuit than the one saved here
+		GameSettings.track = net.setup.track
 	GameSettings.setup_inputs()
 	Input.joy_connection_changed.connect(func(_d: int, _c: bool) -> void: GameSettings.setup_inputs())     # who has which gamepad
 	GameSettings.apply_audio()
@@ -163,7 +169,21 @@ func _ready() -> void:
 	if race:
 		race.finished.connect(menu.show_results)
 	menu.main_menu_requested.connect(_back_to_main)
-	menu.track_chosen.connect(_change_track)
+	menu.track_chosen.connect(_change_track.bind("conditions"))
+	net.car = car
+	menu.net = net
+	net.people_changed.connect(menu.refresh_people)
+	net.race_called.connect(_start_online)
+	net.everybody_ready.connect(_online_go)
+	net.person_left.connect(_on_person_left)
+	net.finish_told.connect(_on_finish_told)
+	net.ended.connect(_on_net_ended)
+	if race:
+		race.player_finished.connect(_on_player_finished)
+	if net.called:                    # the host started a race on this circuit
+		GameSettings.reopen = ""
+		_start_online()
+		return
 	if GameSettings.reopen == "conditions":
 		menu.show_conditions()
 	else:
@@ -173,13 +193,89 @@ func _ready() -> void:
 
 
 ## Another circuit: the whole world is built again, behind the black screen, and the race screen comes back.
-func _change_track() -> void:
+func _change_track(then := "conditions") -> void:
 	menu.show_cover("Loading %s" % (load(GameSettings.TRACKS[GameSettings.track]) as TrackSpec).label)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	GameSettings.reopen = "conditions"
+	GameSettings.reopen = then
 	get_tree().paused = false
 	get_tree().reload_current_scene()
+
+
+# ------------------------------------------------------------------ online
+
+## The host called a race: load its circuit if it is another one, fill the grid, then wait for the others.
+func _start_online() -> void:
+	if circuit == null:
+		return
+	_round += 1
+	var mine := _round
+	_online = true
+	if net.setup.track != GameSettings.track:
+		GameSettings.track = net.setup.track
+		_change_track("")
+		return
+	menu.world_runs = true
+	menu.start_game()
+	menu.show_cover("Getting the cars ready")
+	race.stop()
+	_hold(true)
+	ghost.silent = true
+	_show_car(GameSettings.car)
+	GameSettings.look = net.setup.look
+	_show_look(net.setup.look)
+	await rivals.line_up_online(net)
+	if mine != _round:
+		return
+	_to_grid()
+	await _settle()
+	if mine != _round:
+		return
+	rivals.ready_to_start()
+	menu.show_cover("Waiting for the others")
+	net.loaded()
+
+
+func _online_go(hold: float) -> void:
+	if not _online:
+		return
+	var laps: int = GameSettings.LAP_CHOICES[net.setup.laps]
+	_hold(false)
+	race.start(laps, hold)
+	start_lights.reset()
+	if laps == 0:
+		rivals.let_go()
+	menu.fade_cover()
+
+
+func _on_player_finished(_player: int) -> void:
+	if _online and rivals.you:
+		if rivals.you.finish_time < 0.0:
+			rivals.you.finish_time = rivals.clock
+		net.tell_finish(rivals.you.finish_time)
+
+
+func _on_finish_told(id: int, time: float) -> void:
+	if _online:
+		rivals.told_finish(id, time)
+		menu.refresh_results()
+
+
+func _on_person_left(id: int, who: String) -> void:
+	if _online:
+		rivals.drop(id)
+		menu.refresh_results()
+		notice.say("%s has left" % who)
+
+
+## The connection is gone, by choice or not.
+func _on_net_ended(why: String) -> void:
+	if _online:
+		await _back_to_main()
+	if why != "":
+		menu.show_online(why)
+	elif menu.screen == MenuSystem.View.LOBBY:
+		menu.show_main()
 
 
 func _on_option(key: String, value) -> void:
@@ -242,6 +338,7 @@ func _on_camera(label: String) -> void:
 ## Which camera films the car, and whether the HUD is there. The pause menu keeps the race in view.
 func _on_view(view: MenuSystem.View) -> void:
 	hud.visible = view == MenuSystem.View.NONE
+	car.hands_off = view != MenuSystem.View.NONE      # online the world runs on behind the menu
 	if not two.is_empty():
 		two.hud.visible = hud.visible
 		_show_split(view == MenuSystem.View.NONE or view == MenuSystem.View.PAUSE)
@@ -255,7 +352,7 @@ func _on_view(view: MenuSystem.View) -> void:
 		MenuSystem.View.NONE, MenuSystem.View.PAUSE:
 			if not split.is_open():
 				cam.make_current()
-		MenuSystem.View.MAIN:
+		MenuSystem.View.MAIN, MenuSystem.View.ONLINE, MenuSystem.View.LOBBY:
 			_drop_player_two()
 			menu_cam.show_shot("main", not menu_cam.current)
 		MenuSystem.View.CONDITIONS:
@@ -326,6 +423,10 @@ func _begin() -> void:
 
 ## With opponents the grid has to be filled first, behind the black screen.
 func _on_start() -> void:
+	if net.active():
+		if net.hosting():
+			net.call_race()
+		return
 	if GameSettings.players == 2 and two.is_empty() and circuit:
 		menu.show_cover("Getting the cars ready")
 		await get_tree().process_frame
@@ -358,6 +459,11 @@ func _restart() -> void:
 
 
 func _back_to_main() -> void:
+	if _online:
+		_online = false
+		_round += 1
+		menu.world_runs = false
+		net.quit_race()
 	menu.start_game()     # closes the pause screen and lets time run
 	menu.show_cover()
 	if race:

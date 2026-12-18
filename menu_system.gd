@@ -18,9 +18,11 @@ signal car_previewed(index: int)            ## index into GameSettings.CARS
 
 const CAR_COLUMNS := 5          ## names next to each other in the garage
 
-enum View { NONE, MAIN, CONDITIONS, GARAGE, PAUSE, SETTINGS, RESULTS, PHOTO }
+enum View { NONE, MAIN, CONDITIONS, GARAGE, PAUSE, SETTINGS, RESULTS, PHOTO, ONLINE, LOBBY }
 
 @export var car: Car
+var net: Net                  ## the online connection (test_track.gd sets it)
+var world_runs := false       ## an online race: the menus do not stop it
 var rivals: Rivals            ## the opponents, for the results
 @export var subtitle := ""
 
@@ -55,6 +57,10 @@ var _p2_row: OptionRow           # player two's car, on the race screen in split
 var _car_cards: GridContainer
 var _car_shown := 0             # in the garage; chosen once Enter is pressed
 var _pages: Array[Control] = []
+var _online_box: PanelContainer # your name and the address, or who is in the lobby
+var _fields: VBoxContainer
+var _people: GridContainer
+var _status: Label
 var _toggles := {}              # option key -> OptionRow
 var _key_rows := {}             # action -> OptionRow
 var _capturing := ""
@@ -77,6 +83,7 @@ func _ready() -> void:
 	_build_text()
 	_build_settings()
 	_build_cards()
+	_build_online()
 	_build_cover()
 	_root.visible = false
 
@@ -84,16 +91,139 @@ func _ready() -> void:
 # ------------------------------------------------------------------ public
 
 func show_main() -> void:
+	if net and net.active():
+		show_lobby()             # connected: the lobby is home until you leave it
+		return
 	if GameSettings.players != 1:
 		GameSettings.players = 1
 		GameSettings.setup_inputs()
 	_open(View.MAIN, "", subtitle, [
 		["RACE", show_conditions],
 		["SPLIT SCREEN", _split_screen],
+		["ONLINE", show_online],
 		["GARAGE", show_garage],
 		["SETTINGS", show_settings],
 		["QUIT", _quit],
 	])
+
+
+func _is_online() -> bool:
+	return net != null and net.active()
+
+
+## Host or join. `why` tells what went wrong the last time.
+func show_online(why := "") -> void:
+	_status.text = why
+	_open(View.ONLINE, "ONLINE", "", [
+		["HOST A RACE", _host],
+		["JOIN", _join],
+		["BACK", _leave_online],
+	])
+
+
+## Also stops a join that has no answer yet.
+func _leave_online() -> void:
+	net.leave()
+	show_main()
+
+
+func _host() -> void:
+	var wrong := net.host()
+	if wrong != "":
+		_status.text = wrong
+	else:
+		show_lobby()
+
+
+func _join() -> void:
+	GameSettings.save_all()
+	var wrong := net.join(GameSettings.last_address)
+	_status.text = wrong if wrong != "" else "Connecting ..."
+
+
+## Everybody who is connected. The host goes on to the race screen from here.
+func show_lobby() -> void:
+	GameSettings.save_all()
+	var entries := [["GARAGE", show_garage], ["LEAVE", net.leave]]
+	if net.hosting():
+		entries.push_front(["SET UP RACE", show_conditions])
+	_status.text = "Others join with this address:  %s" % "   or   ".join(Net.addresses()) if net.hosting() \
+			else "The host chooses the race and starts it"
+	_open(View.LOBBY, "LOBBY", "", entries)
+	net.tell_me()
+	refresh_people()
+
+
+func refresh_people() -> void:
+	if screen == View.ONLINE and net.people.size() > 0 and not net.hosting():
+		show_lobby()
+		return
+	for c in _people.get_children():
+		c.queue_free()
+	for id in net.people:
+		var who: Dictionary = net.people[id]
+		for text: String in [who.name, (load(GameSettings.CARS[who.car]) as CarSpec).label, "Host" if id == 1 else ""]:
+			var l := Label.new()
+			l.text = text
+			l.custom_minimum_size.x = 190.0 if text != "" else 0.0
+			l.add_theme_color_override("font_color", UiStyle.WHITE if id == net.my_id() else UiStyle.dim(0.7))
+			_people.add_child(l)
+
+
+## Online the others may still be driving when you have finished.
+func refresh_results() -> void:
+	if screen == View.RESULTS and rivals and rivals.active():
+		_table.show_order(rivals)
+		_list.position.y = _table.position.y + _table.size.y + 18.0
+
+
+func _build_online() -> void:
+	_online_box = PanelContainer.new()
+	var s := StyleBoxFlat.new()
+	s.bg_color = UiStyle.slab(0.9)
+	s.set_content_margin_all(22.0)
+	_online_box.add_theme_stylebox_override("panel", s)
+	_online_box.position = Vector2(PANEL_X, 178.0)
+	_online_box.custom_minimum_size = Vector2(560.0, 0.0)
+	_root.add_child(_online_box)
+	var all := VBoxContainer.new()
+	all.add_theme_constant_override("separation", 14)
+	_online_box.add_child(all)
+	_fields = VBoxContainer.new()
+	_fields.add_theme_constant_override("separation", 8)
+	all.add_child(_fields)
+	_add_field("Your name", GameSettings.player_name, Net.NAME_LENGTH, func(t: String) -> void: GameSettings.player_name = t)
+	_add_field("Address of the host (only to join)", GameSettings.last_address, 60, func(t: String) -> void: GameSettings.last_address = t)
+	_people = GridContainer.new()
+	_people.columns = 3
+	all.add_child(_people)
+	_status = Label.new()
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.add_theme_font_size_override("font_size", 16)
+	_status.add_theme_color_override("font_color", UiStyle.dim(0.6))
+	all.add_child(_status)
+
+
+func _add_field(text: String, value: String, most: int, changed: Callable) -> void:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", 15)
+	l.add_theme_color_override("font_color", UiStyle.dim(0.6))
+	_fields.add_child(l)
+	var e := LineEdit.new()
+	e.text = value
+	e.max_length = most
+	e.custom_minimum_size.y = 40.0
+	for state in ["normal", "focus"]:
+		var b := StyleBoxFlat.new()
+		b.bg_color = UiStyle.dim(0.06 if state == "normal" else 0.12)
+		b.content_margin_left = 14.0
+		b.content_margin_right = 14.0
+		b.border_width_left = 0 if state == "normal" else 4
+		b.border_color = UiStyle.RED_LIT
+		e.add_theme_stylebox_override(state, b)
+	e.text_changed.connect(changed)
+	_fields.add_child(e)
 
 
 ## Two players on one screen: the same race screen, with a choice of car for player two.
@@ -104,7 +234,7 @@ func _split_screen() -> void:
 
 
 func show_conditions() -> void:
-	_open(View.CONDITIONS, "SPLIT SCREEN" if GameSettings.players == 2 else "RACE", subtitle, [])
+	_open(View.CONDITIONS, "ONLINE RACE" if _is_online() else "SPLIT SCREEN" if GameSettings.players == 2 else "RACE", subtitle, [])
 	for c in _track_cards.get_children():       # up from the circuits reaches player two's car
 		(c as Control).focus_neighbor_top = c.get_path_to(_p2_row) if GameSettings.players == 2 else NodePath("")
 	_mark_laps()
@@ -133,13 +263,14 @@ func show_results(lap_times: Array[float], total: float) -> void:
 		head = "YOU WIN" if rivals.place() == 1 else "YOU FINISHED %s" % ["1ST", "2ND", "3RD"][rivals.place() - 1] if rivals.place() < 4 else "YOU FINISHED %dTH" % rivals.place()
 	else:
 		_table.show_times(lap_times, total)
-	_open(View.RESULTS, head, "%s      %s      %s" % [subtitle, car.spec.label.to_upper(), GameSettings.LOOK_NAMES[GameSettings.look].to_upper()], [
-		["RACE AGAIN", _restart],
-		["MAIN MENU", _to_main],
-	])
+	_open(View.RESULTS, head, "%s      %s      %s" % [subtitle, car.spec.label.to_upper(), GameSettings.LOOK_NAMES[GameSettings.look].to_upper()],
+			[["LOBBY", _to_main]] if world_runs else [["RACE AGAIN", _restart], ["MAIN MENU", _to_main]])
 
 
 func show_pause() -> void:
+	if world_runs:
+		_open(View.PAUSE, "MENU", "The race goes on", [["RESUME", _resume], ["SETTINGS", show_settings], ["LOBBY", _to_main]])
+		return
 	_open(View.PAUSE, "PAUSED", subtitle, [
 		["RESUME", _resume],
 		["PHOTO MODE", _photo],
@@ -222,6 +353,8 @@ func _input(event: InputEvent) -> void:
 				show_main()
 			View.RESULTS:
 				_to_main()
+			View.ONLINE:
+				_leave_online()
 			View.GARAGE:
 				car_previewed.emit(GameSettings.car)       # with its own colour
 				show_main()
@@ -273,7 +406,7 @@ func _close() -> void:
 ## Shows one screen: text on the left, then whatever belongs to it, sliding in softly.
 func _open(view: View, head: String, sub: String, entries: Array) -> void:
 	screen = view
-	get_tree().paused = true
+	get_tree().paused = not (world_runs and view in [View.PAUSE, View.SETTINGS, View.RESULTS])
 	_root.visible = true
 	_dim.visible = view == View.PAUSE or (view == View.SETTINGS and _return_to == View.PAUSE)
 	_logo.visible = view == View.MAIN
@@ -289,8 +422,11 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 	_panel.visible = view == View.SETTINGS
 	_look_cards.visible = view == View.CONDITIONS
 	_lap_cards.visible = view == View.CONDITIONS
-	_rival_cards.visible = view == View.CONDITIONS
-	_field_cards.visible = view == View.CONDITIONS
+	_rival_cards.visible = view == View.CONDITIONS and not _is_online()     # no computer opponents online
+	_field_cards.visible = _rival_cards.visible
+	_online_box.visible = view == View.ONLINE or view == View.LOBBY
+	_fields.visible = view == View.ONLINE
+	_people.visible = view == View.LOBBY
 	_track_cards.visible = view == View.CONDITIONS
 	_p2_row.visible = view == View.CONDITIONS and GameSettings.players == 2
 	_paint_cards.visible = view == View.GARAGE

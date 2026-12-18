@@ -135,6 +135,7 @@ var shaken := 0.0                            ## seconds it is still out of contr
 var held := false                             ## waiting on the grid: the engine revs, the car stays put
 var driver: RacingDriver                     ## a computer driver; null = a player's controls
 var player := 0                               ## whose controls drive it: 0 = player one, 1 = player two (GameSettings.action)
+var hands_off := false                        ## a menu is open while the world runs on (online)
 var throttle_in := 0.0
 var brake_in := 0.0
 var contacts := 0
@@ -666,6 +667,9 @@ func _physics_process(delta: float) -> void:
 		throttle_in = driver.throttle
 		brake_in = driver.brake
 		steer_in = driver.steer
+	elif hands_off:
+		throttle_in = 0.0
+		brake_in = 0.0
 	else:
 		throttle_in = Input.get_action_strength(GameSettings.action("accelerate", player))
 		brake_in = Input.get_action_strength(GameSettings.action("brake", player))
@@ -836,7 +840,7 @@ func was_moved() -> void:
 
 ## A control of this car's player that was just pressed; never when the computer drives it.
 func just_pressed(action: String) -> bool:
-	if driver or (player != 0 and not action in GameSettings.P2_ACTIONS):     # player two has no keys for the aids
+	if driver or hands_off or (player != 0 and not action in GameSettings.P2_ACTIONS):     # player two has no keys for the aids
 		return false
 	return Input.is_action_just_pressed(GameSettings.action(action, player))
 
