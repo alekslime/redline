@@ -17,6 +17,7 @@ var rain: Rain
 var smoke: TireSmoke
 var dust: GroundDust
 var floodlights: TrackLights
+var trackside: Trackside
 var marks: SkidMarks
 var menu_cam: MenuCamera
 var hud: CanvasLayer
@@ -91,6 +92,9 @@ func _ready() -> void:
 		floodlights = TrackLights.new()
 		floodlights.circuit = circuit
 		add_child(floodlights)
+		trackside = Trackside.new()
+		trackside.circuit = circuit
+		add_child(trackside)
 
 	cam = ChaseCamera.new()
 	cam.target = car
@@ -290,7 +294,10 @@ func _on_option(key: String, value) -> void:
 		"look":
 			_show_look(value)
 		"blur": atmosphere.set_motion_blur(0 if split.is_open() else value)
-		"quality": atmosphere.set_quality(value)
+		"quality":
+			atmosphere.set_quality(value)
+			if trackside:
+				trackside.set_quality(value)
 		"resolution": atmosphere.set_resolution(GameSettings.resolution)
 	if not two.is_empty():               # the settings are for both players
 		match key:
@@ -387,6 +394,7 @@ func _apply_look() -> void:
 		circuit.set_wetness(l.wetness)
 		circuit.set_window_glow(l.window_glow)
 		floodlights.set_energy(l.floodlights)
+		trackside.set_rain(l.rain)
 
 
 func _process(_delta: float) -> void:
