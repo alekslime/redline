@@ -11,12 +11,13 @@ signal resume_requested
 signal restart_requested
 signal main_menu_requested
 signal track_chosen                       ## GameSettings.track changed: the world has to be built again
+signal round_called                       ## the next race of the championship
 signal option_changed(key: String, value)   ## "tc" "abs" "esp" "manual" "mph" "look" "quality" "resolution" "blur" (the rest is applied here)
 signal look_previewed(index: int)           ## shown behind the menu, not chosen yet
 signal paint_previewed(index: int)
 signal car_previewed(index: int)            ## index into GameSettings.CARS
 
-enum View { NONE, MAIN, CONDITIONS, GARAGE, PAUSE, SETTINGS, RESULTS, PHOTO, ONLINE, LOBBY, WEATHER }
+enum View { NONE, MAIN, CONDITIONS, GARAGE, PAUSE, SETTINGS, RESULTS, PHOTO, ONLINE, LOBBY, WEATHER, CHAMPIONSHIP }
 
 @export var car: Car
 var net: Net                  ## the online connection (test_track.gd sets it)
@@ -47,6 +48,10 @@ var _panel: PanelContainer
 var _race_cards: HBoxContainer    # the car, the time and weather, and the start
 var _time_cards: HBoxContainer
 var _weather_cards: HBoxContainer
+var _track_loaded := GameSettings.track      # the circuit this menu was built with
+var _medals: MedalPanel
+var _round_cards: HBoxContainer   # the races of the championship
+var _season: VBoxContainer        # its options, before it begins
 var _time := 0                   # shown on the weather screen; chosen once you leave it with Enter
 var _weather := 0
 var _home := View.MAIN           # where the car selection goes back to
@@ -103,8 +108,12 @@ func show_main() -> void:
 	if GameSettings.players != 1:
 		GameSettings.players = 1
 		GameSettings.setup_inputs()
+	_end_mode()
+	_home = View.MAIN
 	_open(View.MAIN, "", subtitle, [
 		["RACE", show_conditions],
+		["CHAMPIONSHIP", show_championship],
+		["TIME TRIAL", _time_trial],
 		["SPLIT SCREEN", _split_screen],
 		["ONLINE", show_online],
 		["GARAGE", show_garage],
@@ -115,6 +124,79 @@ func show_main() -> void:
 
 func _is_online() -> bool:
 	return net != null and net.active()
+
+
+## Back to your own settings, and the world behind the menu shows them. The circuit that is loaded stays.
+func _end_mode() -> void:
+	var lent := GameSettings.mode != GameSettings.Mode.RACE
+	GameSettings.mode = GameSettings.Mode.RACE
+	GameSettings.give_back()
+	GameSettings.track = _track_loaded
+	if lent:
+		car_previewed.emit(GameSettings.car)
+		look_previewed.emit(GameSettings.look)
+
+
+## Alone against the clock, for a medal.
+func _time_trial() -> void:
+	GameSettings.mode = GameSettings.Mode.TRIAL
+	GameSettings.lend(GameSettings.ALONE)
+	show_conditions()
+
+
+## Before the season its options, during it the table, at the end who has won.
+func show_championship() -> void:
+	_end_mode()                # a season only lends its settings while one of its races runs
+	_home = View.CHAMPIONSHIP
+	var entries := []
+	var head := "CHAMPIONSHIP"
+	var sub := "%d RACES AGAINST THE SAME NINE DRIVERS" % Championship.ROUNDS.size()
+	if not Championship.running:
+		entries = [["START", _start_season], ["CHOOSE CAR", show_garage.bind(View.CHAMPIONSHIP)], ["MAIN MENU", show_main]]
+		sub += "      %s" % (load(GameSettings.CARS[GameSettings.car]) as CarSpec).label.to_upper()
+	elif Championship.is_over():
+		var place := Championship.standing()
+		head = "CHAMPION" if place == 1 else "%s IN THE CHAMPIONSHIP" % nth(place)
+		sub = "FINAL TABLE"
+		entries = [["NEW SEASON", _end_season], ["MAIN MENU", show_main]]
+	else:
+		var r: Array = Championship.ROUNDS[Championship.round]
+		sub = "RACE %d OF %d      %s      %s" % [Championship.round + 1, Championship.ROUNDS.size(),
+				(load(GameSettings.TRACKS[r[0]]) as TrackSpec).label.to_upper(), GameSettings.LOOK_NAMES[r[1]].to_upper()]
+		entries = [["RACE", _call_round], ["GIVE UP", _ask_give_up], ["MAIN MENU", show_main]]
+	_table.show_points(Championship.table())
+	_open(View.CHAMPIONSHIP, head, sub, entries)
+	for n in _round_cards.get_child_count():
+		var c := _round_cards.get_child(n) as MenuCard
+		var driven := Championship.running and n < Championship.places.size()
+		c.caption = "%d  %s" % [n + 1, (load(GameSettings.TRACKS[Championship.ROUNDS[n][0]]) as TrackSpec).label]
+		if driven:
+			c.caption += "   P%d" % Championship.places[n]
+		c.lit = not Championship.running or n == Championship.round
+		c.marked = Championship.running and n == Championship.round
+
+
+func _start_season() -> void:
+	Championship.start()
+	_call_round()
+
+
+func _ask_give_up() -> void:
+	_open(View.CHAMPIONSHIP, "GIVE UP?", "YOUR POINTS ARE LOST", [["KEEP RACING", show_championship], ["GIVE UP", _end_season]])
+
+
+func _end_season() -> void:
+	Championship.give_up()
+	show_championship()
+
+
+func _call_round() -> void:
+	GameSettings.mode = GameSettings.Mode.CHAMPIONSHIP
+	round_called.emit()
+
+
+static func nth(place: int) -> String:
+	return ["1ST", "2ND", "3RD"][place - 1] if place < 4 else "%dTH" % place
 
 
 ## Host or join. `why` tells what went wrong the last time.
@@ -239,13 +321,20 @@ func _split_screen() -> void:
 	show_conditions()
 
 
+func _is_trial() -> bool:
+	return GameSettings.mode == GameSettings.Mode.TRIAL
+
+
 ## `focus`: 0 = the car, 1 = time and weather, 2 = start.
 func show_conditions(focus := 2) -> void:
-	_open(View.CONDITIONS, "ONLINE RACE" if _is_online() else "SPLIT SCREEN" if GameSettings.players == 2 else "RACE", subtitle, [])
+	_open(View.CONDITIONS, "ONLINE RACE" if _is_online() else "SPLIT SCREEN" if GameSettings.players == 2 else "TIME TRIAL" if _is_trial() else "RACE", subtitle, [])
 	for c in _track_cards.get_children():       # up from the circuits reaches player two's car
 		(c as Control).focus_neighbor_top = c.get_path_to(_p2_row) if GameSettings.players == 2 else NodePath("")
 	_home = View.CONDITIONS
 	_mark_laps()
+	if _is_trial():
+		var look: LookPreset = load(Atmosphere.LOOKS[GameSettings.look])
+		_medals.show_for(load(GameSettings.TRACKS[GameSettings.track]), GameSettings.CARS[GameSettings.car], look.road())
 	_fill_race_cards()
 	_race_cards.get_child(focus).grab_focus()
 
@@ -306,16 +395,15 @@ func _fill_race_cards() -> void:
 	var car_card := _race_cards.get_child(0) as MenuCard
 	var spec := load(GameSettings.CARS[GameSettings.car]) as CarSpec
 	car_card.caption = "Car:  " + spec.label
-	var own := car_picture(GameSettings.car, GameSettings.paints[GameSettings.car])
-	car_card.picture = load(own) if ResourceLoader.exists(own) else load(car_picture(GameSettings.car))
+	car_card.picture = _picture_of(GameSettings.car)
 	var sky := _race_cards.get_child(1) as MenuCard
 	sky.caption = "Conditions:  " + GameSettings.LOOK_NAMES[GameSettings.look]
 	sky.picture = _look_picture(GameSettings.look)
 
 
-## `from_race`: opened on the race screen, and goes back there.
-func show_garage(from_race := false) -> void:
-	_home = View.CONDITIONS if from_race else View.MAIN
+## `from`: the screen it goes back to.
+func show_garage(from := View.MAIN) -> void:
+	_home = from
 	_open(View.GARAGE, "CAR SELECTION", "", [])
 	_mark_car(GameSettings.car)
 	_focus_car()
@@ -333,11 +421,17 @@ func show_results(lap_times: Array[float], total: float) -> void:
 		head = "PLAYER %d WINS" % (ahead + 1) if rivals.place(ahead) == 1 else "PLAYER %d AHEAD" % (ahead + 1)
 	elif rivals and rivals.active():
 		_table.show_order(rivals)
-		head = "YOU WIN" if rivals.place() == 1 else "YOU FINISHED %s" % ["1ST", "2ND", "3RD"][rivals.place() - 1] if rivals.place() < 4 else "YOU FINISHED %dTH" % rivals.place()
+		head = "YOU WIN" if rivals.place() == 1 else "YOU FINISHED %s" % nth(rivals.place())
 	else:
 		_table.show_times(lap_times, total)
 	_open(View.RESULTS, head, "%s      %s      %s" % [subtitle, car.spec.label.to_upper(), GameSettings.LOOK_NAMES[GameSettings.look].to_upper()],
-			[["LOBBY", _to_main]] if world_runs else [["RACE AGAIN", _restart], ["MAIN MENU", _to_main]])
+			[["LOBBY", _to_main]] if world_runs else
+			[["CONTINUE", _to_main]] if GameSettings.mode == GameSettings.Mode.CHAMPIONSHIP else [["RACE AGAIN", _restart], ["MAIN MENU", _to_main]])
+	if GameSettings.mode == GameSettings.Mode.CHAMPIONSHIP:
+		var names: Array[String] = []
+		for who in rivals.order:
+			names.append(who.name)
+		Championship.score(names)
 
 
 func show_pause() -> void:
@@ -349,7 +443,7 @@ func show_pause() -> void:
 		["PHOTO MODE", _photo],
 		["RESTART", _restart],
 		["SETTINGS", show_settings],
-		["MAIN MENU", _to_main],
+		["CHAMPIONSHIP" if GameSettings.mode == GameSettings.Mode.CHAMPIONSHIP else "MAIN MENU", _to_main],
 		["QUIT", _quit],
 	])
 
@@ -426,6 +520,8 @@ func _input(event: InputEvent) -> void:
 			View.WEATHER:
 				look_previewed.emit(GameSettings.look)     # nothing was chosen
 				show_conditions(1)
+			View.CHAMPIONSHIP:
+				show_main()
 			View.RESULTS:
 				_to_main()
 			View.ONLINE:
@@ -483,7 +579,7 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 	screen = view
 	get_tree().paused = not (world_runs and view in [View.PAUSE, View.SETTINGS, View.RESULTS])
 	_root.visible = true
-	_dim.visible = view == View.PAUSE or (view == View.SETTINGS and _return_to == View.PAUSE)
+	_dim.visible = view == View.PAUSE or view == View.CHAMPIONSHIP or (view == View.SETTINGS and _return_to == View.PAUSE)
 	_logo.visible = view == View.MAIN
 	_title.visible = head != ""
 	_title.text = head
@@ -493,13 +589,17 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 	_list.position.y = 218.0 if view == View.MAIN else 178.0
 	if view == View.RESULTS:
 		_list.position.y = _table.position.y + _table.size.y + 18.0
-	_table.visible = view == View.RESULTS
+	_table.visible = view == View.RESULTS or (view == View.CHAMPIONSHIP and Championship.running)
+	_table.position = Vector2(430.0, 160.0) if view == View.CHAMPIONSHIP else Vector2(MARGIN, 160.0)
+	_season.visible = view == View.CHAMPIONSHIP and not Championship.running
+	_round_cards.visible = view == View.CHAMPIONSHIP
+	_medals.visible = view == View.CONDITIONS and _is_trial()
 	_panel.visible = view == View.SETTINGS
 	_race_cards.visible = view == View.CONDITIONS
 	_time_cards.visible = view == View.WEATHER
 	_weather_cards.visible = view == View.WEATHER
-	_lap_cards.visible = view == View.CONDITIONS
-	_rival_cards.visible = view == View.CONDITIONS and not _is_online()     # no computer opponents online
+	_lap_cards.visible = view == View.CONDITIONS and not _is_trial()
+	_rival_cards.visible = _lap_cards.visible and not _is_online()     # no computer opponents online
 	_field_cards.visible = _rival_cards.visible
 	_online_box.visible = view == View.ONLINE or view == View.LOBBY
 	_fields.visible = view == View.ONLINE
@@ -509,10 +609,12 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 	_paint_cards.visible = view == View.GARAGE
 	_car_strip.visible = view == View.GARAGE
 	_facts.visible = view == View.GARAGE
-	_foot.visible = view in [View.CONDITIONS, View.GARAGE, View.WEATHER]
+	_foot.visible = view in [View.CONDITIONS, View.GARAGE, View.WEATHER, View.CHAMPIONSHIP]
 	_head.visible = _foot.visible
 	_shade.visible = not _foot.visible
 	_list.clear()
+	_list.row_height = 50.0 if entries.size() < 7 else 41.0         # the main menu is long
+	_list.font_size = 30 if entries.size() < 7 else 27
 	for e in entries:
 		_list.add(e[0], e[1])
 	if not entries.is_empty():
@@ -532,6 +634,8 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 func _leave_garage() -> void:
 	if _home == View.CONDITIONS:
 		show_conditions(0)
+	elif _home == View.CHAMPIONSHIP:
+		show_championship()
 	else:
 		show_main()
 
@@ -587,7 +691,9 @@ func _mark_laps() -> void:
 	for n in _lap_cards.get_child_count():
 		(_lap_cards.get_child(n) as MenuCard).marked = n == GameSettings.race_length
 	for c: Control in _race_cards.get_children():
-		c.focus_neighbor_top = c.get_path_to(_lap_cards.get_child(GameSettings.race_length))
+		c.focus_neighbor_top = c.get_path_to(_track_cards.get_child(GameSettings.track) if _is_trial() else _lap_cards.get_child(GameSettings.race_length))
+	for c: Control in _track_cards.get_children():
+		c.focus_neighbor_bottom = c.get_path_to(_race_cards.get_child(2)) if _is_trial() else NodePath("")
 	for c: Control in _lap_cards.get_children() + _field_cards.get_children():
 		c.focus_neighbor_bottom = c.get_path_to(_race_cards.get_child(2))
 
@@ -641,6 +747,7 @@ func _mark_car(i: int) -> void:
 	for n in _car_cards.get_child_count():
 		var c := _car_cards.get_child(n) as MenuCard
 		c.marked = n == i
+		c.picture = _picture_of(n)
 		c.focus_neighbor_top = c.get_path_to(_paint_cards.get_child(GameSettings.paints[i]))
 	for p in _paint_cards.get_children():
 		(p as Control).focus_neighbor_bottom = p.get_path_to(_car_cards.get_child(i))
@@ -763,7 +870,9 @@ func _build_cover() -> void:
 func _refresh_hint() -> void:
 	match screen:
 		View.CONDITIONS:
-			_hint.text = "Left / right  choose      Up / down  circuit, rivals and laps      Enter  select      Esc  back"
+			_hint.text = "Left / right  choose      Up / down  %s      Enter  select      Esc  back" % ("circuit" if _is_trial() else "circuit, rivals and laps")
+		View.CHAMPIONSHIP:
+			_hint.text = "Up / down  choose      Enter  select      Esc  back"
 		View.WEATHER:
 			_hint.text = "Left / right  choose      Up / down  time or weather      Enter  take it      Esc  back"
 		View.GARAGE:
@@ -779,7 +888,7 @@ func _refresh_hint() -> void:
 
 func _build_cards() -> void:
 	_race_cards = _card_row(172.0)
-	for entry: Array in [["", show_garage.bind(true)], ["", show_weather], ["START", start_game]]:
+	for entry: Array in [["", show_garage.bind(View.CONDITIONS)], ["", show_weather], ["START", start_game]]:
 		var c := MenuCard.new(entry[0], Vector2(150, 172))
 		c.pressed.connect(entry[1])
 		_race_cards.add_child(c)
@@ -844,6 +953,33 @@ func _build_cards() -> void:
 		c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		c.pressed.connect(_choose_track.bind(i))
 		_track_cards.add_child(c)
+	_medals = MedalPanel.new()
+	var above := _card_row(MedalPanel.H)           # where the opponents and laps are in a race
+	above.offset_top -= 186.0
+	above.offset_bottom -= 186.0
+	above.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	above.add_child(_medals)
+	_round_cards = _card_row(116.0)
+	for r: Array in Championship.ROUNDS:
+		var c := MenuCard.new("", Vector2(150, 116))
+		c.focus_mode = Control.FOCUS_NONE          # only to look at
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var path := (load(GameSettings.TRACKS[r[0]]) as TrackSpec).cards % r[1]
+		c.picture = load(path) if ResourceLoader.exists(path) else null
+		_round_cards.add_child(c)
+	_season = VBoxContainer.new()
+	_season.add_theme_constant_override("separation", 6)
+	_season.position = Vector2(430.0, 184.0)
+	_season.custom_minimum_size.x = 540.0
+	_root.add_child(_season)
+	for o: Array in [["Difficulty", GameSettings.LEVEL_NAMES, Championship.level, func(i: int) -> void: Championship.level = i],
+			["Opponents drive", GameSettings.FIELD_NAMES, Championship.opponents, func(i: int) -> void: Championship.opponents = i],
+			["Race length", GameSettings.LAP_NAMES.slice(1), Championship.length - 1, func(i: int) -> void: Championship.length = i + 1]]:
+		var row := OptionRow.new(o[0], o[1], o[2])
+		row.slab = true
+		row.changed.connect(o[3])
+		row.changed.connect(func(_i: int) -> void: Championship.save())
+		_season.add_child(row)
 	_p2_row = OptionRow.new("Player two drives", GameSettings.CARS.map(func(p: String) -> String: return (load(p) as CarSpec).label),
 			GameSettings.car2)
 	_p2_row.slab = true
@@ -882,15 +1018,21 @@ func _build_cards() -> void:
 	_car_strip.add_child(_car_cards)
 	for i in GameSettings.CARS.size():
 		var c := MenuCard.new((load(GameSettings.CARS[i]) as CarSpec).label, Vector2(162, 126))
-		var path := car_picture(i)
-		if ResourceLoader.exists(path):
-			c.picture = load(path)
+		c.picture = _picture_of(i)
 		c.focus_entered.connect(_preview_car.bind(i))
 		c.pressed.connect(_choose_car.bind(i))
 		_car_cards.add_child(c)
 	_facts = CarFacts.new()
 	_facts.position = Vector2(MARGIN, 128.0)
 	_root.add_child(_facts)
+
+
+## A car in the colour you chose for it.
+func _picture_of(i: int) -> Texture2D:
+	for path: String in [car_picture(i, GameSettings.paints[i]), car_picture(i)]:
+		if ResourceLoader.exists(path):
+			return load(path)
+	return null
 
 
 ## The picture on a car's card, made by tools/make_pictures.gd.
