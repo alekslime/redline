@@ -4,3 +4,6 @@
 
 # Large raw recordings stay on this computer (GitHub takes at most 100 MB a file)
 /sources/*.webm
+
+# Python leaves this when tools/fix_suzuka.py loads tools/suzuka_boards.py
+__pycache__/
