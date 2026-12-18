@@ -58,15 +58,51 @@ func _run() -> void:
 		if GameSettings.track != 0:
 			quit()
 			return
-		var car_img := await _take(["", 2, GameSettings.LIVERY, -4, 0.0, Vector3(-2.4, 1.9, -4.0), 38.0, false])
-		car_img.resize(CARD.x, CARD.y, Image.INTERPOLATE_LANCZOS)
-		car_img.save_webp("res://ui/livery.webp", true, 0.9)
+		await _car_cards()
 	if not want == "cards":
 		for s in SHOTS:
 			if (only == "" or s[0] in only.split(",")) and s[0].begins_with("suzuka") == (GameSettings.track == 1):
 				(await _take(s)).save_jpg("res://screenshots/%s.jpg" % s[0], 0.92)
 				print("PICTURE ", s[0])
 	quit()
+
+
+## Every car and every livery on the stage of the showroom, for the cards of the car selection.
+func _car_cards() -> void:
+	DirAccess.make_dir_recursive_absolute("res://ui/cars")
+	_game.menu.show_main()
+	var cam := Camera3D.new()
+	cam.fov = 20.0
+	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	cam.cull_mask &= ~Showroom.HIDDEN_LAYER
+	_game.add_child(cam)
+	for i in GameSettings.CARS.size():
+		_game._show_car(i)
+		var spec: CarSpec = _game.car.spec
+		var paints := GameSettings.colours(spec)
+		_game._enter_showroom(false)
+		_game._enter_showroom(true)
+		_game.menu.visible = false
+		var last := paints.size() - 1
+		for p in paints.size():
+			if GameSettings.design(spec, p) == "":
+				continue
+			_game._show_paint(p)
+			var mid: Vector3 = _game.car.global_position
+			cam.global_position = _game.car.global_transform * Vector3(-4.9, 1.35, -6.4)
+			mid.y = _game.showroom.global_position.y + 0.62
+			cam.look_at(mid)
+			cam.make_current()
+			await _frames(45)
+			var img := root.get_texture().get_image()
+			img.resize(CARD.x, CARD.y, Image.INTERPOLATE_LANCZOS)
+			img.save_webp(MenuSystem.car_picture(i, p), true, 0.9)
+			if p == last:
+				img.save_webp(MenuSystem.car_picture(i), true, 0.9)
+			print("CARD ", i, " ", p)
+	_game._enter_showroom(false)
+	cam.queue_free()
+	_game.menu.visible = true
 
 
 func _take(s: Array) -> Image:
