@@ -146,7 +146,7 @@ func _load_model() -> void:
 		whole.add_child(body)
 		_solid_count += 1
 	if _solid_count == 0:
-		push_error("%s has no collision: the import step (tools/split_track.gd) failed. Import it again (see CLAUDE.md)." \
+		push_error("%s has no collision: the import step (tools/split_track.gd) failed. Import it again." \
 				% spec.model_path)
 
 
