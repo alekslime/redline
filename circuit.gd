@@ -5,6 +5,7 @@ extends Node3D
 ## Lap gates follow the track's racing line. T puts the car back on the track.
 
 signal lap_completed(lap_number: int, lap_time: float, is_best: bool)
+signal sector_completed(sector: int, time: float, best: float)     ## best = before this one; -1 = none yet
 
 @export var spec: TrackSpec = preload("res://tracks/silverstone.tres")
 @export var gate_spacing := 400.0         ## metres between timing gates (the lap counts only if all are passed)
@@ -90,6 +91,10 @@ var last_time := -1.0          ## -1 = none yet
 var best_time := -1.0
 var running := false
 var lap_counts := true         ## false = this lap can't become the best one
+## Each lap falls into three sectors of about the same length. Times of this lap (-1 = not yet, or a gate missed)
+## and the best of each since the game started (only from laps that count).
+var sectors: Array[float] = [-1.0, -1.0, -1.0]
+var best_sectors: Array[float] = [-1.0, -1.0, -1.0]
 
 var _line: PackedVector3Array
 var _room: PackedVector2Array          # metres to the white line, left and right of every point
@@ -97,6 +102,8 @@ var _middle: PackedVector3Array
 var _gate_pos := PackedVector3Array()
 var _gate_dir := PackedVector3Array()
 var _next_gate := 0
+var _split := 0.0                      # lap time where the last sector ended
+var _split_gates := PackedInt32Array()  # the gates where sectors 2 and 3 start
 var _prev_pos := Vector3.ZERO
 var _min_y := 0.0
 var _solid_count := 0
@@ -266,6 +273,7 @@ func _build_gates() -> void:
 		_gate_pos.append(_line[i])
 		_gate_dir.append(_tangent(i))
 		i += step
+	_split_gates = PackedInt32Array([roundi(_gate_pos.size() / 3.0), roundi(_gate_pos.size() * 2.0 / 3.0)])
 
 
 func _road_middle() -> PackedVector3Array:
@@ -366,6 +374,7 @@ func restart(c: Car) -> void:
 	running = false
 	lap_counts = true
 	_next_gate = 0
+	sectors = [-1.0, -1.0, -1.0]
 	c.reset_state()
 	spawn(c)
 
@@ -435,19 +444,38 @@ func _physics_process(delta: float) -> void:
 		var t := _cross(target, _prev_pos, pos)
 		if t < 0.0:
 			continue
+		if running and k == 1 and (_next_gate % g) in _split_gates:
+			_split = -1.0                  # the gate between two sectors was missed: neither gets a time
 		if target == 0:
 			if running:
 				_finish_lap(before + t * delta)
 			running = true
 			lap_time = (1.0 - t) * delta
 			_next_gate = 1
+			sectors = [-1.0, -1.0, -1.0]
+			_split = 0.0
 		else:
+			if running and target in _split_gates:
+				_end_sector(_split_gates.find(target), before + t * delta)
 			_next_gate += k + 1
 		break
 	_prev_pos = pos
 
 
+func _end_sector(s: int, split: float) -> void:
+	var time := split - _split if _split >= 0.0 else -1.0
+	_split = split
+	if time < 0.0:
+		return
+	sectors[s] = time
+	var best := best_sectors[s]
+	if lap_counts and (best < 0.0 or time < best):
+		best_sectors[s] = time
+	sector_completed.emit(s, time, best)
+
+
 func _finish_lap(time: float) -> void:
+	_end_sector(2, time)
 	last_time = time
 	var is_best := lap_counts and (best_time < 0.0 or time < best_time)
 	if is_best:
