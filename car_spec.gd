@@ -41,8 +41,8 @@ extends Resource
 ## Without it the whole livery repeats on every few millimetres. 1 = the model is right as it is.
 @export var livery_scale := 0.00111
 
-## Colours only this car comes in, at most seven: [name, colour], or for a race livery [name, colour of the card, picture]:
-## "model" is the picture in the model, or a file from tools/make_liveries.py. Empty = the usual ones, GameSettings.PAINTS.
+## Colours only this car comes in, at most eight, new ones at the end: [name, colour], or for a race livery [name, colour of the card, picture]:
+## "model" is the picture in the model, a file from tools/make_liveries.py, or one from tools/make_wraps.py. Empty = the usual ones, GameSettings.PAINTS.
 @export var own_paints: Array = []
 
 @export_group("Look")

@@ -148,6 +148,7 @@ var esp_active := false
 var motion: CarMotion                         ## the body on its springs, hot discs, blurred wheels
 var _shift_timer := 0.0
 
+const WRAPS := "res://liveries/wraps/"        ## designs that are laid around the car, see car_wrap.gdshader
 const LIVERY_OFFSET := Vector3(0.001, -0.002, 0.0)    ## from the model file (KHR_texture_transform), with CarSpec.livery_scale
 const SUSPENSION_REST := 0.15
 const BODY := 4                                ## "corner" of parts that are not on a wheel
@@ -163,6 +164,7 @@ var _tail_picture_mat: StandardMaterial3D
 var _head_mat: StandardMaterial3D
 var _paint_mat: StandardMaterial3D
 var _livery_tex: Texture2D
+var _painted := {}                            # painted part -> where it sits on the car, for a wrapped livery
 var _beams: Array[SpotLight3D] = []
 var _cabin: Array[MeshInstance3D] = []
 var _tail_light: OmniLight3D           ## red light on the road behind the car, only used in the dark
@@ -191,6 +193,7 @@ func set_spec(new_spec: CarSpec) -> void:
 	_rear.clear()
 	_beams.clear()
 	_cabin.clear()
+	_painted.clear()
 	_tail_mat = null
 	_tail_picture_mat = null
 	_head_mat = null
@@ -474,6 +477,7 @@ func _setup_paint(model: Node3D) -> void:
 		if _paint_mat == null:
 			_paint_mat = _make_paint(mat)
 		mi.set_surface_override_material(0, _paint_mat)
+		_painted[mi] = _to_car(mi)
 	set_paint(paint_color)
 
 
@@ -496,13 +500,31 @@ func _make_paint(mat: StandardMaterial3D) -> StandardMaterial3D:
 
 
 func set_paint(c: Color, new_design := design) -> void:
-	design = new_design if spec.has_livery else ""
+	var wrapped := new_design.begins_with(WRAPS)
+	design = new_design if spec.has_livery or wrapped else ""
+	for mi: MeshInstance3D in _painted:
+		mi.set_surface_override_material(0, _wrap_for(mi) if wrapped else _paint_mat)
+	if wrapped:
+		paint_color = c
+		return
 	var livery := design != ""
 	paint_color = c
 	if _paint_mat:
 		_paint_mat.albedo_texture = (_livery_tex if design == "model" else load(design)) if livery else null
 		_paint_mat.albedo_color = Color.WHITE if livery else c
 		_paint_mat.metallic = 0.0 if livery else paint_metallic      # metal would dull the printed colours
+
+
+## Every part needs its own material, as each has its own place on the car.
+func _wrap_for(part: MeshInstance3D) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.resource_name = _paint_mat.resource_name
+	m.shader = load("res://car_wrap.gdshader")
+	m.set_shader_parameter("to_car", _painted[part])
+	m.set_shader_parameter("wrap", load(design))
+	m.set_shader_parameter("coat", clearcoat)
+	m.set_shader_parameter("coat_roughness", clearcoat_roughness)
+	return m
 
 
 func _setup_headlights(model: Node3D) -> void:
