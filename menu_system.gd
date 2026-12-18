@@ -16,7 +16,7 @@ signal look_previewed(index: int)           ## shown behind the menu, not chosen
 signal paint_previewed(index: int)
 signal car_previewed(index: int)            ## index into GameSettings.CARS
 
-enum View { NONE, MAIN, CONDITIONS, GARAGE, PAUSE, SETTINGS, RESULTS, PHOTO, ONLINE, LOBBY }
+enum View { NONE, MAIN, CONDITIONS, GARAGE, PAUSE, SETTINGS, RESULTS, PHOTO, ONLINE, LOBBY, WEATHER }
 
 @export var car: Car
 var net: Net                  ## the online connection (test_track.gd sets it)
@@ -44,7 +44,12 @@ var _sub: Label
 var _hint: Label
 var _list: MenuList
 var _panel: PanelContainer
-var _look_cards: HBoxContainer
+var _race_cards: HBoxContainer    # the car, the time and weather, and the start
+var _time_cards: HBoxContainer
+var _weather_cards: HBoxContainer
+var _time := 0                   # shown on the weather screen; chosen once you leave it with Enter
+var _weather := 0
+var _home := View.MAIN           # where the car selection goes back to
 var _lap_cards: HBoxContainer
 var _rival_cards: HBoxContainer
 var _rival_buttons: Array[MenuCard] = []
@@ -234,16 +239,83 @@ func _split_screen() -> void:
 	show_conditions()
 
 
-func show_conditions() -> void:
+## `focus`: 0 = the car, 1 = time and weather, 2 = start.
+func show_conditions(focus := 2) -> void:
 	_open(View.CONDITIONS, "ONLINE RACE" if _is_online() else "SPLIT SCREEN" if GameSettings.players == 2 else "RACE", subtitle, [])
 	for c in _track_cards.get_children():       # up from the circuits reaches player two's car
 		(c as Control).focus_neighbor_top = c.get_path_to(_p2_row) if GameSettings.players == 2 else NodePath("")
+	_home = View.CONDITIONS
 	_mark_laps()
-	_lead_down_to(GameSettings.look)
-	(_look_cards.get_child(GameSettings.look) as Control).grab_focus()
+	_fill_race_cards()
+	_race_cards.get_child(focus).grab_focus()
 
 
-func show_garage() -> void:
+## Every time of day in every weather. The track behind the cards shows it at once.
+func show_weather() -> void:
+	var now := GameSettings.time_and_weather(GameSettings.look)
+	_time = now[0]
+	_weather = now[1]
+	_open(View.WEATHER, "TIME AND WEATHER", "", [])
+	_fill_weather()
+	(_weather_cards.get_child(_weather) as Control).grab_focus()
+
+
+func _fill_weather() -> void:
+	for n in _time_cards.get_child_count():
+		var c := _time_cards.get_child(n) as MenuCard
+		c.marked = n == _time
+		c.picture = _look_picture(GameSettings.LOOK_OF[n][_weather])
+		c.focus_neighbor_bottom = c.get_path_to(_weather_cards.get_child(_weather))
+	for n in _weather_cards.get_child_count():
+		var c := _weather_cards.get_child(n) as MenuCard
+		c.marked = n == _weather
+		c.picture = _look_picture(GameSettings.LOOK_OF[_time][n])
+		c.focus_neighbor_top = c.get_path_to(_time_cards.get_child(_time))
+
+
+## Walking with the keys chooses; the mouse has to click, as it crosses the cards on its way.
+func _on_weather_focus(time: int, weather: int) -> void:
+	if Input.is_action_pressed("ui_left") or Input.is_action_pressed("ui_right"):
+		_set_weather(time, weather)
+
+
+## -1 = as it is.
+func _set_weather(time: int, weather: int) -> void:
+	_time = time if time >= 0 else _time
+	_weather = weather if weather >= 0 else _weather
+	_fill_weather()
+	var want: int = GameSettings.LOOK_OF[_time][_weather]
+	await get_tree().create_timer(0.18).timeout          # running along the cards does not relight the track at every one
+	if screen == View.WEATHER and want == GameSettings.LOOK_OF[_time][_weather]:
+		look_previewed.emit(want)
+
+
+func _keep_weather() -> void:
+	GameSettings.look = GameSettings.LOOK_OF[_time][_weather]
+	GameSettings.save_all()
+	option_changed.emit("look", GameSettings.look)
+	show_conditions(1)
+
+
+func _look_picture(i: int) -> Texture2D:
+	var path := (load(GameSettings.TRACKS[GameSettings.track]) as TrackSpec).cards % i
+	return load(path) if ResourceLoader.exists(path) else null
+
+
+func _fill_race_cards() -> void:
+	var car_card := _race_cards.get_child(0) as MenuCard
+	var spec := load(GameSettings.CARS[GameSettings.car]) as CarSpec
+	car_card.caption = "Car:  " + spec.label
+	var own := car_picture(GameSettings.car, GameSettings.paints[GameSettings.car])
+	car_card.picture = load(own) if ResourceLoader.exists(own) else load(car_picture(GameSettings.car))
+	var sky := _race_cards.get_child(1) as MenuCard
+	sky.caption = "Conditions:  " + GameSettings.LOOK_NAMES[GameSettings.look]
+	sky.picture = _look_picture(GameSettings.look)
+
+
+## `from_race`: opened on the race screen, and goes back there.
+func show_garage(from_race := false) -> void:
+	_home = View.CONDITIONS if from_race else View.MAIN
 	_open(View.GARAGE, "CAR SELECTION", "", [])
 	_mark_car(GameSettings.car)
 	_focus_car()
@@ -350,15 +422,17 @@ func _input(event: InputEvent) -> void:
 			View.SETTINGS:
 				_back_in_settings()
 			View.CONDITIONS:
-				look_previewed.emit(GameSettings.look)     # nothing was chosen
 				show_main()
+			View.WEATHER:
+				look_previewed.emit(GameSettings.look)     # nothing was chosen
+				show_conditions(1)
 			View.RESULTS:
 				_to_main()
 			View.ONLINE:
 				_leave_online()
 			View.GARAGE:
 				car_previewed.emit(GameSettings.car)       # with its own colour
-				show_main()
+				_leave_garage()
 			_:
 				return
 		get_viewport().set_input_as_handled()
@@ -421,7 +495,9 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 		_list.position.y = _table.position.y + _table.size.y + 18.0
 	_table.visible = view == View.RESULTS
 	_panel.visible = view == View.SETTINGS
-	_look_cards.visible = view == View.CONDITIONS
+	_race_cards.visible = view == View.CONDITIONS
+	_time_cards.visible = view == View.WEATHER
+	_weather_cards.visible = view == View.WEATHER
 	_lap_cards.visible = view == View.CONDITIONS
 	_rival_cards.visible = view == View.CONDITIONS and not _is_online()     # no computer opponents online
 	_field_cards.visible = _rival_cards.visible
@@ -433,7 +509,7 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 	_paint_cards.visible = view == View.GARAGE
 	_car_strip.visible = view == View.GARAGE
 	_facts.visible = view == View.GARAGE
-	_foot.visible = view == View.CONDITIONS or view == View.GARAGE
+	_foot.visible = view in [View.CONDITIONS, View.GARAGE, View.WEATHER]
 	_head.visible = _foot.visible
 	_shade.visible = not _foot.visible
 	_list.clear()
@@ -452,11 +528,12 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 	view_changed.emit(view)
 
 
-func _choose_look(i: int) -> void:
-	GameSettings.look = i
-	GameSettings.save_all()
-	option_changed.emit("look", i)
-	start_game()
+## Out of the car selection, to the screen it was opened from.
+func _leave_garage() -> void:
+	if _home == View.CONDITIONS:
+		show_conditions(0)
+	else:
+		show_main()
 
 
 func _choose_laps(i: int) -> void:
@@ -509,18 +586,10 @@ func _mark_laps() -> void:
 		_rival_buttons[n].modulate.a = 1.0 if GameSettings.race_length > 0 else 0.4
 	for n in _lap_cards.get_child_count():
 		(_lap_cards.get_child(n) as MenuCard).marked = n == GameSettings.race_length
-	for c in _look_cards.get_children():
-		(c as Control).focus_neighbor_top = c.get_path_to(_lap_cards.get_child(GameSettings.race_length))
-
-
-## Down from the laps returns to the conditions you came from, not to whichever card is nearest.
-func _lead_down_to(look: int) -> void:
-	for c in _lap_cards.get_children():
-		(c as Control).focus_neighbor_bottom = c.get_path_to(_look_cards.get_child(look))
-
-
-func _focus_look() -> void:
-	(_look_cards.get_child(GameSettings.look) as Control).grab_focus()
+	for c: Control in _race_cards.get_children():
+		c.focus_neighbor_top = c.get_path_to(_lap_cards.get_child(GameSettings.race_length))
+	for c: Control in _lap_cards.get_children() + _field_cards.get_children():
+		c.focus_neighbor_bottom = c.get_path_to(_race_cards.get_child(2))
 
 
 func _choose_paint(i: int) -> void:
@@ -528,7 +597,7 @@ func _choose_paint(i: int) -> void:
 	GameSettings.paints[_car_shown] = i
 	GameSettings.save_all()
 	paint_previewed.emit(i)
-	show_main()
+	_leave_garage()
 
 
 func _focus_paint() -> void:
@@ -544,7 +613,7 @@ func _choose_car(i: int) -> void:
 	GameSettings.save_all()
 	_mark_car(i)
 	car_previewed.emit(i)
-	show_main()
+	_leave_garage()
 
 
 ## Waits a moment, so running along the names does not build every car on the way.
@@ -694,7 +763,9 @@ func _build_cover() -> void:
 func _refresh_hint() -> void:
 	match screen:
 		View.CONDITIONS:
-			_hint.text = "Left / right  choose      Up / down  circuit, rivals, laps and cars, or conditions      Enter  race      Esc  back"
+			_hint.text = "Left / right  choose      Up / down  circuit, rivals and laps      Enter  select      Esc  back"
+		View.WEATHER:
+			_hint.text = "Left / right  choose      Up / down  time or weather      Enter  take it      Esc  back"
 		View.GARAGE:
 			_hint.text = "Left / right  choose      Up / down  paint or car      Enter  take it      Esc  back"
 		View.SETTINGS:
@@ -707,16 +778,30 @@ func _refresh_hint() -> void:
 
 
 func _build_cards() -> void:
-	_look_cards = _card_row(172.0)
-	var track: TrackSpec = load(GameSettings.TRACKS[GameSettings.track])
-	for i in GameSettings.LOOK_NAMES.size():
-		var c := MenuCard.new(GameSettings.LOOK_NAMES[i], Vector2(150, 172))
-		var path := track.cards % i
-		if ResourceLoader.exists(path):
-			c.picture = load(path)
-		c.focus_entered.connect(_preview_look.bind(i))
-		c.pressed.connect(_choose_look.bind(i))
-		_look_cards.add_child(c)
+	_race_cards = _card_row(172.0)
+	for entry: Array in [["", show_garage.bind(true)], ["", show_weather], ["START", start_game]]:
+		var c := MenuCard.new(entry[0], Vector2(150, 172))
+		c.pressed.connect(entry[1])
+		_race_cards.add_child(c)
+	(_race_cards.get_child(2) as MenuCard).go = true
+	_time_cards = _card_row(150.0)
+	_time_cards.offset_top -= 174.0
+	_time_cards.offset_bottom -= 174.0
+	for i in GameSettings.TIME_NAMES.size():
+		var c := MenuCard.new(GameSettings.TIME_NAMES[i], Vector2(150, 150))
+		c.focus_entered.connect(_on_weather_focus.bind(i, -1))
+		c.pressed.connect(func() -> void:
+			_set_weather(i, -1)
+			(_weather_cards.get_child(_weather) as Control).grab_focus())
+		_time_cards.add_child(c)
+	_weather_cards = _card_row(150.0)
+	for i in GameSettings.WEATHER_NAMES.size():
+		var c := MenuCard.new(GameSettings.WEATHER_NAMES[i], Vector2(150, 150))
+		c.focus_entered.connect(_on_weather_focus.bind(-1, i))
+		c.pressed.connect(func() -> void:
+			_weather = i
+			_keep_weather())
+		_weather_cards.add_child(c)
 	_lap_cards = _card_row(44.0)
 	_lap_cards.offset_top -= 184.0
 	_lap_cards.offset_bottom -= 184.0
@@ -726,7 +811,7 @@ func _build_cards() -> void:
 		c.focus_entered.connect(_on_lap_focus.bind(i))
 		c.pressed.connect(func() -> void:
 			_choose_laps(i)
-			_focus_look())
+			(_race_cards.get_child(2) as Control).grab_focus())
 		_lap_cards.add_child(c)
 	_rival_cards = _card_row(44.0)
 	_rival_cards.offset_top -= 236.0
@@ -828,14 +913,6 @@ func _card_row(height: float) -> HBoxContainer:
 	return row
 
 
-## Waits a moment, so running along the cards does not relight the whole track at every one.
-func _preview_look(i: int) -> void:
-	_lead_down_to(i)
-	await get_tree().create_timer(0.18).timeout
-	if screen == View.CONDITIONS and (_look_cards.get_child(i) as Control).has_focus():
-		look_previewed.emit(i)
-
-
 func _build_settings() -> void:
 	_panel = PanelContainer.new()
 	var s := StyleBoxFlat.new()
@@ -913,7 +990,8 @@ func _build_audio(page: Control) -> void:
 
 
 func _build_video(page: Control) -> void:
-	_toggles["look"] = _add_choice(page, "Conditions", GameSettings.LOOK_NAMES, GameSettings.look, _on_choice.bind("look"))
+	_toggles["time"] = _add_choice(page, "Time of day", GameSettings.TIME_NAMES, 0, _on_choice.bind("time"))
+	_toggles["weather"] = _add_choice(page, "Weather", GameSettings.WEATHER_NAMES, 0, _on_choice.bind("weather"))
 	_add_choice(page, "Graphics quality", GameSettings.QUALITY_NAMES, GameSettings.quality, _on_choice.bind("quality"))
 	_add_choice(page, "Resolution", GameSettings.RESOLUTIONS.map(func(p: int) -> String: return "%d %%" % p),
 			GameSettings.RESOLUTIONS.find(GameSettings.resolution), _on_choice.bind("resolution"))
@@ -940,8 +1018,9 @@ func _value_of(key: String) -> bool:
 
 
 func _sync_toggles() -> void:
+	var sky := GameSettings.time_and_weather(GameSettings.look)
 	for key in _toggles:
-		(_toggles[key] as OptionRow).index = GameSettings.look if key == "look" else int(_value_of(key))
+		(_toggles[key] as OptionRow).index = sky[0] if key == "time" else sky[1] if key == "weather" else int(_value_of(key))
 
 
 func _on_toggle(i: int, key: String) -> void:
@@ -968,7 +1047,11 @@ func _on_volume(i: int) -> void:
 
 func _on_choice(i: int, key: String) -> void:
 	match key:
-		"look": GameSettings.look = i
+		"time", "weather":
+			var sky := GameSettings.time_and_weather(GameSettings.look)
+			GameSettings.look = GameSettings.LOOK_OF[i if key == "time" else sky[0]][i if key == "weather" else sky[1]]
+			i = GameSettings.look
+			key = "look"
 		"quality": GameSettings.quality = i
 		"blur": GameSettings.motion_blur = i
 		"resolution": GameSettings.resolution = GameSettings.RESOLUTIONS[i]

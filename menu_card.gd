@@ -5,6 +5,7 @@ extends Button
 var caption := ""
 var picture: Texture2D
 var swatch := Color.BLACK
+var go := false              ## the one that starts the race: all red, with an arrow
 var marked := false          ## the current choice of a row that does not have the focus
 
 var _glow := 0.0
@@ -37,6 +38,10 @@ func _draw() -> void:
 		var k := minf(ps.x / top.size.x, ps.y / top.size.y)
 		var cut := top.size * k
 		draw_texture_rect_region(picture, top, Rect2((ps - cut) * 0.5, cut), Color.WHITE.darkened(0.45 * (1.0 - _glow)))
+	elif go:
+		draw_rect(top, UiStyle.RED.darkened(0.35 * (1.0 - _glow)))
+		var mid := top.get_center()
+		draw_colored_polygon(PackedVector2Array([mid + Vector2(-16, -24), mid + Vector2(24, 0), mid + Vector2(-16, 24)]), UiStyle.WHITE)
 	else:
 		draw_rect(top, swatch)
 		draw_rect(top, UiStyle.dim(0.12 + 0.2 * _glow), false, 1.0)
