@@ -10,6 +10,7 @@ var label := ""
 var values: Array = []
 var index := 0
 var bar := false
+var slab := false            ## on a dark plate of its own, where no panel is behind it
 
 const VALUE_W := 210.0
 
@@ -73,6 +74,8 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var font := UiStyle.font(500)
 	var y := size.y * 0.5 + 7.0
+	if slab:
+		draw_rect(Rect2(Vector2.ZERO, size), UiStyle.slab(0.8))
 	draw_rect(Rect2(Vector2.ZERO, size), UiStyle.dim(0.035 + 0.075 * _glow))
 	if _glow > 0.0:
 		draw_rect(Rect2(0, 0, 4, size.y), Color(UiStyle.RED_LIT, _glow))

@@ -131,6 +131,7 @@ static var track := 0           ## index into TRACKS
 static var reopen := ""         ## a menu to show once the game has loaded again (after changing the circuit)
 static var level := 1           ## how good they are, index into LEVEL_NAMES
 static var car := 0             ## index into CARS
+static var car2 := 4            ## player two's car in split screen
 static var paints: Array[int] = [0, 3, 1, 0, 0, 0, 0, 0, 0, 0]      ## colour of each car, index into PAINTS
 static var quality := 2     ## graphics quality, index into QUALITY_NAMES
 static var resolution := 100        ## one of RESOLUTIONS
@@ -166,6 +167,14 @@ static func action(name: String, p := 0) -> String:
 	return name if p == 0 else "p2_" + name
 
 
+## Player two's colour: the one kept for that car, or the next one if player one drives the same car in it.
+static func paint_of_two() -> int:
+	var p := paints[car2]
+	if car2 == car:
+		p = (p + 1) % colours(load(CARS[car2])).size()
+	return p
+
+
 static func rival_count() -> int:
 	return RIVAL_CHOICES[rivals] if LAP_CHOICES[race_length] > 0 else 0
 
@@ -196,6 +205,7 @@ static func load_all() -> void:
 	track = clampi(int(cfg.get_value("race", "track", 0)), 0, TRACKS.size() - 1)
 	level = clampi(int(cfg.get_value("race", "level", 1)), 0, LEVEL_NAMES.size() - 1)
 	car = clampi(int(cfg.get_value("car", "model", 0)), 0, CARS.size() - 1)
+	car2 = clampi(int(cfg.get_value("car", "model_p2", car2)), 0, CARS.size() - 1)
 	paints[0] = clampi(int(cfg.get_value("car", "paint", 0)), 0, PAINTS.size() - 1)
 	for i in range(1, CARS.size()):
 		paints[i] = clampi(int(cfg.get_value("car", "paint_%d" % i, paints[i])), 0, PAINTS.size() - 1)
@@ -234,6 +244,7 @@ static func save_all() -> void:
 	cfg.set_value("race", "opponents", opponents)
 	cfg.set_value("race", "track", track)
 	cfg.set_value("car", "model", car)
+	cfg.set_value("car", "model_p2", car2)
 	cfg.set_value("car", "paint", paints[0])       # its name from before there were more cars
 	for i in range(1, CARS.size()):
 		cfg.set_value("car", "paint_%d" % i, paints[i])

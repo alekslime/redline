@@ -6,7 +6,9 @@ extends Node3D
 
 signal joined(car: Car)                  ## a new car was built (crashes.gd listens to it)
 
-@export var car: Car                     ## yours
+@export var car: Car                     ## yours (player one's)
+var players: Array[Car] = []             ## every car a person drives here: yours, and player two's in split screen
+var cameras: Array[Camera3D] = []        ## the players' cameras (test_track.gd sets them)
 @export var circuit: Circuit
 @export var race: Race
 
@@ -31,7 +33,7 @@ const COLORS := [Color(0.6, 0.02, 0.04), Color(0.9, 0.9, 0.88), Color(0.04, 0.11
 
 var field: Array[Racer] = []             ## everyone, you included; empty when you drive alone
 var order: Array[Racer] = []             ## the same, first place first
-var you: Racer
+var you: Racer                           ## player one
 var clock := 0.0                         ## since the lights went out
 
 var _cars: Array[Car] = []               # kept between races, as building one takes a moment
@@ -53,6 +55,8 @@ func active() -> bool:
 ## Builds the opponents and puts them on the grid ahead of you. Takes a moment the first time.
 func line_up(count: int, level: int) -> void:
 	leave()
+	if players.is_empty():
+		players = [car]
 	var same := GameSettings.opponents == 0
 	var wanted := [car.spec, GameSettings.opponents, 0 if same else count]
 	if _made_for != wanted:
@@ -76,9 +80,6 @@ func line_up(count: int, level: int) -> void:
 		joined.emit(c)
 		remove_child(c)
 		await get_tree().process_frame
-	you = Racer.new()
-	you.car = car
-	you.name = "YOU"
 	_release.resize(count)
 	for i in count:
 		var c := _cars[i]
@@ -101,8 +102,14 @@ func line_up(count: int, level: int) -> void:
 		r.driver.field = field
 		_release[i] = randf_range(0.08, 0.35)
 		field.append(r)
-	field.append(you)
-	circuit.clocks[0].start_slot = count
+	for p in players.size():             # behind the opponents, player one first
+		var r := Racer.new()
+		r.car = players[p]
+		r.player = p
+		r.name = "YOU" if players.size() == 1 else "PLAYER %d" % (p + 1)
+		field.append(r)
+		circuit.clocks[p].start_slot = count + p
+	you = field[count]
 	clock = 0.0
 	_started = false
 
@@ -158,7 +165,8 @@ func leave() -> void:
 	field.clear()
 	order.clear()
 	you = null
-	circuit.clocks[0].start_slot = 0
+	for p in circuit.clocks.size():
+		circuit.clocks[p].start_slot = p
 
 
 func set_weather(wetness: float, lamps: bool) -> void:
@@ -171,9 +179,17 @@ func set_weather(wetness: float, lamps: bool) -> void:
 		c.set_headlights(lamps)
 
 
-## Your place, 1 = first.
-func place() -> int:
-	return order.find(you) + 1
+## Your place (or that of player `p`), 1 = first.
+func place(p := 0) -> int:
+	return order.find(racer_of(p)) + 1
+
+
+## The racer of player `p` (0 = one, 1 = two), or null.
+func racer_of(p: int) -> Racer:
+	for r in field:
+		if r.player == p:
+			return r
+	return null
 
 
 ## The opponent closest to you, or null.
@@ -182,7 +198,7 @@ func nearest() -> Car:
 	var d := 60.0 * 60.0
 	for r in field:
 		var dd := r.car.global_position.distance_squared_to(car.global_position)
-		if r != you and dd < d:
+		if not r.is_you() and dd < d:
 			d = dd
 			best = r.car
 	return best
@@ -217,11 +233,12 @@ func _physics_process(delta: float) -> void:
 
 ## A car that drives into the camera would fill the whole screen.
 func _blocks_view(c: Car) -> bool:
-	var cam := get_viewport().get_camera_3d()
-	if cam == null:
-		return false
-	var p := c.to_local(cam.global_position)
-	return absf(p.x) < 1.5 and absf(p.z) < 3.4 and p.y > -0.5 and p.y < 2.4
+	for cam in cameras:
+		if cam and cam.is_inside_tree() and cam.current:
+			var p := c.to_local(cam.global_position)
+			if absf(p.x) < 1.5 and absf(p.z) < 3.4 and p.y > -0.5 and p.y < 2.4:
+				return true
+	return false
 
 
 ## Follows a car along the lap and counts its laps.
@@ -278,7 +295,7 @@ func _lend_effects() -> void:
 				_near.append(e)
 	var close: Array[Car] = []
 	for r in field:
-		if r != you and r.car.global_position.distance_squared_to(car.global_position) < 120.0 * 120.0:
+		if not r.is_you() and r.car.global_position.distance_squared_to(car.global_position) < 120.0 * 120.0:
 			close.append(r.car)
 	close.sort_custom(func(a: Car, b: Car) -> bool:
 		return a.global_position.distance_squared_to(car.global_position) < b.global_position.distance_squared_to(car.global_position))

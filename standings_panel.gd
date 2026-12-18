@@ -4,7 +4,9 @@ extends Control
 ## Set `rivals` (test_track.gd does). Drawing numbers are pixels of the 1672x941 design.
 
 @export var rivals: Rivals
+@export var player := 0                  ## whose place it shows (split screen has one panel per player)
 @export var scale_factor := 648.0 / 941.0
+@export var rows := 0                    ## how many cars are listed, those around you; 0 = all
 @export var refresh := 0.4               ## seconds between new gaps, or the digits only flicker
 
 const W := 290.0
@@ -33,7 +35,7 @@ func _process(delta: float) -> void:
 		return
 	_timer -= delta
 	_flash = maxf(_flash - delta * 1.2, 0.0)
-	var now := rivals.place()
+	var now := rivals.place(player)
 	if now != _place:
 		_flash = 1.0 if _place > 0 else 0.0
 		_place = now
@@ -54,9 +56,12 @@ func _draw() -> void:
 	var wide := _bold.get_string_size(str(_place), HORIZONTAL_ALIGNMENT_LEFT, -1, 58).x
 	draw_string(_med, Vector2(52 + wide, 57), "/ %d" % rivals.order.size(), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UiStyle.dim(0.7))
 	var y := 78.0
-	for i in rivals.order.size():
+	var n := rivals.order.size()
+	var count := mini(rows, n) if rows > 0 else n
+	var from := clampi(_place - 1 - count / 2, 0, n - count)
+	for i in range(from, from + count):
 		var r := rivals.order[i]
-		draw_colored_polygon(UiStyle.slanted(Rect2(0, y, W, ROW - 2.0)), UiStyle.RED if r.is_you() else UiStyle.slab(0.55))
+		draw_colored_polygon(UiStyle.slanted(Rect2(0, y, W, ROW - 2.0)), UiStyle.RED if r.player == player else UiStyle.slab(0.55))
 		draw_string(_med, Vector2(16, y + 20), str(i + 1), HORIZONTAL_ALIGNMENT_RIGHT, 24, 18, UiStyle.dim(0.75))
 		draw_string(_med, Vector2(56, y + 20), r.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18)
 		draw_string(_med, Vector2(170, y + 20), _gaps[i] if i < _gaps.size() else "", HORIZONTAL_ALIGNMENT_RIGHT, W - 188.0, 18, UiStyle.dim(0.85))

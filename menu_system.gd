@@ -51,6 +51,7 @@ var _table: ResultTable
 var _paint_cards: HBoxContainer
 var _field_cards: HBoxContainer
 var _track_cards: HBoxContainer
+var _p2_row: OptionRow           # player two's car, on the race screen in split screen
 var _car_cards: GridContainer
 var _car_shown := 0             # in the garage; chosen once Enter is pressed
 var _pages: Array[Control] = []
@@ -83,16 +84,29 @@ func _ready() -> void:
 # ------------------------------------------------------------------ public
 
 func show_main() -> void:
+	if GameSettings.players != 1:
+		GameSettings.players = 1
+		GameSettings.setup_inputs()
 	_open(View.MAIN, "", subtitle, [
 		["RACE", show_conditions],
+		["SPLIT SCREEN", _split_screen],
 		["GARAGE", show_garage],
 		["SETTINGS", show_settings],
 		["QUIT", _quit],
 	])
 
 
+## Two players on one screen: the same race screen, with a choice of car for player two.
+func _split_screen() -> void:
+	GameSettings.players = 2
+	GameSettings.setup_inputs()
+	show_conditions()
+
+
 func show_conditions() -> void:
-	_open(View.CONDITIONS, "RACE", subtitle, [])
+	_open(View.CONDITIONS, "SPLIT SCREEN" if GameSettings.players == 2 else "RACE", subtitle, [])
+	for c in _track_cards.get_children():       # up from the circuits reaches player two's car
+		(c as Control).focus_neighbor_top = c.get_path_to(_p2_row) if GameSettings.players == 2 else NodePath("")
 	_mark_laps()
 	_lead_down_to(GameSettings.look)
 	(_look_cards.get_child(GameSettings.look) as Control).grab_focus()
@@ -110,7 +124,11 @@ func show_garage() -> void:
 ## The race is over. `lap_times` in order, `total` from the start lights to the flag.
 func show_results(lap_times: Array[float], total: float) -> void:
 	var head := "FINISHED"
-	if rivals and rivals.active():
+	if rivals and rivals.active() and rivals.players.size() > 1:
+		_table.show_order(rivals)
+		var ahead := 0 if rivals.place(0) < rivals.place(1) else 1
+		head = "PLAYER %d WINS" % (ahead + 1) if rivals.place(ahead) == 1 else "PLAYER %d AHEAD" % (ahead + 1)
+	elif rivals and rivals.active():
 		_table.show_order(rivals)
 		head = "YOU WIN" if rivals.place() == 1 else "YOU FINISHED %s" % ["1ST", "2ND", "3RD"][rivals.place() - 1] if rivals.place() < 4 else "YOU FINISHED %dTH" % rivals.place()
 	else:
@@ -274,6 +292,7 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 	_rival_cards.visible = view == View.CONDITIONS
 	_field_cards.visible = view == View.CONDITIONS
 	_track_cards.visible = view == View.CONDITIONS
+	_p2_row.visible = view == View.CONDITIONS and GameSettings.players == 2
 	_paint_cards.visible = view == View.GARAGE
 	_car_cards.visible = view == View.GARAGE
 	_foot.visible = view == View.CONDITIONS or view == View.GARAGE
@@ -597,6 +616,20 @@ func _build_cards() -> void:
 		c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		c.pressed.connect(_choose_track.bind(i))
 		_track_cards.add_child(c)
+	_p2_row = OptionRow.new("Player two drives", GameSettings.CARS.map(func(p: String) -> String: return (load(p) as CarSpec).label),
+			GameSettings.car2)
+	_p2_row.slab = true
+	_p2_row.anchor_top = 1.0
+	_p2_row.anchor_bottom = 1.0
+	_p2_row.offset_left = MARGIN
+	_p2_row.offset_right = MARGIN + 560.0
+	_p2_row.offset_top = -72.0 - 340.0 - 40.0       # above the circuits
+	_p2_row.offset_bottom = -72.0 - 340.0
+	_p2_row.changed.connect(func(i: int) -> void:
+		GameSettings.car2 = i
+		GameSettings.save_all())
+	_root.add_child(_p2_row)
+	_p2_row.focus_neighbor_bottom = _p2_row.get_path_to(_track_cards.get_child(0))
 	_table = ResultTable.new()
 	_table.position = Vector2(MARGIN, 160.0)
 	_table.visible = false

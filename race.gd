@@ -5,13 +5,13 @@ extends Node
 
 signal light_on(count: int)                  ## one more red light, 1 to 5
 signal lights_out                            ## go
-signal announced(words: String)
+signal announced(words: String, player: int)  ## player -1 = everyone
 signal finished(lap_times: Array[float], total: float)
 
 enum State { OFF, LIGHTS, RUNNING, DONE }
 
-@export var car: Car
-var clock: LapClock              ## the player's
+var cars: Array[Car] = []        ## the players' (two in split screen); set_players() fills these
+var clocks: Array[LapClock] = []
 
 @export_group("Start lights")
 @export var first_wait := 1.2                ## seconds on the grid before the first light
@@ -21,6 +21,7 @@ var clock: LapClock              ## the player's
 
 @export_group("Finish")
 @export var finish_wait := 2.6               ## seconds you keep driving before the results come up
+@export var finish_grace := 45.0             ## split screen: seconds the other player has left once one has finished
 
 const LIGHTS := 5
 
@@ -31,29 +32,45 @@ var _lit := 0
 var _timer := 0.0
 var _clock := 0.0               # since the lights went out
 var _to_line := -1.0            # from lights out to the start line, where the first lap begins
-var _times: Array[float] = []
+var _times: Array[float] = []    # player one's laps, for the results of a race alone
+var _done := {}                  # clocks that saw the flag
+var _grace := -1.0               # running out once the first player has finished
 
 
-func _ready() -> void:
-	clock.lap_completed.connect(_on_lap)
+func set_players(new_cars: Array[Car], new_clocks: Array[LapClock]) -> void:
+	for k in clocks:
+		if k.lap_completed.is_connected(_on_lap):
+			k.lap_completed.disconnect(_on_lap)
+	cars = new_cars
+	clocks = new_clocks
+	for k in clocks:
+		k.lap_completed.connect(_on_lap.bind(k))
 
 
 func start(lap_count: int) -> void:
 	laps = lap_count
-	clock.laps = laps
+	for k in clocks:
+		k.laps = laps
 	_times = []
+	_done = {}
+	_grace = -1.0
 	_clock = 0.0
 	_to_line = -1.0
 	_lit = 0
 	_timer = first_wait
 	state = State.LIGHTS if laps > 0 else State.OFF
-	car.held = laps > 0
+	_hold(laps > 0)
 
 
 ## Back to the menu, or a new start.
 func stop() -> void:
 	state = State.OFF
-	car.held = false
+	_hold(false)
+
+
+func _hold(on: bool) -> void:
+	for c in cars:
+		c.held = on
 
 
 func _physics_process(delta: float) -> void:
@@ -68,12 +85,16 @@ func _physics_process(delta: float) -> void:
 				light_on.emit(_lit)
 			else:
 				state = State.RUNNING
-				car.held = false
+				_hold(false)
 				lights_out.emit()
 		State.RUNNING:
 			_clock += delta
-			if _to_line < 0.0 and clock.running:
-				_to_line = _clock - clock.lap_time
+			if _to_line < 0.0 and clocks[0].running:
+				_to_line = _clock - clocks[0].lap_time
+			if _grace >= 0.0:
+				_grace -= delta
+				if _grace < 0.0:
+					_flag()
 		State.DONE:
 			_timer -= delta
 			if _timer <= 0.0:
@@ -81,16 +102,27 @@ func _physics_process(delta: float) -> void:
 				finished.emit(_times, _to_line + _sum(_times))
 
 
-func _on_lap(number: int, time: float, _is_best: bool) -> void:
-	if state != State.RUNNING:
+func _on_lap(number: int, time: float, _is_best: bool, k: LapClock) -> void:
+	if state != State.RUNNING or _done.has(k):
 		return
-	_times.append(time)
+	var who := clocks.find(k) if clocks.size() > 1 else -1
+	if k == clocks[0]:
+		_times.append(time)
 	if number >= laps:
-		state = State.DONE
-		_timer = finish_wait
-		announced.emit("Finish")
+		_done[k] = true
+		announced.emit("Finish", who)
+		if _done.size() == clocks.size():
+			_flag()
+		elif _grace < 0.0:
+			_grace = finish_grace
 	elif number == laps - 1:
-		announced.emit("Final lap")
+		announced.emit("Final lap", who)
+
+
+## Everybody has finished, or the time for the last one ran out.
+func _flag() -> void:
+	state = State.DONE
+	_timer = finish_wait
 
 
 func _sum(list: Array[float]) -> float:
