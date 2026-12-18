@@ -8,4 +8,5 @@ label = "Suzuka"
 model_path = "res://suzuka.glb"
 line_path = "res://tracks/suzuka_line.gd"
 records = "suzuka"
+cards = "res://ui/suzuka_look_%d.webp"
 ray_height = 5.0
