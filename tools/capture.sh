@@ -16,8 +16,6 @@ trap 'rm -rf "$tmp"' EXIT
 # Own config and data folders, so neither the desktop's nor the game's saved settings are touched.
 mkdir -p "$tmp/config" "$tmp/data" "$tmp/cache"
 export XDG_CONFIG_HOME=$tmp/config XDG_DATA_HOME=$tmp/data XDG_CACHE_HOME=$tmp/cache GSETTINGS_BACKEND=memory GVFS_DISABLE_FUSE=1
-# The NVIDIA driver and the headless compositor can wait for each other for ever (seen with split screen).
-export __NV_DISABLE_EXPLICIT_SYNC=1
 # VSync off, so the printed frame times are not rounded up to the monitor rate.
 mkdir -p "$tmp/data/godot/app_userdata/racing"
 printf '[video]\nvsync=false\nmsaa=%s\nlook=%s\nquality=%s\nresolution=%s\n[race]\ntrack=%s\n' "${CAP_MSAA:-1}" "${CAP_LOOK:-0}" "${CAP_QUALITY:-2}" "${CAP_RES:-100}" "${CAP_TRACK:-0}" >"$tmp/data/godot/app_userdata/racing/settings.cfg"
@@ -28,6 +26,9 @@ args="out=$out"
 export CAP_SCRIPT=${CAP_SCRIPT:-res://tools/capture.gd}
 export CAP_GODOT=$godot CAP_PROJECT=$project CAP_ARGS=$args CAP_TMP=$tmp
 for try in 1 2 3; do
+# The NVIDIA driver and the headless compositor sometimes wait for each other for ever. Without explicit sync
+# they do not, but frame times read 3 to 8 ms too high, so only the second try goes without.
+[ $try -gt 1 ] && export __NV_DISABLE_EXPLICIT_SYNC=1
 code=0
 dbus-run-session -- bash -c '
 	gnome-shell --headless --no-x11 --wayland-display=redline-capture --virtual-monitor 1920x1080 >"$CAP_TMP/shell.log" 2>&1 &
