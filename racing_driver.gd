@@ -212,20 +212,9 @@ func _plan_speeds() -> void:
 	_speeds.resize(n)
 	_bends.resize(n)
 	for i in n:
-		_bends[i] = _bend(i)
+		_bends[i] = _circuit.bend(i)
 		_speeds[i] = minf(sqrt(corner / maxf(absf(_bends[i]), 0.0005)), 120.0)
 	for k in 2 * n:              # twice around, as the braking for turn one starts on the lap before
 		var i := posmod(-k, n)
 		var next := _speeds[(i + 1) % n]
 		_speeds[i] = minf(_speeds[i], sqrt(next * next + 2.0 * slow * _line[i].distance_to(_line[(i + 1) % n])))
-
-
-## How sharp the line turns at a point: 1 / radius, positive to the right.
-func _bend(i: int) -> float:
-	var n := _line.size()
-	var a := _line[posmod(i - 2, n)]
-	var b := _line[i]
-	var c := _line[(i + 2) % n]
-	var p := Vector2(b.x - a.x, b.z - a.z)
-	var q := Vector2(c.x - b.x, c.z - b.z)
-	return p.angle_to(q) / ((p.length() + q.length()) * 0.5)

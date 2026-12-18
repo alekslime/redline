@@ -345,6 +345,36 @@ func beside_road(pos: Vector3, ahead: float, side: float) -> Vector3:
 	return p
 
 
+## Where a barrier is first met, looking sideways just above the ground, at most `furthest` metres away. INF = none.
+func wall_beside(from: Vector3, dir: Vector3, furthest: float) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var at := from
+	for attempt in 4:
+		var y := ground_y(at, at.y) + 0.7
+		var start := Vector3(at.x, y, at.z)
+		var left := furthest - Vector2(at.x - from.x, at.z - from.z).length()
+		if left <= 1.0:
+			break
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(start, start + dir * left))
+		if hit.is_empty():
+			break
+		if absf((hit.normal as Vector3).y) <= 0.6:
+			return hit.position
+		at = hit.position + dir      # ran into rising ground, not a wall: go on from there
+	return Vector3.INF
+
+
+## How sharp the line turns at a point: 1 / radius, positive to the right.
+func bend(i: int) -> float:
+	var n := _line.size()
+	var a := _line[posmod(i - 2, n)]
+	var b := _line[posmod(i, n)]
+	var c := _line[posmod(i + 2, n)]
+	var p := Vector2(b.x - a.x, b.z - a.z)
+	var q := Vector2(c.x - b.x, c.z - b.z)
+	return p.angle_to(q) / ((p.length() + q.length()) * 0.5)
+
+
 func nearest_index(pos: Vector3) -> int:
 	var best := 0
 	var best_d := 1e18

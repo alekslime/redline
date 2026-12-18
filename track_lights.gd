@@ -45,7 +45,7 @@ func _build() -> void:
 		var best := furthest
 		var spot := Vector3.INF
 		for s in [-1.0, 1.0]:
-			var hit := _wall(line[i], side * s)
+			var hit := circuit.wall_beside(line[i], side * s, furthest)
 			if hit != Vector3.INF and hit.distance_to(line[i]) < best:
 				best = hit.distance_to(line[i])
 				spot = hit + side * s * 2.5
@@ -124,25 +124,6 @@ func _light_on(l: SpotLight3D, p: Vector3) -> float:
 	var fade := pow(1.0 - pow(d / l.spot_range, 4.0), 2.0) * pow(d, -l.spot_attenuation)
 	var rim := pow(maxf((1.0 - facing) / (1.0 - edge), 0.0001), l.spot_angle_attenuation)
 	return fade * (1.0 - rim) * maxf(-way.y / d, 0.0)
-
-
-## Where a barrier is first met, looking sideways just above the ground. INF = none.
-func _wall(from: Vector3, dir: Vector3) -> Vector3:
-	var space := get_world_3d().direct_space_state
-	var at := from
-	for attempt in 4:
-		var y := circuit.ground_y(at, at.y) + 0.7
-		var start := Vector3(at.x, y, at.z)
-		var left := furthest - Vector2(at.x - from.x, at.z - from.z).length()
-		if left <= 1.0:
-			break
-		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(start, start + dir * left))
-		if hit.is_empty():
-			break
-		if absf((hit.normal as Vector3).y) <= 0.6:
-			return hit.position
-		at = hit.position + dir      # ran into rising ground, not a wall: go on from there
-	return Vector3.INF
 
 
 ## The side (-1 or 1) where a mast is furthest from any other part of the road.
