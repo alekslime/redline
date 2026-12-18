@@ -1,29 +1,27 @@
 class_name Showroom
 extends Node3D
-## The dark round stage of the garage. It is set up around the car where it stands, and the world outside is
+## The dark stage of the garage: a black curtain all round and a polished tile floor. It is set up around the car where it stands, and the world outside is
 ## hidden, so the car never moves and nothing has to load. test_track.gd opens and closes it.
 
 @export_group("Stage")
-@export var radius := 8.5                        ## metres from the car to the wall
-@export var wall_height := 5.0
-@export var floor_color := Color(0.018, 0.018, 0.02)
-@export_range(0.0, 1.0) var floor_roughness := 0.16      ## lower = a clearer mirror image of the car
-@export var wall_color := Color(0.34, 0.34, 0.36)
-@export var wall_light := 3.5
-@export var ring_radius := 4.4                   ## of the light in the floor
-@export var ring_width := 0.11
-@export var ring_light := 3.2
-@export var accent_light := 2.2                  ## the thin red line outside it
+@export var radius := 9.5                        ## metres from the car to the curtain
+@export var wall_height := 6.5
+@export var floor_color := Color(0.16, 0.16, 0.17)
+@export_range(0.0, 1.0) var floor_roughness := 0.10      ## lower = a clearer mirror image of the car
+@export_range(0.0, 1.0) var floor_wear := 0.5            ## how uneven the shine is
+@export var tile_size := 1.15                    ## metres
+@export var curtain_color := Color(0.62, 0.63, 0.66)
+@export var curtain_light := 0.42
+@export var curtain_folds := 5.5                 ## per metre
 
 @export_group("Light on the car")
 @export var key_light := 19.0                    ## from the front left
-@export var fill_light := 8.0
+@export var fill_light := 11.0
 @export var rim_light := 22.0                    ## from behind, along the roof line
-@export var strip_light := 1.5                   ## long lamps, only seen as reflections in the paint
+@export var strip_light := 2.6                   ## long lamps, only seen as reflections in the paint
 @export var air_light := 0.35                     ## in the shadows
 
 const SEGMENTS := 72
-const PANELS := 18               ## the wall is made of this many
 const HIDDEN_LAYER := 1 << 10    ## the long lamps: the mirror sees them, the camera does not
 
 var environment := Environment.new()
@@ -76,20 +74,20 @@ func close() -> void:
 
 func _build() -> void:
 	_built = true
-	var ground := _paint(floor_color, floor_roughness)
-	_add(_ring(0.0, radius + 0.2, 0.0), ground)
-	_add(_ring(ring_radius, ring_radius + ring_width, 0.004), _lamp(Color(0.95, 0.97, 1.0), ring_light))
-	_add(_ring(ring_radius + 0.34, ring_radius + 0.365, 0.004), _lamp(UiStyle.RED_LIT, accent_light))
-	_add(_wall(), _paint(wall_color, 0.5))
-	for i in 6:                                     # washes up the wall
-		var l := OmniLight3D.new()
-		l.position = Vector3.BACK.rotated(Vector3.UP, TAU * i / 6.0) * (radius - 1.3) + Vector3.UP * 0.35
-		l.light_energy = wall_light
-		l.omni_range = 5.5
-		l.light_specular = 0.0                      # or each lamp shows as a spot in the floor
-		l.light_cull_mask = 1                       # the wall and floor, not the car
-		add_child(l)
-	_add(_ring_on_wall(), _lamp(Color(0.95, 0.97, 1.0), ring_light * 0.5))
+	var ground := ShaderMaterial.new()
+	ground.shader = preload("res://stage_floor.gdshader")
+	ground.set_shader_parameter("color", floor_color)
+	ground.set_shader_parameter("roughness", floor_roughness)
+	ground.set_shader_parameter("wear", floor_wear)
+	ground.set_shader_parameter("tile", tile_size)
+	_add(_disc(radius + 0.2), ground)
+	var cloth := ShaderMaterial.new()
+	cloth.shader = preload("res://curtain.gdshader")
+	cloth.set_shader_parameter("cloth", curtain_color)
+	cloth.set_shader_parameter("light", curtain_light)
+	cloth.set_shader_parameter("folds", curtain_folds)
+	cloth.set_shader_parameter("length_m", TAU * radius)
+	_add(_curtain(), cloth)
 
 	_spot(Vector3(-4.2, 4.4, -4.6), key_light, 34.0, true)
 	_spot(Vector3(5.2, 3.2, -2.6), fill_light, 40.0, false)
@@ -128,15 +126,6 @@ func _add(mesh: Mesh, mat: Material) -> MeshInstance3D:
 	return mi
 
 
-func _paint(c: Color, rough: float) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.roughness = rough
-	m.metallic_specular = 0.6
-	m.vertex_color_use_as_albedo = true
-	return m
-
-
 func _lamp(c: Color, energy: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -160,52 +149,26 @@ func _spot(at: Vector3, energy: float, angle: float, shadow: bool) -> void:
 	add_child(l)
 
 
-## A flat ring in the floor; from 0 it is a disc.
-func _ring(from: float, to: float, high: float) -> ArrayMesh:
+func _disc(size: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in SEGMENTS:
-		var a := Vector3.BACK.rotated(Vector3.UP, TAU * i / SEGMENTS)
-		var b := Vector3.BACK.rotated(Vector3.UP, TAU * (i + 1) / SEGMENTS)
-		var up := Vector3.UP * high
-		for p: Vector3 in [a * from + up, b * to + up, a * to + up, a * from + up, b * from + up, b * to + up]:
-			st.set_color(Color.WHITE)
+		for p: Vector3 in [Vector3.ZERO, _round(i + 1) * size, _round(i) * size]:
 			st.set_normal(Vector3.UP)
 			st.add_vertex(p)
 	return st.commit()
 
 
-## Flat panels with a dark gap between them, lighter at the bottom where the ring shines on them.
-func _wall() -> ArrayMesh:
+func _curtain() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var gap := 0.012
-	for i in PANELS:
-		for piece: Array in [[i + gap, i + 1.0 - gap, 1.0], [i + 1.0 - gap, i + 1.0 + gap, 0.06]]:
-			var a := Vector3.BACK.rotated(Vector3.UP, TAU * piece[0] / PANELS) * radius
-			var b := Vector3.BACK.rotated(Vector3.UP, TAU * piece[1] / PANELS) * radius
-			var top := Vector3.UP * wall_height
-			var low := Color.WHITE * float(piece[2])
-			var high := low * 0.25
-			var corners := [[a, low], [b, low], [b + top, high], [a, low], [b + top, high], [a + top, high]]
-			for c: Array in corners:
-				st.set_color(Color(c[1].r, c[1].g, c[1].b))
-				st.set_normal(-(a + b).normalized())
-				st.add_vertex(c[0])
-	var mesh := st.commit()
-	return mesh
-
-
-## A thin line of light all round, just above the floor.
-func _ring_on_wall() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in PANELS:
-		var a := Vector3.BACK.rotated(Vector3.UP, TAU * i / PANELS) * (radius - 0.04)
-		var b := Vector3.BACK.rotated(Vector3.UP, TAU * (i + 1) / PANELS) * (radius - 0.04)
-		var low := Vector3.UP * 0.05
-		var top := Vector3.UP * 0.10
-		for p: Vector3 in [a + low, b + low, b + top, a + low, b + top, a + top]:
-			st.set_normal(-a.normalized())
-			st.add_vertex(p)
+	for i in SEGMENTS:
+		for c: Array in [[i, 0.0], [i + 1, 0.0], [i + 1, 1.0], [i, 0.0], [i + 1, 1.0], [i, 1.0]]:
+			st.set_normal(-_round(c[0]))
+			st.set_uv(Vector2(TAU * radius * c[0] / SEGMENTS, c[1]))
+			st.add_vertex(_round(c[0]) * radius + Vector3.UP * wall_height * c[1])
 	return st.commit()
+
+
+func _round(i: int) -> Vector3:
+	return Vector3.BACK.rotated(Vector3.UP, TAU * i / SEGMENTS)
