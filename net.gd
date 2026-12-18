@@ -39,7 +39,7 @@ static func of(tree: SceneTree) -> Net:
 	if n == null:
 		n = Net.new()
 		n.name = "Net"                # the same path on every computer, or the messages find no one
-		tree.root.add_child(n)
+		tree.root.add_child.call_deferred(n)      # as the game starts, the root is still busy adding the first scene
 	return n
 
 
