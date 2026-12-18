@@ -39,12 +39,19 @@ var _standings: StandingsPanel
 var net: Net
 var _round := 0             # counts the online races, so one that was left does not go on loading
 var _online := false        # an online race is being built or driven
+var _wanted: Array[float] = []       # the medal times of this car here; empty in a race
+var _medal := -1            # the one your best lap has won
 var _road := ""             # LookPreset.road of what is shown
 var _car_shown := 0         # index into GameSettings.CARS; the garage can show one that is not chosen yet
 
 
 func _ready() -> void:
 	GameSettings.load_all()
+	Championship.load_all()
+	if GameSettings.mode == GameSettings.Mode.CHAMPIONSHIP:
+		Championship.prepare()             # the saved settings just came back
+	elif GameSettings.mode == GameSettings.Mode.TRIAL:
+		GameSettings.lend(GameSettings.ALONE)
 	net = Net.of(get_tree())
 	if net.called:                     # an online race on another circuit than the one saved here
 		GameSettings.track = net.setup.track
@@ -178,6 +185,9 @@ func _ready() -> void:
 		race.finished.connect(menu.show_results)
 	menu.main_menu_requested.connect(_back_to_main)
 	menu.track_chosen.connect(_change_track.bind("conditions"))
+	menu.round_called.connect(_start_round)
+	if clock:
+		clock.lap_completed.connect(_on_medal_lap)
 	net.car = car
 	menu.net = net
 	net.people_changed.connect(menu.refresh_people)
@@ -191,6 +201,10 @@ func _ready() -> void:
 	if net.called:                    # the host started a race on this circuit
 		GameSettings.reopen = ""
 		_start_online()
+		return
+	if GameSettings.reopen == "championship":
+		GameSettings.reopen = ""
+		_restart()
 		return
 	if GameSettings.reopen == "conditions":
 		menu.show_conditions()
@@ -208,6 +222,44 @@ func _change_track(then := "conditions") -> void:
 	GameSettings.reopen = then
 	get_tree().paused = false
 	get_tree().reload_current_scene()
+
+
+# ------------------------------------------------------------------ championship and medals
+
+## The next race of the championship: its circuit first, if it is another one than this.
+func _start_round() -> void:
+	var here := circuit.spec
+	Championship.prepare()
+	if load(GameSettings.TRACKS[GameSettings.track]) != here:
+		_change_track("championship")
+		return
+	_show_car(GameSettings.car)
+	_show_look(GameSettings.look)
+	menu.start_game()                  # asks for the start, like the race screen does
+
+
+## In practice and time trials: the next medal to win, beside the lap times.
+func _show_goal() -> void:
+	if _lap_panel == null:
+		return
+	_lap_panel.goal = []
+	_wanted = []
+	if GameSettings.LAP_CHOICES[GameSettings.race_length] == 0 and two.is_empty() and not net.active():
+		_wanted = LapTargets.times(circuit.spec, GameSettings.CARS[_car_shown], atmosphere.look.road())
+		_medal = LapTargets.medal(clock.best_time, _wanted)
+		var next := (LapTargets.NAMES.size() if _medal < 0 else _medal) - 1
+		if next >= 0 and not _wanted.is_empty():
+			_lap_panel.goal = [(LapTargets.NAMES[next] as String).to_upper(), _wanted[next], LapTargets.METALS[next]]
+
+
+func _on_medal_lap(_number: int, time: float, is_best: bool) -> void:
+	if not is_best or _wanted.is_empty():
+		return
+	var before := _medal
+	_show_goal()
+	var won := LapTargets.medal(time, _wanted)
+	if won >= 0 and (before < 0 or won < before):
+		notice.say("%s medal" % LapTargets.NAMES[won])
 
 
 # ------------------------------------------------------------------ online
@@ -364,6 +416,8 @@ func _on_view(view: MenuSystem.View) -> void:
 		MenuSystem.View.NONE, MenuSystem.View.PAUSE:
 			if not split.is_open():
 				cam.make_current()
+		MenuSystem.View.CHAMPIONSHIP:
+			menu_cam.show_shot("results", not menu_cam.current)
 		MenuSystem.View.MAIN, MenuSystem.View.ONLINE, MenuSystem.View.LOBBY:
 			_drop_player_two()
 			menu_cam.show_shot("main", not menu_cam.current)
@@ -456,6 +510,7 @@ func _to_grid() -> void:
 
 ## The car stands on the grid and the menu is gone.
 func _begin() -> void:
+	_show_goal()
 	if race:
 		race.start(GameSettings.LAP_CHOICES[GameSettings.race_length])
 		start_lights.reset()
@@ -515,7 +570,10 @@ func _back_to_main() -> void:
 		ghost.silent = false
 	_to_grid()
 	await _settle()
-	menu.show_main()
+	if GameSettings.mode == GameSettings.Mode.CHAMPIONSHIP:
+		menu.show_championship()
+	else:
+		menu.show_main()
 	menu.fade_cover()
 
 

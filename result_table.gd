@@ -10,6 +10,7 @@ const W_CARS := 540.0            ## with a column for the cars, when they are no
 var _times: Array[float] = []
 var _total := 0.0
 var _mixed := false
+var _plate := false              # dark behind the rows, where the screen is not dark itself
 var _order: Array = []           # [name, time or gap, is it you, car]
 
 
@@ -23,6 +24,7 @@ func show_times(lap_times: Array[float], total: float) -> void:
 
 func show_order(rivals: Rivals) -> void:
 	_order = []
+	_plate = false
 	var first := rivals.order[0]
 	for r in rivals.order:
 		var t := Circuit.format_time(r.finish_time)
@@ -34,8 +36,19 @@ func show_order(rivals: Rivals) -> void:
 	queue_redraw()
 
 
+## The table of the championship; see Championship.table().
+func show_points(rows: Array) -> void:
+	_order = rows.map(func(r: Array) -> Array: return [r[0], "%d" % r[1], r[3], "+%d" % r[2]])
+	_mixed = true
+	_plate = true
+	size = Vector2(W_CARS, _order.size() * ROW + 4.0)
+	queue_redraw()
+
+
 func _draw() -> void:
 	if not _order.is_empty():
+		if _plate:
+			draw_rect(Rect2(Vector2.ZERO, size), UiStyle.slab(0.6))
 		for i in _order.size():
 			var y := i * ROW
 			draw_rect(Rect2(0, y, size.x, ROW - 1.0), UiStyle.RED if _order[i][2] else UiStyle.dim(0.05 if i % 2 == 0 else 0.0))

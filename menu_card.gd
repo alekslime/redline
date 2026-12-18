@@ -6,6 +6,7 @@ var caption := ""
 var picture: Texture2D
 var swatch := Color.BLACK
 var go := false              ## the one that starts the race: all red, with an arrow
+var lit := false             ## shown bright without the focus
 var marked := false          ## the current choice of a row that does not have the focus
 
 var _glow := 0.0
@@ -37,7 +38,7 @@ func _draw() -> void:
 		var ps := picture.get_size()
 		var k := minf(ps.x / top.size.x, ps.y / top.size.y)
 		var cut := top.size * k
-		draw_texture_rect_region(picture, top, Rect2((ps - cut) * 0.5, cut), Color.WHITE.darkened(0.45 * (1.0 - _glow)))
+		draw_texture_rect_region(picture, top, Rect2((ps - cut) * 0.5, cut), Color.WHITE.darkened(0.0 if lit else 0.45 * (1.0 - _glow)))
 	elif go:
 		draw_rect(top, UiStyle.RED.darkened(0.35 * (1.0 - _glow)))
 		var mid := top.get_center()
