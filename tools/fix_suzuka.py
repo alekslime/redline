@@ -4,7 +4,8 @@
 In the model as it comes, parts of the road on the pit straight and two other straights lost their texture: they
 belong to the see-through tree material with every texture coordinate at 0, so the sky shows through a hole in the
 asphalt. This finds them (flat pieces without texture coordinates that touch the road at the same height, and what
-joins them) and adds them again as a mesh of their own, "road_patch", in plain asphalt. Nothing else changes."""
+joins them) and adds them again as a mesh of their own, "road_patch", in plain asphalt. It also paints over the
+sponsor boards (tools/suzuka_boards.py). Nothing else changes."""
 import json, struct, math, sys
 
 TREES = "Merged_materials"
@@ -97,6 +98,19 @@ j["materials"].append({"name": "road_patch", "pbrMetallicRoughness": {"baseColor
 j["meshes"].append({"name": "road_patch", "primitives": [{"attributes": {"POSITION": a_pos, "NORMAL": a_nrm, "TEXCOORD_0": a_uv}, "indices": a_idx, "material": len(j["materials"]) - 1}]})
 j["nodes"].append({"name": "road_patch", "mesh": len(j["meshes"]) - 1})
 j["scenes"][0]["nodes"].append(len(j["nodes"]) - 1)
+
+# The sponsor boards painted over (tools/suzuka_boards.py). The binary part is laid out again, so the old pictures
+# are gone from the file and not only unused.
+sys.path.insert(0, "tools")
+import suzuka_boards
+swap = {j["images"][n]["bufferView"]: n for n in suzuka_boards.BOARDS}
+fresh = bytearray()
+for k, v in enumerate(j["bufferViews"]):
+    o = v.get("byteOffset", 0); blob = bytes(B[o:o + v["byteLength"]])
+    if k in swap: blob = suzuka_boards.paint(swap[k], blob)
+    while len(fresh) % 4: fresh.append(0)
+    v["byteOffset"] = len(fresh); v["byteLength"] = len(blob); fresh.extend(blob)
+B = fresh
 j["buffers"][0]["byteLength"] = len(B)
 js = json.dumps(j, separators=(",", ":")).encode()
 js += b" " * (-len(js) % 4)
