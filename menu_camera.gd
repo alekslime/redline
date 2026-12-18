@@ -13,7 +13,7 @@ const SHOTS := {
 	"main": {"angle": 30.0, "swing": 12.0, "dist": 6.9, "height": 1.0, "side": 1.25, "up": 0.15, "fov": 42.0},
 	"garage": {"angle": -36.0, "swing": 360.0, "dist": 6.3, "height": 1.3, "side": 1.0, "up": -0.6, "fov": 42.0},
 	"results": {"angle": 32.0, "swing": 14.0, "dist": 7.4, "height": 1.1, "side": 1.4, "up": 0.1, "fov": 42.0},
-	"weather": {"angle": 158.0, "swing": 10.0, "dist": 8.5, "height": 1.7, "side": 0.0, "up": -1.75, "fov": 58.0},
+	"weather": {"angle": 158.0, "swing": 10.0, "dist": 8.5, "height": 3.0, "side": 0.0, "up": -1.6, "fov": 58.0},
 	"conditions": {"angle": 152.0, "swing": 8.0, "dist": 7.5, "height": 1.7, "side": 0.0, "up": -0.75, "fov": 55.0},
 }
 
