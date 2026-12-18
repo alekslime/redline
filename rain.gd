@@ -4,6 +4,8 @@ extends Node3D
 ## Set `car` (test_track.gd does). `amount` comes from the look preset: 0 = dry.
 
 @export var car: Car
+var cam: Camera3D                ## the camera that looks at this rain; null = the one of the view it is in
+var quiet := false               ## a second rain (split screen): only the spray of its car, no streaks or sound
 @export var drops := 12000
 @export var rain_color := Color(0.82, 0.86, 0.9, 0.2)
 
@@ -52,10 +54,10 @@ func _ready() -> void:
 func set_amount(a: float) -> void:
 	amount = a
 	visible = a > 0.0
-	_streaks.multimesh.visible_instance_count = int(drops * a)
-	if a > 0.0 and _sound.stream == null:
+	_streaks.multimesh.visible_instance_count = 0 if quiet else int(drops * a)    # the streaks wrap around every camera already
+	if a > 0.0 and _sound.stream == null and not quiet:
 		_sound.stream = _make_rain_sound()
-	if a > 0.0:
+	if a > 0.0 and not quiet:
 		_sound.volume_db = linear_to_db(maxf(rain_volume * a, 0.0001))
 		_sound.play()
 	else:
@@ -67,9 +69,9 @@ func set_amount(a: float) -> void:
 func _process(delta: float) -> void:
 	if amount <= 0.0:
 		return
-	var cam := get_viewport().get_camera_3d()
-	if cam:
-		var pos := cam.get_global_transform_interpolated().origin
+	var view := cam if cam else get_viewport().get_camera_3d()
+	if view:
+		var pos := view.get_global_transform_interpolated().origin
 		var v := (pos - _last_cam) / maxf(delta, 0.001)
 		_last_cam = pos
 		if v.length() < 150.0:      # faster means the camera jumped

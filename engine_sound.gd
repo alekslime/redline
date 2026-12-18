@@ -8,6 +8,7 @@ signal popped(strength: float, big: bool)   # exhaust_flames.gd listens to this
 ## Put all engine_*.wav and pop_*.wav files in res://audio/ and set `car` (test_track.gd already does).
 
 @export var car: Car
+var cam: Camera3D                ## the camera filming this car; null = the one of the view it is in
 @export var audio_dir := "res://audio/"
 ## Pitch, loudness and muffling also depend on the car: see "Sound" in car_spec.gd.
 
@@ -245,10 +246,10 @@ func _process(delta: float) -> void:
 		p.pitch_scale = clampf(bt / float(_loops[i][1]), min_pitch, max_pitch)
 		p.volume_db = linear_to_db(maxf(sqrt(w[i]) * amp * lerpf(1.0, inside_volume, _inside), 0.0001))   # equal-power blend
 
-	var cam := get_viewport().get_camera_3d() as ChaseCamera
+	var view := (cam if cam else get_viewport().get_camera_3d()) as ChaseCamera
 	var inside := 0.0
-	if cam:
-		inside = 1.0 if cam.mode == ChaseCamera.Mode.COCKPIT else 0.5 if cam.mode == ChaseCamera.Mode.BONNET else 0.0
+	if view:
+		inside = 1.0 if view.mode == ChaseCamera.Mode.COCKPIT else 0.5 if view.mode == ChaseCamera.Mode.BONNET else 0.0
 	_inside = move_toward(_inside, inside, delta * 4.0)
 	var open := clampf(_load * 0.6 + rpm_t * 0.4, 0.0, 1.0)
 	_lowpass.cutoff_hz = lerpf(filter_closed_hz, filter_open_hz, open) * car.spec.sound_open * lerpf(1.0, inside_open, _inside)
