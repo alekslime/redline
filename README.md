@@ -63,6 +63,8 @@ All keys can be changed in Settings > Controls.
 | F3 | test numbers |
 | Esc | pause |
 
+Photo mode is in the pause menu: drag the mouse or use the arrows to go round the car, W / S to come closer or go further, Z / X for the lens, Enter to save the picture (in the game's user folder, `photos/`), H to hide the help line.
+
 ## Credits
 - Car: "maserati gt3" by Kevin Love SketchFab, https://sketchfab.com/3d-models/maserati-gt3-30076882b252493cb03fc461df26af27, CC BY 4.0
 - Car: "2002 Opel Zafira" by tonielpro520, https://sketchfab.com/3d-models/2002-opel-zafira-04d9c63c3b364688b192077fc23d8a2c, CC BY 4.0. Changed: lamp, glass, wheel and plastic materials, paint colours

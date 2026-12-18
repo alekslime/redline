@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18, step 24: photo mode
+- Pause menu > Photo mode: the HUD goes away and a free camera circles the frozen car. Drag the mouse or use the arrows to go round and up, W / S (or the wheel) for closer and further, Z / X for a longer or wider lens, H hides the help line.
+- Enter saves the picture as a PNG in the user folder (`photos/`), with a short white flash and the path shown for three seconds. The help line is not in the picture.
+- The camera never goes below the road. Esc goes back to the pause menu.
+- All amounts are exported in `photo_mode.gd`: distances, lens range, turning speeds, smoothing, folder.
+
 ## 2026-12-18, step 23: sector times
 - Every lap falls into three sectors of about the same length. Three thin bars under the running time fill as you drive: white for a sector faster than your best, red for a slower one. For four seconds after each one the difference shows at the top right ("S2 +0.214"); the first time round it shows the sector time itself.
 - Best sectors are kept from the laps that count, since the game started.
