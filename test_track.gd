@@ -394,7 +394,7 @@ func _apply_look() -> void:
 		circuit.set_wetness(l.wetness)
 		circuit.set_window_glow(l.window_glow)
 		floodlights.set_energy(l.floodlights)
-		trackside.set_rain(l.rain)
+		trackside.set_rain(l.rain, l.wetness)
 
 
 func _process(_delta: float) -> void:
