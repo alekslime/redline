@@ -16,6 +16,8 @@ PX = 0.5                    # metres per pixel of the drawn road
 STEP = 2.0                  # metres per step of the walk
 MARGIN = 1.6                # half a car and some air, from the racing line to the edge of the asphalt
 EDGE = 0.4                  # the painted edge line is part of the asphalt but the kerbs start right after it
+ROOM_MAX = 7.6              # room written out is at most this to either side: by the grid the pit exit joins on the
+                            # same asphalt, parted from the track only by paint the walk cannot see
 
 
 def load(path):
@@ -192,5 +194,5 @@ static func room() -> PackedVector2Array:
 	for i in range(0, ROOM.size(), 2):
 		r.append(Vector2(ROOM[i], ROOM[i + 1]))
 	return r
-''' % (fmt(v for i in range(N) for v in (px_[i], yy[i], pz_[i])), fmt(v for i in range(N) for v in (w[i] / 2 - EDGE + e[i], w[i] / 2 - EDGE - e[i]))))
+''' % (fmt(v for i in range(N) for v in (px_[i], yy[i], pz_[i])), fmt(v for i in range(N) for v in (min(w[i] / 2 - EDGE + e[i], ROOM_MAX), min(w[i] / 2 - EDGE - e[i], ROOM_MAX)))))
 open(sys.argv[1] if len(sys.argv) > 1 else "/dev/null", "w").write(json.dumps({"walk": C, "line": [(px_[i], yy[i], pz_[i]) for i in range(N)]}))
