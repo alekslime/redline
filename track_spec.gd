@@ -1,0 +1,12 @@
+class_name TrackSpec
+extends Resource
+## Everything that differs from one circuit to the next. circuit.gd is the same for all of them.
+## The files are tracks/*.tres; GameSettings.TRACKS lists them in the order of the menu.
+
+@export var label := "Silverstone"
+@export var model_path := "res://silverstone.glb"
+## The racing line: a script with static line() and room(), made by a tool (see tools/make_line*.py).
+@export var line_path := "res://circuit_data.gd"
+@export var records := "silverstone"          ## start of the names of its best-lap files; never change it once used
+## Rays that look for the ground start this far above a point. Below a bridge they must start under it.
+@export var ray_height := 40.0

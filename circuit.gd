@@ -1,18 +1,35 @@
 class_name Circuit
 extends Node3D
-## Silverstone: loads the model, makes the road, kerbs, grass, sand and walls solid,
+## A circuit (`spec`, see track_spec.gd): loads the model, makes the road, kerbs, grass, sand and walls solid,
 ## spawns the car on the start line and times laps.
-## Lap gates follow the racing line in circuit_data.gd. T puts the car back on the track.
+## Lap gates follow the track's racing line. T puts the car back on the track.
 
 signal lap_completed(lap_number: int, lap_time: float, is_best: bool)
 
-@export var model_path := "res://silverstone.glb"
+@export var spec: TrackSpec = preload("res://tracks/silverstone.tres")
 @export var gate_spacing := 400.0         ## metres between timing gates (the lap counts only if all are passed)
 @export var gate_half_width := 45.0       ## how far either side of the line a gate counts
 @export var fall_limit := 8.0            ## metres below the lowest road point before the car is put back
 
+## Material names of other models that mean the same as a Silverstone one, so the tables below serve every circuit.
+## Suzuka's materials are only numbered; what each is was found from its picture and where it lies.
+const ALIASES := {
+	"282_69": "asphalt", "282_64": "asphalt", "road_patch": "asphalt",
+	"282_63": "asph_pitlane", "282_65": "asph_pitlane", "282_66": "asph_pitlane", "282_67": "asph_pitlane", "282_68": "asph_pitlane",
+	"282_56": "grass", "282_57": "grass", "282_58": "grass", "282_60": "grass", "282_61": "grass", "282_62": "grass",
+	"282_9": "grass", "282_59": "sand", "282_10": "curb_new", "282_7": "curb",     # 282_9: the green inside the chicane
+	"282_1": "walls2", "282_2": "walls2", "282_5": "walls2", "282_27": "walls2", "282_52": "walls2", "282_53": "walls2",
+	"282_8": "barriers1", "282_6": "tyreswall",
+}
+
+## The name the tables below know a material by.
+static func surface(material_name: String) -> String:
+	var n := material_name.to_lower()
+	return ALIASES.get(n, n)
+
+
 # Surfaces that get collision, matched against the start of the material name (by tools/split_track.gd, so
-# import silverstone.glb again after a change).
+# import the models again after a change).
 const SOLID := ["asphalt", "asph_pitlane", "curb", "grass", "sand", "top2", "barriers1", "tyreswall", "walls2", "jersey"]
 const NOT_SOLID := ["top2_refl"]
 
@@ -56,7 +73,7 @@ const GRID_FIRST := 20.0        ## metres from the start line to the first car
 const GRID_STEP := 8.0          ## metres between one grid position and the next
 
 static var _noise: ImageTexture    ## made once and kept, so a restart does not wait for it again
-static var _scene: PackedScene     ## same for the model
+static var _scenes := {}           ## same for the models, by path
 
 var car: Car
 var start_slot := 0            ## grid position of the player, 0 = pole
@@ -68,9 +85,9 @@ var best_time := -1.0
 var running := false
 var lap_counts := true         ## false = this lap can't become the best one
 
-var _line := CircuitData.line()
-var _room := CircuitData.room()         # metres to the white line, left and right of every point
-var _middle := _road_middle()
+var _line: PackedVector3Array
+var _room: PackedVector2Array          # metres to the white line, left and right of every point
+var _middle: PackedVector3Array
 var _gate_pos := PackedVector3Array()
 var _gate_dir := PackedVector3Array()
 var _next_gate := 0
@@ -83,6 +100,10 @@ var _windows: Array[BaseMaterial3D] = []
 
 
 func _ready() -> void:
+	var data: GDScript = load(spec.line_path)
+	_line = data.line()
+	_room = data.room()
+	_middle = _road_middle()
 	_ensure_input()
 	_load_model()
 	_build_gates()
@@ -98,11 +119,11 @@ func ground_ready() -> void:
 
 
 func _load_model() -> void:
-	if _scene == null:
-		_scene = load(model_path) as PackedScene
-	var scene := _scene
+	if not _scenes.has(spec.model_path):
+		_scenes = {spec.model_path: load(spec.model_path) as PackedScene}     # the other circuit is let go
+	var scene: PackedScene = _scenes[spec.model_path]
 	if scene == null:
-		push_error("Circuit: could not load " + model_path)
+		push_error("Circuit: could not load " + spec.model_path)
 		return
 	var root := scene.instantiate()
 	add_child(root)
@@ -117,7 +138,7 @@ func _load_model() -> void:
 		if tiles.is_empty():
 			continue
 		var mat := tiles[0].get_active_material(0)
-		var mname := mat.resource_name.to_lower() if mat else ""
+		var mname := surface(mat.resource_name) if mat else ""
 		_dress(tiles, mat as BaseMaterial3D, mname)
 		if not whole.has_meta(&"solid"):
 			continue
@@ -283,7 +304,7 @@ func _ensure_input() -> void:
 
 func ground_y(pos: Vector3, fallback: float) -> float:
 	var space := get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 40.0, pos + Vector3.DOWN * 40.0)
+	var q := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * spec.ray_height, pos + Vector3.DOWN * 40.0)
 	var hit := space.intersect_ray(q)
 	return hit.position.y if not hit.is_empty() else fallback
 

@@ -7,8 +7,8 @@ const FOLDER := "user://best_laps/"
 const VERSION := 1              ## raise when the layout of a frame changes; older files are then ignored
 
 
-static func key(car_path: String, wet: bool) -> String:
-	return "silverstone_%s_%s" % [car_path.get_file().get_basename(), "wet" if wet else "dry"]
+static func key(track: TrackSpec, car_path: String, wet: bool) -> String:
+	return "%s_%s_%s" % [track.records, car_path.get_file().get_basename(), "wet" if wet else "dry"]
 
 
 ## {time: float, frames: PackedFloat32Array}, or empty if there is none.

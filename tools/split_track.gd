@@ -1,6 +1,6 @@
 @tool
 extends EditorScenePostImport
-## Runs when Godot imports silverstone.glb. The model has one mesh per material, each as long as the whole
+## Runs when Godot imports a circuit model (silverstone.glb, suzuka.glb). The model has one mesh per material, each as long as the whole
 ## circuit, so the graphics card had to draw all of it all the time. This cuts every mesh into square tiles;
 ## whatever is out of view is then skipped. Not a single triangle is moved, so the picture stays the same.
 ## The collision shape is made from the uncut mesh and kept as the meta value "solid" (see circuit.gd).
@@ -24,7 +24,7 @@ func _post_import(scene: Node) -> Object:
 
 func _is_solid(mi: MeshInstance3D) -> bool:
 	var mat := mi.get_active_material(0)
-	var mname := mat.resource_name.to_lower() if mat else ""
+	var mname := Track.surface(mat.resource_name) if mat else ""
 	for n in Track.NOT_SOLID:
 		if mname.begins_with(n):
 			return false

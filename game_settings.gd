@@ -57,6 +57,8 @@ const PAINTS := [
 ]
 const LIVERY := 6           ## index in PAINTS of the livery; only for cars that have one
 ## Saved as a number, so add new cars at the end
+## The circuits, in the order of the race screen. Add new ones at the end: the choice is saved as a number.
+const TRACKS: Array[String] = ["res://tracks/silverstone.tres", "res://tracks/suzuka.tres"]
 const CARS: Array[String] = ["res://cars/maserati_gt3.tres", "res://cars/opel_zafira.tres",
 		"res://cars/dodge_challenger.tres", "res://cars/mercedes_s500.tres",
 		"res://cars/porsche_911.tres", "res://cars/range_rover_evoque.tres",
@@ -90,6 +92,7 @@ static var camera := 0          ## last camera used, see ChaseCamera.Mode
 static var race_length := 2     ## index into LAP_CHOICES
 static var rivals := 3          ## index into RIVAL_CHOICES
 static var opponents := 0       ## which cars they drive, index into FIELD_NAMES
+static var track := 0           ## index into TRACKS
 static var level := 1           ## how good they are, index into LEVEL_NAMES
 static var car := 0             ## index into CARS
 static var paints: Array[int] = [0, 3, 1, 0, 0, 0, 0, 0, 0, 0]      ## colour of each car, index into PAINTS
@@ -149,6 +152,7 @@ static func load_all() -> void:
 	race_length = clampi(int(cfg.get_value("race", "length", 2)), 0, LAP_CHOICES.size() - 1)
 	rivals = clampi(int(cfg.get_value("race", "rivals", 3)), 0, RIVAL_CHOICES.size() - 1)
 	opponents = clampi(int(cfg.get_value("race", "opponents", 0)), 0, FIELD_NAMES.size() - 1)
+	track = clampi(int(cfg.get_value("race", "track", 0)), 0, TRACKS.size() - 1)
 	level = clampi(int(cfg.get_value("race", "level", 1)), 0, LEVEL_NAMES.size() - 1)
 	car = clampi(int(cfg.get_value("car", "model", 0)), 0, CARS.size() - 1)
 	paints[0] = clampi(int(cfg.get_value("car", "paint", 0)), 0, PAINTS.size() - 1)
@@ -187,6 +191,7 @@ static func save_all() -> void:
 	cfg.set_value("race", "rivals", rivals)
 	cfg.set_value("race", "level", level)
 	cfg.set_value("race", "opponents", opponents)
+	cfg.set_value("race", "track", track)
 	cfg.set_value("car", "model", car)
 	cfg.set_value("car", "paint", paints[0])       # its name from before there were more cars
 	for i in range(1, CARS.size()):

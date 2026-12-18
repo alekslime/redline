@@ -2,7 +2,7 @@ extends Node3D
 ## Attach to a plain Node3D root and press F6. Builds a flat test area,
 ## spawns the car, adds a chase camera and the HUD.
 
-@export var use_circuit := true         ## drive on res://silverstone.glb; off (or file missing) = flat test area
+@export var use_circuit := true         ## drive on the chosen circuit (GameSettings.track); off (or model missing) = flat test area
 
 var car: Car
 var cam: ChaseCamera
@@ -41,9 +41,11 @@ func _ready() -> void:
 	await get_tree().process_frame     # so the cover is on screen during the slow part
 	await get_tree().process_frame
 	_build_world()
-	var on_circuit := use_circuit and ResourceLoader.exists("res://silverstone.glb")
+	var track: TrackSpec = load(GameSettings.TRACKS[GameSettings.track])
+	var on_circuit := use_circuit and ResourceLoader.exists(track.model_path)
 	if on_circuit:
 		circuit = Circuit.new()
+		circuit.spec = track
 		add_child(circuit)
 		await circuit.ground_ready()
 	else:
@@ -174,7 +176,7 @@ func _ready() -> void:
 	top_bar.use_mph = GameSettings.use_mph
 
 	m.car = car
-	m.subtitle = "SILVERSTONE" if on_circuit else "TEST TRACK"
+	m.subtitle = track.label.to_upper() if on_circuit else "TEST TRACK"
 	await _settle()
 	menu = m
 	menu.view_changed.connect(_on_view)
@@ -210,7 +212,7 @@ func _on_option(key: String, value) -> void:
 ## A lap time only means something against the same car in the same weather.
 func _use_record() -> void:
 	if ghost:
-		ghost.use_record(LapRecords.key(GameSettings.CARS[_car_shown], atmosphere.look.wetness > 0.5))
+		ghost.use_record(LapRecords.key(circuit.spec, GameSettings.CARS[_car_shown], atmosphere.look.wetness > 0.5))
 
 
 func _show_look(index: int) -> void:
