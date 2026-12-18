@@ -11,6 +11,7 @@ lap_seconds = 177.5
 paint_material = "Carro_Pintura"
 tyre_material = "Carro_Pneu"
 wheel_materials = Array[String](["Carro_Pneu", "Carro_Roda", "Carro_Freio_Disco", "Carro_Cromado"])
+disc_material = "Carro_Freio_Disco"
 shadow_materials = Array[String](["Carro_Pintura", "Carro_Plastico"])
 tail_material = "Carro_Refletor_Lanterna"
 head_material = "Carro_Refletor_Farol_Front"

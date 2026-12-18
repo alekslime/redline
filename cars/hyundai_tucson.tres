@@ -12,6 +12,7 @@ body_lift = 0.097
 paint_material = "aint"
 tyre_material = "tire"
 wheel_materials = Array[String](["tire", "phong14", "phong22", "break_map", "material$", "tit_map"])
+disc_material = "break_map"
 shadow_materials = Array[String](["CarPaint", "Plastic_Mat", "roof$"])
 cabin_materials = Array[String](["leather", "Leather", "plastic_int", "plastic_seats", "door_Leather", "INT_", "int_", "TR_", "tietu", "plast_Shine", "rubber", "blet", "metaal", "black_shine", "chrome_int"])
 tail_material = "Rear_L"

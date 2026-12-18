@@ -12,6 +12,7 @@ body_lift = 0.33
 paint_material = "rphong2SG1"
 tyre_material = "rphong15SG1"
 wheel_materials = Array[String](["rphong15SG1", "rphong17SG1", "rphong18SG1", "rphong13SG1"])
+disc_material = "rphong17SG1"
 shadow_materials = Array[String](["rphong2SG1", "rphong3SG1"])
 cabin_materials = Array[String](["rphong8SG1"])
 tail_material = "rphong14SG1"

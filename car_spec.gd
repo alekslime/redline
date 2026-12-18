@@ -21,6 +21,7 @@ extends Resource
 @export var paint_material := "Carpaint"
 @export var tyre_material := "Tyre"
 @export var wheel_materials: Array[String] = ["Tyre", "EXT_RIM", "EXT_Disc"]    ## everything that turns with the wheels
+@export var disc_material := "EXT_Disc"        ## the brake discs among them, which glow when hot; empty = none to see
 @export var shadow_materials: Array[String] = ["Carpaint", "baked_EXT"]         ## the outer shell; the rest casts no shadow
 ## The cabin, by the start of the name: drawn with less detail when seen from outside
 @export var cabin_materials: Array[String] = ["INT_"]

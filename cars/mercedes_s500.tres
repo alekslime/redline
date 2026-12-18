@@ -13,6 +13,7 @@ body_lift = 0.31
 paint_material = "Paint"
 tyre_material = "Tire"
 wheel_materials = Array[String](["Tire", "material", "Rotor", "Plastic_Rim", "Badges_Wheel"])
+disc_material = "Rotor"
 shadow_materials = Array[String](["Paint", "Chassis"])
 tail_material = "Glass_Taillights_Red"
 head_material = "Glass_Inner_Headlights"

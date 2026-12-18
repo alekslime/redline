@@ -12,6 +12,7 @@ body_lift = 0.082
 paint_material = "40239faces"
 tyre_material = "Mtiremaxkumho"
 wheel_materials = Array[String](["Mtiremaxkumho", "803lod0w", "803rotor", "Object0281", "Object0101", "Object0111", "Object0291"])
+disc_material = "803rotor"
 shadow_materials = Array[String](["40239faces", "cockpimottled"])
 cabin_materials = Array[String](["Ope5astrav803cockpi2", "Ope5astrav803cockpir", "Ope5astrav803cockpi1", "Object014", "Object015", "Object022"])
 tail_material = "lod0l266vertices"

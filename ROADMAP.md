@@ -30,7 +30,7 @@
 Both cars keep their speed and brakes as they are (user, 2026-12-17).
 
 ## The big list (user, 2026-12-18: all of it, in this order)
-- [ ] 1. Car look: glowing brake discs, wheel blur, visible body roll and dive
+- [x] 1. Car look: glowing brake discs, wheel blur, visible body roll and dive
 - [ ] 2. Trackside: marshal posts, braking boards, grass, people in the stands
 - [ ] 3. Championship over both circuits with points; time trial medals per car and circuit
 - [ ] 4. Race depth: qualifying, penalties for cutting, tyre wear and pit stops (optional, as wear changes the feel)
@@ -46,7 +46,7 @@ In the user's priority order. One step at a time, each judged by eye.
 - [x] **0. Art direction**: all three, as time-of-day presets. Midday is the default
 - [x] **1. Lighting and atmosphere**: sky, sun, shadows, ambient light, fog; time-of-day presets as exported values
 - [ ] **2. Post-processing, subtle** (built with motion blur, waiting to be judged): tonemapping, gentle bloom, SSAO, soft grading, light FOV push with speed
-- [ ] **3. Car look** (paint, colours and lights done; left: brake discs, body roll, wheel blur): clearcoat paint, reflections, headlights, tail lights, brake glow, wheel spin, suspension, body roll, paint choice
+- [ ] **3. Car look** (built, waiting to be judged): clearcoat paint, reflections, headlights, tail lights, brake glow, wheel spin, suspension, body roll, paint choice
 - [ ] **4. Track look** (surfaces, kerbs, start line and floodlights done; left: trackside): road and kerb materials, tidy trackside, grass and sand clearly different from asphalt
 - [ ] **5. Effects, restrained** (rain done; left: dust off the grass, better smoke): tyre smoke, dust off the grass, optional rain and weather presets
 - [ ] **6. HUD and menus** (menus, garage and HUD built, waiting to be judged; flat speedometer 2026-12-18; countdown and results too): minimal transitions, car select with rotating preview, start countdown, finish screen

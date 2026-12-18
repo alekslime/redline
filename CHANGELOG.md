@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18, step 27: the car comes alive
+- Brake discs heat up with the energy the brakes take out and glow from dark red to orange, the front ones more, then cool in the wind. The Challenger has drums, so nothing shows.
+- The spokes smear into a disc from 25 km/h on, fully from 85 km/h. Each car's smear is measured from its own rim: how much of every ring is metal, its colour and how far out it lies.
+- The body leans out of corners, dives under braking and squats under power: race cars a little, road cars clearly. The roof, bonnet and cockpit cameras move with it.
+- Only looks: lap times are the same to the millisecond, and frame times did not change.
+- All amounts are exported in `car_motion.gd`: Body, Brake discs, Wheel blur.
+
 ## 2026-12-18, step 26: online play
 - Main menu > Online: host a race, or join one by the address the host sees in the lobby. Up to eight players, each with their own car and colour.
 - The host chooses circuit, conditions and laps. Everybody loads them, and the start lights wait until the last one is ready (60 seconds at most).

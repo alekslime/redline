@@ -186,7 +186,7 @@ func _build_shell() -> void:
 		_shell.add_child(hub)
 		_wheels.append(hub)
 		for piece in w.get_children():
-			if piece is MeshInstance3D:
+			if piece is MeshInstance3D and piece.name != &"Smear":
 				_copy(piece, hub, piece.transform, hidden_first)
 	for node in car.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
