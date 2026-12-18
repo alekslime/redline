@@ -56,7 +56,7 @@ const SMOOTHEST := 0.6
 const MOST_METALLIC := 0.3
 
 const LINE_STEP := 4.9          ## metres between two points of the racing line, about
-const GRID_SLOTS := 10
+const GRID_SLOTS := 11          ## nine opponents and two players
 const GRID_FIRST := 20.0        ## metres from the start line to the first car
 const GRID_STEP := 8.0          ## metres between one grid position and the next
 

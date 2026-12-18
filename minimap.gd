@@ -62,7 +62,7 @@ func _draw() -> void:
 	draw_circle(_pts[0], 5.0, Color.WHITE)
 	if rivals:
 		for r in rivals.field:
-			if not r.is_you():
+			if r.car != car:                  # in split screen the other player is a dot too
 				draw_circle(_map(r.car.global_position), 7.0, UiStyle.BLACK, true, -1.0, true)
 				draw_circle(_map(r.car.global_position), 5.0, Color.WHITE, true, -1.0, true)
 	var f := -car.global_transform.basis.z

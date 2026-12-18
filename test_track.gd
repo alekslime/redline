@@ -29,6 +29,11 @@ var _lap_panel: LapPanel
 var rivals: Rivals
 var crashes: Crashes
 var _map: Minimap
+var split: SplitScreen
+## Player two in split screen: car, camera, clock, HUD and effects. Empty when you drive alone.
+var two := {}
+const SPLIT_ROWS := 3             ## cars listed in the standings of a half
+var _standings: StandingsPanel
 var _car_shown := 0         # index into GameSettings.CARS; the garage can show one that is not chosen yet
 
 
@@ -66,29 +71,11 @@ func _ready() -> void:
 		clock = circuit.add_clock(car)
 		clock.spawn()
 
-	var engine_sound := EngineSound.new()
-	engine_sound.car = car
-	add_child(engine_sound)
-
-	var flames := ExhaustFlames.new()
-	flames.car = car
-	flames.engine = engine_sound
-	add_child(flames)
-
-	squeal = TireSqueal.new()
-	squeal.car = car
-	add_child(squeal)
-
-	smoke = TireSmoke.new()
-	smoke.car = car
-	add_child(smoke)
-	dust = GroundDust.new()
-	dust.car = car
-	add_child(dust)
-
-	marks = SkidMarks.new()
-	marks.car = car
-	add_child(marks)
+	var fx := _add_effects(car, null)
+	squeal = fx.squeal
+	smoke = fx.smoke
+	dust = fx.dust
+	marks = fx.marks
 
 	rain = Rain.new()
 	rain.car = car
@@ -114,33 +101,14 @@ func _ready() -> void:
 	menu_cam.target = car
 	add_child(menu_cam)
 
-	hud = CanvasLayer.new()
-	hud.visible = false
-	top_bar = TopBar.new()
-	top_bar.car = car
-	top_bar.squeal = squeal
-	hud.add_child(top_bar)
-
-	if circuit:
-		var laps := LapPanel.new()
-		laps.clock = clock
-		hud.add_child(laps)
-		_lap_panel = laps
-		var map := Minimap.new()
-		map.circuit = circuit
-		map.car = car
-		hud.add_child(map)
-		_map = map
-
-	var aids := DriverAids.new()
-	aids.car = car
-	hud.add_child(aids)
-
-	gauge = Speedometer.new()
-	gauge.car = car
-	hud.add_child(gauge)
-	notice = Notice.new()
-	hud.add_child(notice)
+	var parts := _build_hud(car, clock, 0, squeal)
+	hud = parts.hud
+	top_bar = parts.top_bar
+	gauge = parts.gauge
+	notice = parts.notice
+	_lap_panel = parts.get("laps")
+	_map = parts.get("map")
+	start_lights = parts.get("lights")
 	if circuit:
 		ghost = GhostCar.new()
 		ghost.car = car
@@ -148,28 +116,28 @@ func _ready() -> void:
 		add_child(ghost)
 		_lap_panel.ghost = ghost
 		race = Race.new()
-		race.car = car
-		race.clock = clock
+		race.set_players([car] as Array[Car], [clock] as Array[LapClock])
 		add_child(race)
-		race.announced.connect(notice.say)
+		race.announced.connect(_announce)
 		crashes = Crashes.new()
 		add_child(crashes)
 		crashes.watch(car)
 		rivals = Rivals.new()
 		rivals.car = car
+		rivals.players = [car] as Array[Car]
+		rivals.cameras = [cam] as Array[Camera3D]
 		rivals.circuit = circuit
 		rivals.race = race
 		add_child(rivals)
 		rivals.joined.connect(crashes.watch)
 		_map.rivals = rivals
 		m.rivals = rivals
-		var standings := StandingsPanel.new()
-		standings.rivals = rivals
-		hud.add_child(standings)
-		start_lights = StartLights.new()
+		_standings = parts.standings
+		_standings.rivals = rivals
 		start_lights.race = race
-		hud.add_child(start_lights)
 	add_child(hud)
+	split = SplitScreen.new()
+	add_child(split)
 
 	_apply_look()
 
@@ -225,9 +193,19 @@ func _on_option(key: String, value) -> void:
 			top_bar.use_mph = value
 		"look":
 			_show_look(value)
-		"blur": atmosphere.set_motion_blur(value)
+		"blur": atmosphere.set_motion_blur(0 if split.is_open() else value)
 		"quality": atmosphere.set_quality(value)
 		"resolution": atmosphere.set_resolution(GameSettings.resolution)
+	if not two.is_empty():               # the settings are for both players
+		match key:
+			"tc": two.car.tc_on = value
+			"abs": two.car.abs_on = value
+			"esp": two.car.esp_on = value
+			"manual": two.car.manual = value
+			"mph":
+				two.gauge.use_mph = value
+				two.top_bar.use_mph = value
+	split.sync()
 
 
 ## A lap time only means something against the same car in the same weather.
@@ -264,6 +242,9 @@ func _on_camera(label: String) -> void:
 ## Which camera films the car, and whether the HUD is there. The pause menu keeps the race in view.
 func _on_view(view: MenuSystem.View) -> void:
 	hud.visible = view == MenuSystem.View.NONE
+	if not two.is_empty():
+		two.hud.visible = hud.visible
+		_show_split(view == MenuSystem.View.NONE or view == MenuSystem.View.PAUSE)
 	if photo.is_open() and view != MenuSystem.View.PHOTO:
 		photo.close()
 	match view:
@@ -272,8 +253,10 @@ func _on_view(view: MenuSystem.View) -> void:
 			photo.circuit = circuit
 			photo.open()
 		MenuSystem.View.NONE, MenuSystem.View.PAUSE:
-			cam.make_current()
+			if not split.is_open():
+				cam.make_current()
 		MenuSystem.View.MAIN:
+			_drop_player_two()
 			menu_cam.show_shot("main", not menu_cam.current)
 		MenuSystem.View.CONDITIONS:
 			menu_cam.show_shot("conditions")
@@ -297,6 +280,12 @@ func _apply_look() -> void:
 	car.set_headlights(l.headlights)
 	if rivals:
 		rivals.set_weather(l.wetness, l.headlights)
+	if not two.is_empty():
+		two.rain.set_amount(l.rain)
+		two.fx.smoke.wet = l.wetness > 0.5
+		two.fx.dust.wet = l.wetness > 0.5
+		two.car.wetness = l.wetness
+		two.car.set_headlights(l.headlights)
 	if circuit:
 		circuit.set_wetness(l.wetness)
 		circuit.set_window_glow(l.window_glow)
@@ -311,6 +300,10 @@ func _process(_delta: float) -> void:
 ## Puts the car back on the grid and the clock at zero, without loading everything again.
 func _to_grid() -> void:
 	marks.clear()
+	if not two.is_empty():
+		two.fx.marks.clear()
+		two.clock.restart()
+		two.cam.snap_to_target()
 	if circuit:
 		clock.restart()
 	else:
@@ -327,11 +320,18 @@ func _begin() -> void:
 	if race:
 		race.start(GameSettings.LAP_CHOICES[GameSettings.race_length])
 		start_lights.reset()
+		if not two.is_empty():
+			(two.lights as StartLights).reset()
 
 
 ## With opponents the grid has to be filled first, behind the black screen.
 func _on_start() -> void:
-	if rivals and GameSettings.rival_count() > 0:
+	if GameSettings.players == 2 and two.is_empty() and circuit:
+		menu.show_cover("Getting the cars ready")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_add_player_two()
+	if rivals and (GameSettings.rival_count() > 0 or not two.is_empty()):
 		_restart()
 	else:
 		_begin()
@@ -342,17 +342,17 @@ func _restart() -> void:
 	menu.show_cover("Getting the cars ready" if GameSettings.rival_count() > 0 and GameSettings.opponents > 0 else "")
 	if race:
 		race.stop()
-	car.held = true
+	_hold(true)
 	if rivals:
 		rivals.leave()
-		ghost.silent = GameSettings.rival_count() > 0
+		ghost.silent = GameSettings.rival_count() > 0 or not two.is_empty()     # in split screen it would confuse
 		if ghost.silent:
 			await rivals.line_up(GameSettings.rival_count(), GameSettings.level)
 	_to_grid()
 	await _settle()
 	if rivals and rivals.active():
 		rivals.ready_to_start()
-	car.held = false
+	_hold(false)
 	_begin()
 	menu.fade_cover()
 
@@ -376,6 +376,164 @@ func _settle() -> void:
 	for i in 50:
 		await get_tree().physics_frame
 	cam.snap_to_target()
+	if not two.is_empty():
+		two.cam.snap_to_target()
+
+
+func _hold(on: bool) -> void:
+	car.held = on
+	if not two.is_empty():
+		two.car.held = on
+
+
+## Engine sound, exhaust flames, tyre squeal, smoke, dust and skid marks of one car.
+func _add_effects(c: Car, film: Camera3D) -> Dictionary:
+	var engine_sound := EngineSound.new()
+	engine_sound.car = c
+	engine_sound.cam = film
+	add_child(engine_sound)
+	var flames := ExhaustFlames.new()
+	flames.car = c
+	flames.engine = engine_sound
+	add_child(flames)
+	var sq := TireSqueal.new()
+	sq.car = c
+	add_child(sq)
+	var sm := TireSmoke.new()
+	sm.car = c
+	add_child(sm)
+	var du := GroundDust.new()
+	du.car = c
+	add_child(du)
+	var mk := SkidMarks.new()
+	mk.car = c
+	add_child(mk)
+	return {"engine": engine_sound, "flames": flames, "squeal": sq, "smoke": sm, "dust": du, "marks": mk}
+
+
+## The HUD of one player, in a layer of its own (split screen moves it into that player's half).
+func _build_hud(c: Car, k: LapClock, player: int, sq: TireSqueal) -> Dictionary:
+	var layer := CanvasLayer.new()
+	layer.visible = false
+	var out := {"hud": layer}
+	var bar := TopBar.new()
+	bar.car = c
+	bar.squeal = sq
+	layer.add_child(bar)
+	out.top_bar = bar
+	if circuit:
+		var laps := LapPanel.new()
+		laps.clock = k
+		layer.add_child(laps)
+		out.laps = laps
+		var map := Minimap.new()
+		map.circuit = circuit
+		map.car = c
+		layer.add_child(map)
+		out.map = map
+	var aids := DriverAids.new()
+	aids.car = c
+	layer.add_child(aids)
+	var g := Speedometer.new()
+	g.car = c
+	layer.add_child(g)
+	out.gauge = g
+	var n := Notice.new()
+	layer.add_child(n)
+	out.notice = n
+	if circuit:
+		var standings := StandingsPanel.new()
+		standings.player = player
+		standings.rivals = rivals
+		layer.add_child(standings)
+		out.standings = standings
+		var lights := StartLights.new()
+		lights.race = race
+		layer.add_child(lights)
+		out.lights = lights
+	bar.use_mph = GameSettings.use_mph
+	g.use_mph = GameSettings.use_mph
+	return out
+
+
+## Builds player two: their car behind yours on the grid, a camera, sounds, effects, lap clock and HUD.
+func _add_player_two() -> void:
+	var c := Car.new()
+	c.player = 1
+	c.spec = load(GameSettings.CARS[GameSettings.car2])
+	var paint := GameSettings.paint_of_two()
+	c.paint_color = GameSettings.colours(c.spec)[paint][1]
+	c.design = GameSettings.design(c.spec, paint)
+	add_child(c)
+	var k := circuit.add_clock(c, 1)
+	k.spawn()
+	var film := ChaseCamera.new()
+	film.target = c
+	film.circuit = circuit
+	add_child(film)
+	film.set_mode(GameSettings.camera)
+	var fx := _add_effects(c, film)
+	var wet := Rain.new()
+	wet.car = c
+	wet.cam = film
+	wet.quiet = true
+	add_child(wet)
+	var parts := _build_hud(c, k, 1, fx.squeal)
+	add_child(parts.hud)
+	film.view_changed.connect((parts.notice as Notice).say)
+	(parts.map as Minimap).rivals = rivals
+	crashes.watch(c)
+	c.tc_on = GameSettings.tc
+	c.abs_on = GameSettings.abs_aid
+	c.esp_on = GameSettings.esp
+	c.manual = GameSettings.manual
+	two = parts
+	two.car = c
+	two.clock = k
+	two.cam = film
+	two.rain = wet
+	two.fx = fx
+	_standings.rows = SPLIT_ROWS      # half the height: a full list would cover the map
+	(parts.standings as StandingsPanel).rows = SPLIT_ROWS
+	race.set_players([car, c] as Array[Car], [clock, k] as Array[LapClock])
+	rivals.players = [car, c] as Array[Car]
+	rivals.cameras = [cam, film] as Array[Camera3D]
+	_apply_look()
+
+
+## Back to one player: everything of player two goes.
+func _drop_player_two() -> void:
+	if two.is_empty():
+		return
+	_show_split(false)
+	race.set_players([car] as Array[Car], [clock] as Array[LapClock])
+	rivals.players = [car] as Array[Car]
+	rivals.cameras = [cam] as Array[Camera3D]
+	circuit.clocks.erase(two.clock)
+	_standings.rows = 0
+	for n: Node in [two.car, two.clock, two.cam, two.rain, two.hud] + (two.fx as Dictionary).values():
+		n.queue_free()
+	two = {}
+
+
+## Split screen on while player two races or the race is paused; off for the menus, results and photos.
+func _show_split(on: bool) -> void:
+	if on == split.is_open():
+		return
+	if on:
+		split.open([[cam, hud], [two.cam, two.hud]])
+		atmosphere.set_motion_blur(0)       # it keeps one car sharp, and the world has only one
+	else:
+		split.close()
+		cam.make_current()
+		atmosphere.set_motion_blur(GameSettings.motion_blur)
+
+
+func _announce(words: String, who: int) -> void:
+	if who <= 0:
+		notice.say(words)
+	if who != 0 and not two.is_empty():
+		(two.notice as Notice).say(words)
 
 
 func _build_world() -> void:
