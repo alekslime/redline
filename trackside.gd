@@ -8,6 +8,7 @@ extends Node3D
 var crowd: Crowd
 var boards: BrakingBoards
 var posts: MarshalPosts
+var grass: GrassBlades
 var _quality := 2
 var _rain := 0.0
 
@@ -22,14 +23,20 @@ func _ready() -> void:
 	posts = MarshalPosts.new()
 	posts.circuit = circuit
 	add_child(posts)
+	grass = GrassBlades.new()
+	grass.circuit = circuit
+	add_child(grass)
 	set_quality(GameSettings.quality)
 
 
 func set_quality(level: int) -> void:
 	_quality = level
 	crowd.thin_out(_quality, _rain)
+	grass.set_quality(level)
 
 
-func set_rain(amount: float) -> void:
+## `amount` of falling rain, and how wet the ground is.
+func set_rain(amount: float, wetness: float) -> void:
+	grass.set_wetness(wetness)
 	_rain = clampf(amount, 0.0, 1.0)
 	crowd.thin_out(_quality, _rain)
