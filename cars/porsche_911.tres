@@ -11,6 +11,7 @@ body_lift = 0.1
 paint_material = "CarPaint_flake"
 tyre_material = "EXT_Tyre"
 wheel_materials = Array[String](["EXT_Tyre", "RIM", "EXT_disc"])
+disc_material = "EXT_disc"
 shadow_materials = Array[String](["CarPaint", "Carbonblack"])
 cabin_materials = Array[String](["INT_", "int_", "Smooth_plastic", "Seat_leather", "Carpet", "RIM_chrome.001"])
 tail_material = "Tailght_EMISSIVE"

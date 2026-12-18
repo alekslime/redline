@@ -11,6 +11,7 @@ lap_seconds = 156.5
 paint_material = "Body"
 tyre_material = "tire"
 wheel_materials = Array[String](["tire", "material", "BlackMetal"])
+disc_material = ""
 shadow_materials = Array[String](["Body", "Leather"])
 tail_material = "RearLights"
 head_material = "FrontLight"

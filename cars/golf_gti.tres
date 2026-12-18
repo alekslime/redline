@@ -12,6 +12,7 @@ body_lift = 0.261
 paint_material = "carpaint"
 tyre_material = "tire"
 wheel_materials = Array[String](["tire", "material", "disk", "badges"])
+disc_material = "disk"
 shadow_materials = Array[String](["carpaint", "plasti"])
 cabin_materials = Array[String](["internal"])
 tail_material = "red_glass"

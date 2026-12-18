@@ -160,7 +160,7 @@ func _keep_clear(from: Vector3, to: Vector3) -> Vector3:
 func _ride(offset: Vector3, tilt: float, view_fov: float, back: bool) -> void:
 	fov = view_fov
 	var turn := Basis(Vector3.UP, PI if back else 0.0) * Basis(Vector3.RIGHT, deg_to_rad(tilt))
-	global_transform = target.global_transform * Transform3D(turn, offset)
+	global_transform = target.global_transform * target.motion.lean * Transform3D(turn, offset)     # fixed to the body, which leans
 
 
 func _film_trackside(delta: float) -> void:

@@ -145,6 +145,7 @@ var in_reverse := false
 var tc_active := false                        ## true while an aid is stepping in (the HUD reads these)
 var abs_active := false
 var esp_active := false
+var motion: CarMotion                         ## the body on its springs, hot discs, blurred wheels
 var _shift_timer := 0.0
 
 const LIVERY_OFFSET := Vector3(0.001, -0.002, 0.0)    ## from the model file (KHR_texture_transform), with CarSpec.livery_scale
@@ -235,6 +236,9 @@ func _build() -> void:
 	_setup_paint(m)
 	_setup_tail_lights(m)
 	_setup_headlights(m)
+	motion = CarMotion.new()
+	add_child(motion)
+	motion.setup(self, m)
 	_add_under_shadow()
 	if light:
 		_slim_down(m)

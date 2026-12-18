@@ -11,6 +11,7 @@ body_lift = 0.221
 paint_material = "Material_169.001$"
 tyre_material = "Material_169.001_8$"
 wheel_materials = Array[String](["Material_169.001_8$", "Material_169.001_9$", "Material_169.001_24$", "Material_169.001_13$", "Material_169.001_12$", "Material_169.001_7$"])
+disc_material = "Material_169.001_7$"
 shadow_materials = Array[String](["Material_169.001$", "Material_169.001_5$", "Material_169.001_4$", "Material_169.001_0$"])
 cabin_materials = Array[String](["Material_169.001_11", "Material_169.001_14", "Material_169.001_18", "Material_169.001_3"])
 tail_material = "Material_169.001_20_Rear"
