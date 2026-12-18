@@ -173,6 +173,7 @@ var _moved := 2                        ## steps in which a jump in speed means i
 
 func _ready() -> void:
 	_ensure_inputs()
+	add_to_group(&"cars")
 	can_sleep = false
 	var slick := PhysicsMaterial.new()
 	slick.friction = body_friction
