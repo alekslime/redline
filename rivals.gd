@@ -16,6 +16,7 @@ var cameras: Array[Camera3D] = []        ## the players' cameras (test_track.gd 
 @export var skills: Array[float] = [0.8, 0.9, 0.99]
 @export var pace_to_skill := 2.1         ## measured: 10 % less skill makes a lap 5 % longer
 @export var spread := 0.03               ## how much slower the last opponent is than the first
+@export var form := 4.0                  ## championship: places a driver can be better or worse on the day
 @export var nerves: Array[float] = [0.45, 0.75, 0.9]     ## how often they risk something
 
 @export_group("Sound")
@@ -99,7 +100,9 @@ func line_up(count: int, level: int) -> void:
 		r.name = NAMES[i]
 		r.driver = c.driver if c.driver else RacingDriver.new(c, circuit)
 		c.driver = r.driver
-		r.driver.skill = minf((skills[level] - spread * i / maxf(count - 1, 1)) * _hold_back(c.spec), 1.0)
+		# Over a season everybody has good and bad days, or the first driver would win every race
+		var rank := clampf(i + randf_range(-form, form), 0.0, count - 1) if GameSettings.mode == GameSettings.Mode.CHAMPIONSHIP else float(i)
+		r.driver.skill = minf((skills[level] - spread * rank / maxf(count - 1, 1)) * _hold_back(c.spec), 1.0)
 		r.driver.nerve = clampf(nerves[level] + randf_range(-0.2, 0.2), 0.0, 1.0)
 		r.driver.me = r
 		r.driver.field = field
@@ -204,7 +207,10 @@ func _choose_cars(count: int) -> Array[CarSpec]:
 	if GameSettings.opponents == 0:
 		return out
 	var pool := GameSettings.opponent_cars(car.spec)
+	if GameSettings.mode == GameSettings.Mode.CHAMPIONSHIP:
+		seed(Championship.dice)          # the same drivers in the same cars, race after race
 	pool.shuffle()
+	randomize()
 	for i in count:
 		out.append(load(GameSettings.CARS[pool[i % pool.size()]]))
 	out.sort_custom(func(a: CarSpec, b: CarSpec) -> bool: return a.lap_seconds < b.lap_seconds)
