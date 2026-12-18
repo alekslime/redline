@@ -1,0 +1,51 @@
+extends SceneTree
+## Lets the computer drive two laps with every car on one circuit, dry, in the rain and in the snow, and prints the
+## best ones for LapTargets.TIMES (lap_targets.gd), which the medals are made from. Takes about twenty minutes.
+## Run it again when the physics or the racing line change:
+##   godot --headless --fixed-fps 60 --path . -s tools/measure_laps.gd -- track=0 > laps.txt
+
+const LOOKS := {"dry": 0, "wet": 4, "snow": 5}
+const LAPS := 2
+const PATIENCE := 60 * 900          ## steps before a car that is stuck is given up
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	GameSettings.load_all()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("track="):
+			GameSettings.track = int(a.trim_prefix("track="))
+	GameSettings.race_length = 0
+	GameSettings.rivals = 0
+	GameSettings.save_all()             # the scene reads them again; use an XDG_DATA_HOME of its own
+	change_scene_to_file("res://node_3d.tscn")
+	while current_scene == null or current_scene.get("net") == null or current_scene.net.car == null:
+		await process_frame
+	var g := current_scene
+	for i in GameSettings.CARS.size():
+		var line := "\t\t\"%s\": {" % GameSettings.CARS[i].get_file().get_basename()
+		for road: String in LOOKS:
+			GameSettings.car = i
+			g._show_car(i)
+			g._show_look(LOOKS[road])
+			g.menu.start_game()
+			g._to_grid()
+			g.clock.best_time = -1.0
+			g.race.start(0)
+			var driver := RacingDriver.new(g.car, g.circuit)
+			g.car.driver = driver
+			var steps := 0
+			var upright := 1.0
+			while g.clock.lap <= LAPS and steps < PATIENCE:
+				await physics_frame
+				steps += 1
+				upright = minf(upright, g.car.global_basis.y.y)
+			g.car.driver = null
+			line += "%s = %.1f, " % [road, g.clock.best_time]
+			if upright < 0.8:
+				print("LEANED %s %s %.2f" % [g.car.spec.label, road, upright])
+		print(line.trim_suffix(", ") + "},")
+	quit()

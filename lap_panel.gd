@@ -15,6 +15,9 @@ const W := 270.0
 @export var sector_bar_height := 3.0          ## the three bars along the bottom edge of the panel
 @export var sector_gap := 6.0
 
+## The next medal, in practice and time trials: [name, seconds, colour]; empty = none
+var goal: Array = []
+
 var _shown_gap := 0.0
 var _med: Font
 var _bold: Font
@@ -70,8 +73,13 @@ func _draw() -> void:
 	var fresh := clock.best_time >= 0.0 and clock.best_time == clock.last_time
 	_row(78, "BEST", clock.best_time, fresh)
 	_row(112, "LAST", clock.last_time, false)
+	var y := 146.0
+	if not goal.is_empty():
+		_row(y, goal[0], goal[1], false)
+		draw_circle(Vector2(W - 148.0, y + 15.0), 6.0, goal[2], true, -1.0, true)
+		y += 34.0
 	if ghost and ghost.gap_known:
-		_gap_row(146)
+		_gap_row(y)
 
 
 ## The three bars under the running time, and the last sector against the best at the top right.
