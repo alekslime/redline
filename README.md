@@ -17,7 +17,9 @@ A racing game at Silverstone and Suzuka, made with Godot 4.8.
 | ![Cockpit](screenshots/cockpit.jpg) | ![Trackside](screenshots/trackside.jpg) |
 | ![Opel Zafira](screenshots/zafira.jpg) | ![Opel Zafira on track](screenshots/zafira_race.jpg) |
 | ![Suzuka](screenshots/suzuka.jpg) | ![Suzuka, under the bridge](screenshots/suzuka_bridge.jpg) |
-| ![Main menu](screenshots/menu_main.jpg) | ![Garage](screenshots/menu_garage.jpg) |
+| ![Snow](screenshots/snow.jpg) | ![Snow at night](screenshots/snow_night.jpg) |
+| ![Main menu](screenshots/menu_main.jpg) | ![Car selection](screenshots/menu_garage.jpg) |
+| ![Championship](screenshots/menu_championship.jpg) | ![Time and weather](screenshots/menu_weather.jpg) |
 
 ## Circuits
 Choose one at the top of the race screen: Silverstone (2024 layout) or Suzuka (2001 layout, with its bridge where the track crosses itself).
@@ -25,7 +27,7 @@ Choose one at the top of the race screen: Silverstone (2024 layout) or Suzuka (2
 To add a circuit, copy a file in `tracks/`, point it at the model and a racing line (see `tools/make_line_suzuka.py`), map the model's material names onto the known surfaces in `Circuit.ALIASES`, and add it to `TRACKS` in `game_settings.gd`.
 
 ## Cars
-Choose one in the garage (up and down switch between cars and paint).
+Choose one in the garage (up and down switch between cars and paint). Every car has a race livery.
 
 | | Drive | Power | Top speed |
 |---|---|---|---|
@@ -45,7 +47,7 @@ On the race screen opponents drive your car, cars of your class (race or road ca
 To add a car, copy a file in `cars/`, fill in its numbers (explained in `car_spec.gd`, measure `lap_seconds` with a computer lap) and add it to `CARS` in `game_settings.gd`.
 
 ## Best laps
-The game saves the best lap of every car, dry and wet, and shows it as a see-through ghost to race against.
+The game saves the best lap of every car, dry, wet and in snow, and shows it as a see-through ghost to race against.
 
 ## Controls
 All keys can be changed in Settings > Controls.

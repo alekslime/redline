@@ -22,6 +22,10 @@ const SHOTS := [
 	["zafira", 1, 3, 12, 0.0, Vector3(4.0, 1.2, -4.6), 42.0, false, 1],
 	["zafira_race", 0, 4, 12, 40.0, "game", 0.0, true, 1],
 	["menu_garage", 2, 6, -4, 0.0, "show_garage", 0.0, false],
+	["snow", 5, 6, 150, 40.0, "game", 0.0, true],
+	["snow_night", 11, 7, 30, 35.0, Vector3(-3.2, 1.0, -6.0), 42.0, false, 4],
+	["menu_weather", 8, 6, -4, 0.0, "show_weather", 0.0, false],
+	["menu_championship", 1, 6, -4, 0.0, "show_championship", 0.0, false],
 	["menu_settings", 1, 1, -4, 0.0, "show_settings", 0.0, false],
 	["menu_pause", 1, 1, 440, 30.0, "show_pause", 0.0, false],
 	# Taken on Suzuka (CAP_TRACK=1); the ones above on Silverstone
