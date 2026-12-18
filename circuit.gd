@@ -73,6 +73,7 @@ var _gate_dir := PackedVector3Array()
 var _split_gates := PackedInt32Array()  # the gates where sectors 2 and 3 start
 var _min_y := 0.0
 var _solid_count := 0
+var _parts := {}                       # material name -> its meshes
 var _ground: Array[ShaderMaterial] = []
 var _wet := {}                         # material -> its dry roughness
 var _windows: Array[BaseMaterial3D] = []
@@ -117,6 +118,8 @@ func _load_model() -> void:
 			continue
 		var mat := tiles[0].get_active_material(0)
 		var mname := surface(mat.resource_name) if mat else ""
+		if mat:
+			_parts.get_or_add(mat.resource_name.to_lower(), []).append_array(tiles)
 		_dress(tiles, mat as BaseMaterial3D, mname)
 		if not whole.has_meta(&"solid"):
 			continue
@@ -179,6 +182,15 @@ func _dress(tiles: Array[MeshInstance3D], mat: BaseMaterial3D, mname: String) ->
 	for key in WINDOWS:
 		if mname.begins_with(key) and not _windows.has(mat):
 			_windows.append(mat)
+
+
+## All meshes whose material name starts with this.
+func parts(material_name: String) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for key: String in _parts:
+		if key == material_name or key.begins_with(material_name + "."):
+			out.append_array(_parts[key])
+	return out
 
 
 func set_wetness(w: float) -> void:
