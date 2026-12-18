@@ -16,6 +16,8 @@ trap 'rm -rf "$tmp"' EXIT
 # Own config and data folders, so neither the desktop's nor the game's saved settings are touched.
 mkdir -p "$tmp/config" "$tmp/data" "$tmp/cache"
 export XDG_CONFIG_HOME=$tmp/config XDG_DATA_HOME=$tmp/data XDG_CACHE_HOME=$tmp/cache GSETTINGS_BACKEND=memory GVFS_DISABLE_FUSE=1
+# The NVIDIA driver and the headless compositor can wait for each other for ever (seen with split screen).
+export __NV_DISABLE_EXPLICIT_SYNC=1
 # VSync off, so the printed frame times are not rounded up to the monitor rate.
 mkdir -p "$tmp/data/godot/app_userdata/racing"
 printf '[video]\nvsync=false\nmsaa=%s\nlook=%s\nquality=%s\nresolution=%s\n[race]\ntrack=%s\n' "${CAP_MSAA:-1}" "${CAP_LOOK:-0}" "${CAP_QUALITY:-2}" "${CAP_RES:-100}" "${CAP_TRACK:-0}" >"$tmp/data/godot/app_userdata/racing/settings.cfg"
