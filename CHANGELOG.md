@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18, step 23: sector times
+- Every lap falls into three sectors of about the same length. Three thin bars under the running time fill as you drive: white for a sector faster than your best, red for a slower one. For four seconds after each one the difference shows at the top right ("S2 +0.214"); the first time round it shows the sector time itself.
+- Best sectors are kept from the laps that count, since the game started.
+- Checked on both circuits: the three sectors add up to the lap time to the thousandth.
+- Set in `lap_panel.gd` under Sectors: how long the difference stays, the height of the bars and the gap between them.
+
 ## 2026-12-18, step 22: Suzuka
 - A second circuit: Suzuka, 2001 layout, figure of eight with the bridge. Choose it at the top of the race screen; the game builds the world again behind the black screen and comes back to the race screen. The choice is saved.
 - Its racing line is 5,804 m long (the real lap is 5,807 m), made from the road itself by `tools/make_line_suzuka.py`. The model had holes in the asphalt on three straights; `tools/fix_suzuka.py` fills them.
