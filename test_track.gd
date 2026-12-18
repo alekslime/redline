@@ -18,6 +18,7 @@ var smoke: TireSmoke
 var dust: GroundDust
 var floodlights: TrackLights
 var trackside: Trackside
+var showroom: Showroom
 var marks: SkidMarks
 var menu_cam: MenuCamera
 var hud: CanvasLayer
@@ -110,6 +111,8 @@ func _ready() -> void:
 	menu_cam = MenuCamera.new()
 	menu_cam.target = car
 	add_child(menu_cam)
+	showroom = Showroom.new()
+	add_child(showroom)
 
 	var parts := _build_hud(car, clock, 0, squeal)
 	hud = parts.hud
@@ -351,6 +354,7 @@ func _on_view(view: MenuSystem.View) -> void:
 		_show_split(view == MenuSystem.View.NONE or view == MenuSystem.View.PAUSE)
 	if photo.is_open() and view != MenuSystem.View.PHOTO:
 		photo.close()
+	_enter_showroom(view == MenuSystem.View.GARAGE)
 	match view:
 		MenuSystem.View.PHOTO:
 			photo.car = car
@@ -367,8 +371,27 @@ func _on_view(view: MenuSystem.View) -> void:
 		MenuSystem.View.RESULTS:
 			menu_cam.show_shot("results", true)
 		MenuSystem.View.GARAGE:
-			menu_cam.show_shot("garage")
+			menu_cam.show_shot("garage", true)
 			car.set_cabin_detail(true)
+
+
+## The garage is a room of its own: the circuit, its weather and the sky are gone while it is open.
+func _enter_showroom(on: bool) -> void:
+	if on == showroom.visible:
+		return
+	if circuit:
+		circuit.visible = not on
+		trackside.visible = not on
+	atmosphere.go_inside(showroom.environment if on else null)
+	if on:
+		rain.set_amount(0.0)
+		if circuit:
+			floodlights.set_energy(0.0)
+		car.set_headlights(false)
+		showroom.open(car)
+	else:
+		showroom.close()
+		_apply_look()
 
 
 ## The parts of a look that live outside the sky: rain, wet ground and lamps.

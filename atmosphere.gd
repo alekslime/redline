@@ -44,6 +44,7 @@ var _compositor := Compositor.new()
 var _env := Environment.new()
 var _sun := DirectionalLight3D.new()
 var _sky_mat := ShaderMaterial.new()
+var _world := WorldEnvironment.new()
 
 
 func _ready() -> void:
@@ -60,10 +61,9 @@ func _ready() -> void:
 	_env.fog_enabled = true
 	_env.fog_sky_affect = 0.0       # the sky has its own haze at the horizon
 	_env.adjustment_enabled = true
-	var world := WorldEnvironment.new()
-	world.environment = _env
-	world.compositor = _compositor
-	add_child(world)
+	_world.environment = _env
+	_world.compositor = _compositor
+	add_child(_world)
 
 	_sun.shadow_enabled = true
 	add_child(_sun)
@@ -78,6 +78,12 @@ func _ready() -> void:
 	set_quality(GameSettings.quality)
 	set_resolution(GameSettings.resolution)
 	set_look(GameSettings.look)
+
+
+## Indoors: another environment and no sun (the showroom). null = outside again.
+func go_inside(room: Environment) -> void:
+	_world.environment = room if room else _env
+	_sun.visible = room == null
 
 
 func set_look(index: int) -> void:
