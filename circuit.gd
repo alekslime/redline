@@ -63,6 +63,11 @@ const WET := ["groove", "curb", "walls", "jersey", "barriers"]
 const NO_SHADOW := ["asph", "grass", "top2", "sand", "groove", "curb", "cameraman", "misc", "hotellogo", "adv_add", "flag", "distanz"]
 ## Glass that lights up at night.
 const WINDOWS := ["hotel.glasses", "newbridge.glasses"]
+## Leaves drawn cut out instead of blended: soft blended edges show a pale rim against a dark sky (night, rain),
+## and blended leaves can be drawn in the wrong order behind each other.
+const CUT_OUT := ["merged_materials"]
+const LEAF_ROUGHNESS := 0.95
+const LEAF_SPECULAR := 0.1            ## leaves that shine catch the sky at a low angle and turn pale blue far away
 ## Outdoor metal is dull. Smoother or more metallic than this, the sun flashes on it in white blobs. Not for glass.
 const SMOOTHEST := 0.6
 const MOST_METALLIC := 0.3
@@ -181,6 +186,14 @@ func _dress(tiles: Array[MeshInstance3D], mat: BaseMaterial3D, mname: String) ->
 			mi.set_surface_override_material(0, sm)
 		_ground.append(sm)
 		return
+	for key in CUT_OUT:
+		if mname.begins_with(key):
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			mat.alpha_scissor_threshold = 0.5
+			mat.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
+			mat.roughness = LEAF_ROUGHNESS       # the model asks for no shine, which Godot does not read
+			mat.metallic_specular = LEAF_SPECULAR
+			return
 	if not mname.contains("glass") and mname != "top2_refl.001":
 		mat.roughness = maxf(mat.roughness, SMOOTHEST)
 		mat.metallic = minf(mat.metallic, MOST_METALLIC)
