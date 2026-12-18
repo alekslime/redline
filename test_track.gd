@@ -20,6 +20,7 @@ var marks: SkidMarks
 var menu_cam: MenuCamera
 var hud: CanvasLayer
 var notice: Notice
+var photo: PhotoMode
 var ghost: GhostCar             ## only on the circuit
 var race: Race                  ## only on the circuit
 var start_lights: StartLights
@@ -104,6 +105,8 @@ func _ready() -> void:
 	cam.make_current()
 	cam.snap_to_target()
 
+	photo = PhotoMode.new()
+	add_child(photo)
 	menu_cam = MenuCamera.new()
 	menu_cam.target = car
 	add_child(menu_cam)
@@ -258,7 +261,13 @@ func _on_camera(label: String) -> void:
 ## Which camera films the car, and whether the HUD is there. The pause menu keeps the race in view.
 func _on_view(view: MenuSystem.View) -> void:
 	hud.visible = view == MenuSystem.View.NONE
+	if photo.is_open() and view != MenuSystem.View.PHOTO:
+		photo.close()
 	match view:
+		MenuSystem.View.PHOTO:
+			photo.car = car
+			photo.circuit = circuit
+			photo.open()
 		MenuSystem.View.NONE, MenuSystem.View.PAUSE:
 			cam.make_current()
 		MenuSystem.View.MAIN:
