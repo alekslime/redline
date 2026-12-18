@@ -24,7 +24,7 @@ finishes = {
 "rphong15SG1": [Color(0.1, 0.1, 0.1, 1), 0.0, 0.92]
 }
 has_livery = false
-own_paints = [["Firenze red", Color(0.42, 0.014, 0.02, 1)], ["Fuji white", Color(0.86, 0.87, 0.87, 1)], ["Colima lime", Color(0.36, 0.5, 0.03, 1)], ["Mauritius blue", Color(0.015, 0.2, 0.42, 1)], ["Ipanema sand", Color(0.46, 0.4, 0.3, 1)], ["Orkney grey", Color(0.13, 0.135, 0.145, 1)], ["Santorini black", Color(0.008, 0.008, 0.01, 1)]]
+own_paints = [["Firenze red", Color(0.42, 0.014, 0.02, 1)], ["Fuji white", Color(0.86, 0.87, 0.87, 1)], ["Colima lime", Color(0.36, 0.5, 0.03, 1)], ["Mauritius blue", Color(0.015, 0.2, 0.42, 1)], ["Ipanema sand", Color(0.46, 0.4, 0.3, 1)], ["Orkney grey", Color(0.13, 0.135, 0.145, 1)], ["Santorini black", Color(0.008, 0.008, 0.01, 1)], ["Night and day", Color(0.003, 0.008, 0.034, 1), "res://liveries/wraps/range_rover_evoque.webp"]]
 under_shadow_size = Vector2(2.5, 5.0)
 sharp_box = AABB(-1.15, 0.22, -2.4, 2.3, 1.6, 4.8)
 headlight_position = Vector3(0.66, 0.95, -2.0)

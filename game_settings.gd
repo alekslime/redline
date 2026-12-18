@@ -210,7 +210,7 @@ static func load_all() -> void:
 	car2 = clampi(int(cfg.get_value("car", "model_p2", car2)), 0, CARS.size() - 1)
 	paints[0] = clampi(int(cfg.get_value("car", "paint", 0)), 0, PAINTS.size() - 1)
 	for i in range(1, CARS.size()):
-		paints[i] = clampi(int(cfg.get_value("car", "paint_%d" % i, paints[i])), 0, PAINTS.size() - 1)
+		paints[i] = clampi(int(cfg.get_value("car", "paint_%d" % i, paints[i])), 0, colours(load(CARS[i])).size() - 1)
 	player_name = str(cfg.get_value("online", "name", "DRIVER")).left(12)
 	last_address = str(cfg.get_value("online", "address", ""))
 	keys = {}

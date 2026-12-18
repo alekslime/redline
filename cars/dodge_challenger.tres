@@ -21,6 +21,7 @@ finishes = {
 "tire": [Color(0.1, 0.1, 0.1, 1), 0.0, 0.92]
 }
 has_livery = false
+own_paints = [["Carbon black", Color(0.01, 0.01, 0.012, 1)], ["Deep red", Color(0.6, 0.02, 0.04, 1)], ["Pearl white", Color(0.9, 0.9, 0.88, 1)], ["Silver", Color(0.6, 0.61, 0.63, 1)], ["Midnight blue", Color(0.04, 0.11, 0.32, 1)], ["Racing green", Color(0.02, 0.2, 0.11, 1)], ["Trans Am", Color(0.55, 0.054, 0.002, 1), "res://liveries/wraps/dodge_challenger.webp"]]
 under_shadow_size = Vector2(2.6, 5.5)
 sharp_box = AABB(-1.1, 0.22, -2.6, 2.2, 1.25, 5.2)
 headlight_position = Vector3(0.68, 0.7, -2.3)
