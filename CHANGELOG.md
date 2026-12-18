@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-18, step 25: split screen and gamepads
+- Main menu > Split screen: two players, player one in the top half and player two in the bottom half. Each has a camera, HUD, lap times and car of their own; player two's car is chosen at the top of the race screen. Up to nine opponents can join.
+- Player one drives with W A S D, player two with the arrow keys and Enter for the handbrake. All of it can be changed on the controls page.
+- Gamepads work, alone and in split screen: triggers, left stick, A handbrake, bumpers to shift, Y camera, right stick pressed to look back, X flip, Back to the track, Start pause. With one gamepad player two has it; with two, each player has one.
+- Once one player has finished, the other has 45 seconds left (`finish_grace` in `race.gd`). The results name the player who won.
+- In split screen the standings list the three cars around you, motion blur is off and there is no ghost.
+- Frame time on the Quadro M3000M, High, 1080p, 11 cars: 22 to 29 ms by day, 32 to 38 ms at night and in rain.
+- Set in `split_screen.gd`: HUD size in a half, width and colour of the line between them.
+
 ## 2026-12-18, step 24: photo mode
 - Pause menu > Photo mode: the HUD goes away and a free camera circles the frozen car. Drag the mouse or use the arrows to go round and up, W / S (or the wheel) for closer and further, Z / X for a longer or wider lens, H hides the help line.
 - Enter saves the picture as a PNG in the user folder (`photos/`), with a short white flash and the path shown for three seconds. The help line is not in the picture.
