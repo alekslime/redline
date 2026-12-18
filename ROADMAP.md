@@ -25,14 +25,16 @@
 - [x] Split screen for two players, gamepads (2026-12-18)
 - [x] Online play: host or join by address (2026-12-18)
 - [ ] Online: soft contact between cars, computer opponents, joining over the internet without opening a port
-- [ ] Per-circuit `lap_seconds` (now measured at Silverstone only; the order of cars is the same at Suzuka)
+- [x] Lap times of every car per circuit and weather (`lap_targets.gd`)
+- [x] A livery for every car, car selection on a stage, snow (2026-12-18)
+- [ ] Snow: roofs, walls and parked things stay bare
 
 Both cars keep their speed and brakes as they are (user, 2026-12-17).
 
 ## The big list (user, 2026-12-18: all of it, in this order)
 - [x] 1. Car look: glowing brake discs, wheel blur, visible body roll and dive
 - [x] 2. Trackside: marshal posts, braking boards, grass, people in the stands
-- [ ] 3. Championship over both circuits with points; time trial medals per car and circuit
+- [x] 3. Championship over both circuits with points; time trial medals per car and circuit
 - [ ] 4. Race depth: qualifying, penalties for cutting, tyre wear and pit stops (optional, as wear changes the feel)
 - [ ] 5. Replays from trackside cameras
 - [ ] 6. Online: soft contact, computer opponents, joining without opening a port

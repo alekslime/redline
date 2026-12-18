@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-18, step 29: championship, medals, showroom, liveries, snow
+- Championship: five races over both circuits (midday, golden hour, rain, night, snow) against the same nine drivers. Points 25-18-15-12-10-8-6-4-2-1. Saved after every race; difficulty, cars and race length are chosen before the first one.
+- Time trial: gold, silver and bronze times for every car, circuit and kind of road. Gold is the computer's lap at full skill (measured with `tools/measure_laps.gd`), silver 3 % and bronze 8 % slower. The next medal stands beside the lap times, in practice too.
+- Car selection: the car turns on a dark stage with a ring of light and a mirror floor, the cars stand below with a picture each, in the colour you chose. Bars compare pace, power, corners and brakes.
+- A race livery for the seven cars that had none, drawn by `tools/make_wraps.py` and laid around the body by `car_wrap.gdshader`.
+- One screen for time and weather: midday, golden hour or night, each clear, overcast, in rain or in snow.
+- Snow: white ground and frosted trees, flakes, powder behind the wheels, tracks that stay. Grip on snow, as a share of dry asphalt: road 0.52 (rain 0.74), kerbs 0.42 (0.62), grass 0.30 (0.36), sand 0.36 (0.42). Dry and wet are unchanged: the test lap is still 137.40. A lap in the snow takes about 20 to 35 % longer than a dry one. Best laps in snow are kept apart.
+- Wild runs in the snow with all ten cars: none rolled over.
+- Fixed: online play did not connect when the game was started normally.
+- Online needs the same version on every computer again (more weather to choose from).
+
 ## 2026-12-18, step 28: life beside the track
 - People in the grandstands, up to 26,000 at Silverstone and 20,000 at Suzuka. Everyone sits on a real seat or step of the model, some blocks are full and others nearly empty. Fewer come in the rain.
 - Braking boards, 200, 100 and 50 metres before the corners that need real braking. They fall over when hit and are put up again once everybody has gone.
