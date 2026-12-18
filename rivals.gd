@@ -41,6 +41,7 @@ var _made_for := []                      # your car, the choice of opponents and
 var _specs: Array[CarSpec] = []          # what they drive in a mixed race
 var _models := {}                        # keeps the loaded models in memory
 var _started := false                     # the lights went out
+var _online := {}                         # peer id -> the car of another online player
 var _wetness := 0.0
 var _lamps := false
 var _release := PackedFloat32Array()     # reaction time of every opponent
@@ -114,6 +115,86 @@ func line_up(count: int, level: int) -> void:
 	_started = false
 
 
+## Online: the cars of the other players and yours on the grid, in the order of `net.grid`.
+## There are no computer opponents then.
+func line_up_online(net: Net) -> void:
+	leave()
+	_release.resize(net.grid.size())
+	_release.fill(0.0)
+	net.drivers = {}
+	for i in net.grid.size():
+		var id: int = net.grid[i]
+		if not net.people.has(id):
+			continue                          # left while this was loading
+		var who: Dictionary = net.people[id]
+		var r := Racer.new()
+		r.name = who.name
+		if id == net.my_id():
+			r.car = car
+			r.player = 0
+			you = r
+			circuit.clocks[0].start_slot = i
+			field.append(r)
+			continue
+		var c := Car.new()
+		c.light = true
+		c.spec = load(GameSettings.CARS[who.car])
+		c.paint_color = GameSettings.colours(c.spec)[who.paint][1]
+		c.design = GameSettings.design(c.spec, who.paint)
+		add_child(c)
+		c.collision_layer = 0                 # no contact online: two computers never agree on who hit whom
+		for other in [car] + _online.values():
+			c.add_collision_exception_with(other)
+		c.reset_state()
+		circuit._stand(c, circuit.grid_slot(i))
+		c.held = true
+		c.wetness = _wetness
+		c.set_headlights(_lamps)
+		c.set_meta(&"sound", _add_sound(c))
+		(c.get_meta(&"sound") as AudioStreamPlayer3D).play()
+		r.car = c
+		r.remote = true
+		r.driver = RemoteDriver.new(c, circuit)
+		c.driver = r.driver
+		_online[id] = c
+		net.drivers[id] = r.driver
+		field.append(r)
+		await get_tree().process_frame
+	clock = 0.0
+	_started = false
+
+
+## Somebody left an online race: their car goes.
+func drop(id: int) -> void:
+	var c: Car = _online.get(id)
+	if c == null:
+		return
+	for r in field:
+		if r.car == c and r.finish_time >= 0.0:
+			return                            # has finished: stays in the results
+	_online.erase(id)
+	for list in [field, order]:
+		for r: Racer in list.duplicate():
+			if r.car == c:
+				list.erase(r)
+	for e in _near:
+		if e.get("car") == c:
+			e.set("car", null)
+	c.queue_free()
+
+
+## Free practice has no lights; the cars of the others may move at once.
+func let_go() -> void:
+	_started = true
+
+
+func told_finish(id: int, time: float) -> void:
+	for r in field:
+		if r.remote and r.car == _online.get(id):
+			r.finish_time = time
+	_sort()
+
+
 ## Which cars take part: every model once before any comes twice, the fastest at the front of the grid.
 func _choose_cars(count: int) -> Array[CarSpec]:
 	var out: Array[CarSpec] = []
@@ -162,6 +243,9 @@ func leave() -> void:
 	for c in _cars:
 		if c.is_inside_tree():
 			remove_child(c)
+	for c: Car in _online.values():
+		c.queue_free()
+	_online = {}
 	field.clear()
 	order.clear()
 	you = null
@@ -174,7 +258,7 @@ func set_weather(wetness: float, lamps: bool) -> void:
 	_lamps = lamps
 	for n in _near:
 		n.set("wet", wetness > 0.5)
-	for c in _cars:
+	for c in _cars + _online.values():
 		c.wetness = wetness
 		c.set_headlights(lamps)
 
@@ -223,7 +307,7 @@ func _physics_process(delta: float) -> void:
 			r.car.held = not _started or clock < _release[i]
 		_track(r)
 		if r.driver:
-			if r.driver.lost > lost_after or r.car.global_position.y < circuit.lowest():
+			if not r.remote and (r.driver.lost > lost_after or r.car.global_position.y < circuit.lowest()):
 				_put_back(r)
 			_play_engine(r)
 			r.car.visible = not _blocks_view(r.car)
@@ -248,7 +332,7 @@ func _track(r: Racer) -> void:
 	r.index = circuit.follow(was, r.car.global_position)
 	if was > n * 0.75 and r.index < n * 0.25:
 		r.lap += 1
-		if r.finish_time < 0.0 and race.laps > 0 and r.lap >= race.laps:
+		if r.finish_time < 0.0 and not r.remote and race.laps > 0 and r.lap >= race.laps:
 			r.finish_time = clock
 	elif was < n * 0.25 and r.index > n * 0.75:
 		r.lap -= 1
