@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="LookPreset" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://look_preset.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+label = "Golden hour, rain"
+sun_height = 17.0
+sun_direction = -50.0
+sun_energy = 0.6
+sun_color = Color(1, 0.8, 0.58, 1)
+sun_softness = 4.0
+sky_top = Color(0.25, 0.31, 0.39, 1)
+sky_horizon = Color(0.64, 0.57, 0.52, 1)
+sky_energy = 0.9
+cloud_cover = 0.95
+cloud_color = Color(0.6, 0.55, 0.52, 1)
+cloud_shade = Color(0.28, 0.29, 0.34, 1)
+rain = 1.0
+wetness = 1.0
+headlights = true
+ghost_light = 0.8
+floodlights = 0.0
+window_glow = 0.7
+ambient_energy = 1.15
+haze_color = Color(0.57, 0.53, 0.5, 1)
+haze_density = 0.0022
+exposure = 1.25
+contrast = 1.12
+saturation = 0.98

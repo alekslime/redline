@@ -25,6 +25,7 @@ extends Resource
 @export_group("Weather and lamps")
 @export_range(0.0, 1.0) var rain := 0.0                  ## falling rain and wheel spray
 @export_range(0.0, 1.0) var wetness := 0.0               ## how wet the ground is: its shine, and the grip (Circuit.FEEL)
+@export_range(0.0, 1.0) var snow := 0.0                  ## falling snow, how white the ground is, and the grip (Circuit.FEEL)
 @export var headlights := false
 @export var sun_shadows := true                          ## off at night: the floodlights outshine the moon, and it saves 6 ms
 @export var floodlights := 0.0                           ## brightness of the masts along the track; 0 = off
@@ -43,3 +44,8 @@ extends Resource
 @export var exposure := 1.25
 @export var contrast := 1.05
 @export var saturation := 1.05
+
+
+## The kind of road: lap times are only compared on the same one.
+func road() -> String:
+	return "snow" if snow > 0.5 else "wet" if wetness > 0.5 else "dry"
