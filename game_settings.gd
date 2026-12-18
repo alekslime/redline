@@ -93,6 +93,7 @@ static var race_length := 2     ## index into LAP_CHOICES
 static var rivals := 3          ## index into RIVAL_CHOICES
 static var opponents := 0       ## which cars they drive, index into FIELD_NAMES
 static var track := 0           ## index into TRACKS
+static var reopen := ""         ## a menu to show once the game has loaded again (after changing the circuit)
 static var level := 1           ## how good they are, index into LEVEL_NAMES
 static var car := 0             ## index into CARS
 static var paints: Array[int] = [0, 3, 1, 0, 0, 0, 0, 0, 0, 0]      ## colour of each car, index into PAINTS

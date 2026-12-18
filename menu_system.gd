@@ -10,6 +10,7 @@ signal start_requested
 signal resume_requested
 signal restart_requested
 signal main_menu_requested
+signal track_chosen                       ## GameSettings.track changed: the world has to be built again
 signal option_changed(key: String, value)   ## "tc" "abs" "esp" "manual" "mph" "look" "quality" "resolution" "blur" (the rest is applied here)
 signal look_previewed(index: int)           ## shown behind the menu, not chosen yet
 signal paint_previewed(index: int)
@@ -49,6 +50,7 @@ var _rival_buttons: Array[MenuCard] = []
 var _table: ResultTable
 var _paint_cards: HBoxContainer
 var _field_cards: HBoxContainer
+var _track_cards: HBoxContainer
 var _car_cards: GridContainer
 var _car_shown := 0             # in the garage; chosen once Enter is pressed
 var _pages: Array[Control] = []
@@ -258,6 +260,7 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 	_lap_cards.visible = view == View.CONDITIONS
 	_rival_cards.visible = view == View.CONDITIONS
 	_field_cards.visible = view == View.CONDITIONS
+	_track_cards.visible = view == View.CONDITIONS
 	_paint_cards.visible = view == View.GARAGE
 	_car_cards.visible = view == View.GARAGE
 	_foot.visible = view == View.CONDITIONS or view == View.GARAGE
@@ -308,6 +311,14 @@ func _choose_rivals(i: int) -> void:
 	_mark_laps()
 
 
+func _choose_track(i: int) -> void:
+	if i == GameSettings.track:
+		return
+	GameSettings.track = i
+	GameSettings.save_all()
+	track_chosen.emit()
+
+
 func _choose_field(i: int) -> void:
 	GameSettings.opponents = i
 	GameSettings.save_all()
@@ -315,6 +326,8 @@ func _choose_field(i: int) -> void:
 
 
 func _mark_laps() -> void:
+	for n in _track_cards.get_child_count():
+		(_track_cards.get_child(n) as MenuCard).marked = n == GameSettings.track
 	for n in _field_cards.get_child_count():
 		var c := _field_cards.get_child(n) as MenuCard
 		c.marked = n == GameSettings.opponents
@@ -506,7 +519,7 @@ func _build_cover() -> void:
 func _refresh_hint() -> void:
 	match screen:
 		View.CONDITIONS:
-			_hint.text = "Left / right  choose      Up / down  rivals, laps and cars, or conditions      Enter  race      Esc  back"
+			_hint.text = "Left / right  choose      Up / down  circuit, rivals, laps and cars, or conditions      Enter  race      Esc  back"
 		View.GARAGE:
 			_hint.text = "Left / right  choose      Up / down  car or paint      Enter  keep      Esc  back"
 		View.SETTINGS:
@@ -562,6 +575,14 @@ func _build_cards() -> void:
 		c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		c.pressed.connect(_choose_field.bind(i))
 		_field_cards.add_child(c)
+	_track_cards = _card_row(44.0)
+	_track_cards.offset_top -= 288.0             # above the opponents: the circuit is the first thing to choose
+	_track_cards.offset_bottom -= 288.0
+	for i in GameSettings.TRACKS.size():
+		var c := MenuCard.new((load(GameSettings.TRACKS[i]) as TrackSpec).label, Vector2(120, 44))
+		c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		c.pressed.connect(_choose_track.bind(i))
+		_track_cards.add_child(c)
 	_table = ResultTable.new()
 	_table.position = Vector2(MARGIN, 160.0)
 	_table.visible = false

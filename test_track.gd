@@ -189,8 +189,23 @@ func _ready() -> void:
 	if race:
 		race.finished.connect(menu.show_results)
 	menu.main_menu_requested.connect(_back_to_main)
-	menu.show_main()
+	menu.track_chosen.connect(_change_track)
+	if GameSettings.reopen == "conditions":
+		menu.show_conditions()
+	else:
+		menu.show_main()
+	GameSettings.reopen = ""
 	menu.fade_cover()
+
+
+## Another circuit: the whole world is built again, behind the black screen, and the race screen comes back.
+func _change_track() -> void:
+	menu.show_cover("Loading %s" % (load(GameSettings.TRACKS[GameSettings.track]) as TrackSpec).label)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	GameSettings.reopen = "conditions"
+	get_tree().paused = false
+	get_tree().reload_current_scene()
 
 
 func _on_option(key: String, value) -> void:
