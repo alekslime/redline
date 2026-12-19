@@ -1,26 +1,26 @@
 #!/usr/bin/env -S gjs -m
 // Makes an engine's loops with the simulator at https://keir.is/revving by @probabletrain, used with permission.
 // Its code is not part of this project: the tool fetches it, runs it here and keeps only the sound.
-//   gjs -m tools/make_engine_sounds.js <empty folder for the site's scripts> [engine]
-// Writes audio/<engine>_*.wav and prints the rows for EngineSound.SETS. The speed of the crankshaft is held while
-// a loop is made, and a loop is a whole number of engine cycles, so it repeats without a seam.
+//   gjs -m tools/make_engine_sounds.js <empty folder for the site's scripts>
+// Writes audio/<engine>_*.wav and engine_clips.gd, which sim_engine.gd plays: loops at many engine speeds with and
+// without throttle, and whole gear changes. Nothing is done to the sound: the mixer stands as on the site's page.
+// Every loop begins at the same place of the crankshaft and holds the same number of turns, so they run in step.
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 import System from "system";
 
 const SITE = "https://keir.is";
 const RATE = 44100;
-const TOP_PITCH = 293;          // EngineSound.TOP_PITCH
-const LEVEL = 0.17;             // loudness of every loop; the game makes the engine louder with its speed
-const STEP = 1.22;              // each loop is this much faster than the one before
+const CYCLES = 48;               // engine cycles (two turns of the crankshaft) in a loop
+const STEP = 1.12;              // each loop is this much faster than the one before
 
 // base: an engine of the site, by the start of its name. The rest replaces its numbers.
+// `top` is the car's redline; gears, axle, wheel and mass are those of cars/*.tres, for the gear changes.
 const ENGINES = {
-	hoonicorn: {base: "Ford Mustang '69", idleRpm: 1100, redline: 7600, peakTorque: 976, muffler: 0.08, headerLength: 0.75, tailLength: 1.1,
-		sound: {idleRough: 1.5, camOverlap: 1, chamberGain: 1.3}},
+	hoonicorn: {base: "Ford Mustang '69", top: 7600, gears: [2.9, 2.0, 1.5, 1.2, 0.98, 0.82], finalDrive: 3.5, wheelRadius: 0.34, mass: 1360, grip: 1.8},
 };
-// How the site's page sets the mixer, but close to the exhaust, and without the wind, cabin, pops and echo: the game has its own
-const MIX = {mic: 0.3, body: 2.5, room: 0.08, tunnel: false, scene: "none", tractionControl: false, master: 0.25, clip: 0, cabin: 0, wind: 0, openAir: true};
+// What the page itself sends with every engine, except the wind, which the game has of its own
+const MIX = {mic: 0.3, body: 2.5, room: 0.4, tunnel: false, scene: "none", tractionControl: true, master: 1, clip: 0.15, cabin: 0.5, wind: 0, openAir: false};
 const SOUND = {popRate: 1, popSub: 4, popSpread: 10, popCrack: 1, popThump: 1, popBang: 0, popPitch: 1, popBright: 1, popWhump: 0.1,
 	popTone: 0, induction: "na", boost: 0.8, whine: 0.3, whinePitch: 1, lag: 0.6, bov: "vent", mguk: 0, gearWhine: 0, gearWhineOrder: 11,
 	gearWhineOrderIn: 23, gearWhineIn: 0.3, idleRough: 1, camOverlap: 0, chamberGain: 0.5, bankBalance: 0, blowdownSharp: 0, flRate: 14,
@@ -56,72 +56,166 @@ let Processor;
 new Function("AudioWorkletProcessor", "registerProcessor", "sampleRate", site("/revving/worklet.js", "worklet.js"))(
 	class { constructor() { this.port = {postMessage() {}}; } }, (_, c) => { Processor = c; }, RATE);
 
-function params(e) {
-	return {...e, firing: page.cA(e), banks: e.layout === "inline" ? 1 : 2, cycle: 720, limCut: e.limCut ?? 0.06, brakeG: 1, redline: e.redline * 1.3,      // or its limiter cuts in at the top
-		...page.qL(e), vtecRpm: e.vtec ?? 0, twoStep: false, ...SOUND, ...e.sound, pops: 0, ...MIX};
+function params(e, pops) {
+	const all = {...SOUND, ...e.sound};
+	return {...e, firing: page.cA(e), banks: e.layout === "inline" ? 1 : 2, cycle: 720, limCut: e.limCut ?? 0.06, brakeG: e.brakeG ?? 1,
+		redline: e.top * 1.3,                                          // or its limiter cuts in at the top
+		...page.qL(e), vtecRpm: e.vtec ?? 0, twoStep: false, ...all, pops: pops ? all.pops ?? 0.5 : 0, ...MIX};
 }
 
-/// Holds one engine speed and returns `cycles` turns of the engine, with the end faded into the beginning.
-function loop(engine, rpm, throttle) {
-	const p = new Processor();
-	const send = data => p.port.onmessage({data});
-	send({type: "params", params: params(engine)});
-	send({type: "controls", controls: {throttle, clutch: 0, brake: 0, gear: 0, ignition: true, starter: true, launch: 0}});
-	const one = RATE * 120 / rpm;                                  // samples in an engine cycle (two turns)
-	const cycles = Math.max(8, Math.round(1.6 * RATE / one));      // long enough that the ear finds no pattern
-	const length = Math.round(cycles * one), fade = Math.round(0.06 * RATE), warm = Math.round(1.5 * RATE);
-	const out = new Float32Array(warm + length + fade + 128);
-	const l = new Float32Array(128), r = new Float32Array(128);
-	for (let at = 0; at + 128 <= out.length; at += 128) {
-		p.process([], [[l, r]]);
-		p.synth.omega = p.synth.omegaIn = rpm * Math.PI / 30;
-		if (at > 0.5 * RATE)
-			p.synth.c.starter = false;
-		for (let i = 0; i < 128; i++)
-			out[at + i] = (l[i] + r[i]) / 2;
+/// A running engine: run(samples) returns what it sounds like from now on.
+class Engine {
+	constructor(e, pops) {
+		this.e = e;
+		this.p = new Processor();
+		this.send({type: "params", params: params(e, pops)});
+		this.set({throttle: 0.1, clutch: 0, brake: 0, gear: 0, ignition: true, starter: true, launch: 0});
+		this.run(0.6 * RATE);
+		this.set({starter: false});
+		this.run(0.4 * RATE);
+		if (!this.synth.running)
+			throw new Error("the engine does not start");
 	}
-	if (!p.synth.running)
-		print(`  ${rpm} rpm: the engine does not run`);
-	const a = out.slice(warm, warm + length);
-	for (let i = 0; i < fade; i++) {                                // what would come next, going over into the start
-		const t = i / fade;
-		a[i] = a[i] * Math.sqrt(t) + out[warm + length + i] * Math.sqrt(1 - t);
+	get synth() { return this.p.synth; }
+	get rpm() { return this.synth.omega * 30 / Math.PI; }
+	send(data) { this.p.port.onmessage({data}); }
+	set(controls) { this.send({type: "controls", controls}); }
+
+	/// `hold` keeps the engine at one speed. Stops early when until() says so.
+	run(samples, hold = 0, until = null) {
+		const l = [], r = [], theta = [];
+		const step = hold ? 8 : 64;
+		const a = new Float32Array(step), b = new Float32Array(step);
+		for (let at = 0; at < samples; at += step) {
+			if (hold)
+				this.synth.omega = this.synth.omegaIn = hold * Math.PI / 30;
+			const before = this.synth.theta;
+			this.synth.process(a, b);
+			for (let i = 0; i < step; i++)
+				l.push(a[i]), r.push(b[i]);
+			theta.push(before);
+			if (until && until())
+				break;
+		}
+		return {l, r, theta, step};
 	}
-	return a;
 }
 
-function save(path, a) {
-	const mean = a.reduce((s, v) => s + v, 0) / a.length;
-	const loud = Math.sqrt(a.reduce((s, v) => s + (v - mean) ** 2, 0) / a.length);
-	const top = a.reduce((s, v) => Math.max(s, Math.abs(v - mean)), 0);
-	const k = Math.min(LEVEL / loud, 0.97 / top);
-	const b = new DataView(new ArrayBuffer(44 + a.length * 2));
-	[0x52494646, 36 + a.length * 2, 0x57415645, 0x666d7420, 16, 0x00010001, RATE, RATE * 2, 0, 0x64617461, a.length * 2].forEach((v, i) => {
-		if (i === 5) { b.setUint16(20, 1, true); b.setUint16(22, 1, true); }
-		else if (i === 8) { b.setUint16(32, 2, true); b.setUint16(34, 16, true); }
-		else b.setUint32(i * 4, v, [1, 4, 6, 7, 10].includes(i));
+/// The crankshaft's angle wraps every two turns: these are the samples where it does, with their fraction.
+function turns(t) {
+	const out = [];
+	for (let i = 1; i < t.theta.length; i++)
+		if (t.theta[i] < t.theta[i - 1]) {
+			const by = (t.theta[i] + 720 - t.theta[i - 1]) / t.step;
+			out.push((i - 1) * t.step + (720 - t.theta[i - 1]) / by);
+		}
+	return out;
+}
+
+/// The sound between two fractional places, as `n` samples.
+function cut(a, from, to, n) {
+	const out = new Float32Array(n);
+	for (let i = 0; i < n; i++) {
+		const x = from + (to - from) * i / n, k = Math.floor(x), t = x - k;
+		const [p, q, r, s] = [a[k - 1] ?? 0, a[k] ?? 0, a[k + 1] ?? 0, a[k + 2] ?? 0];
+		out[i] = q + 0.5 * t * (r - p + t * (2 * p - 5 * q + 4 * r - s + t * (3 * (q - r) + s - p)));
+	}
+	return out;
+}
+
+function loop(e, rpm, throttle) {
+	const m = new Engine(e, false);
+	m.set({throttle});
+	m.run(1.0 * RATE, rpm);
+	const t = m.run((CYCLES + 4) * 120 / rpm * RATE + 0.1 * RATE, rpm);
+	const at = turns(t), from = at[1], to = at[1 + CYCLES];
+	const n = Math.round(to - from), fade = Math.round(120 / rpm * RATE);
+	const sides = [t.l, t.r].map(side => {
+		const a = cut(side, from, to, n), next = cut(side, to, to + fade, fade);
+		for (let i = 0; i < fade; i++)                // what would come next goes over into the start
+			a[i] = a[i] * i / fade + next[i] * (1 - i / fade);
+		return a;
 	});
-	a.forEach((v, i) => b.setInt16(44 + i * 2, Math.round((v - mean) * k * 32767), true));
-	GLib.file_set_contents(path, new Uint8Array(b.buffer));
-	return [loud, top / loud];
+	return {sides, rpm: CYCLES * 120 * RATE / n};
 }
 
+/// A gear change as the page does it: throttle closed and clutch open, then the clutch bites and the throttle returns.
+/// Down a gear the engine is first brought up to the speed it will need.
+function shift(e, gear, to, rpm) {
+	const m = new Engine(e, true), up = to > gear;
+	const box = page.ok(e), ratio = g => e.gears[g - 1] * e.finalDrive;
+	const start = rpm * (up ? 0.94 : 1.03) * Math.PI / 30;
+	m.set({gear, clutch: 1, throttle: up ? 1 : 0, brake: up ? 0 : 0.3});
+	m.synth.omega = m.synth.omegaIn = start;
+	m.synth.speed = start / ratio(gear) * e.wheelRadius;
+	m.run(2 * RATE, 0, () => up ? m.rpm >= rpm : m.rpm <= rpm);
+	const before = m.rpm, l = [], r = [];
+	const wanted = () => m.synth.speed / e.wheelRadius * ratio(to) * 30 / Math.PI;
+	let left = up ? box.shift : 0.7, engage = Math.min(0.18, box.engage), clutch = 0, after = 0;
+	m.set({gear: to, clutch: 0, throttle: 0});
+	while (after < 0.35) {
+		const dt = 64 / RATE;
+		let throttle = 0;
+		if (left > 0) {
+			left -= dt;
+			if (!up) {
+				throttle = Math.max(0, Math.min(1, (1.02 * wanted() - m.rpm) / 800 + 0.15));
+				if (Math.abs(m.rpm - wanted()) < 0.03 * wanted())
+					left = 0, engage = Math.min(0.12, box.engage);
+			}
+		} else {
+			clutch = Math.min(1, clutch + dt / engage);
+			if (clutch >= 0.98)
+				after += dt, throttle = up ? 1 : 0;
+		}
+		m.set({clutch, throttle});
+		const t = m.run(64);
+		l.push(...t.l), r.push(...t.r);
+	}
+	return {sides: [Float32Array.from(l), Float32Array.from(r)], before, after: m.rpm};
+}
+
+function save(path, [l, r]) {
+	const n = l.length, b = new DataView(new ArrayBuffer(44 + n * 4));
+	[..."RIFF"].forEach((c, i) => b.setUint8(i, c.charCodeAt(0)));
+	[..."WAVEfmt "].forEach((c, i) => b.setUint8(8 + i, c.charCodeAt(0)));
+	[..."data"].forEach((c, i) => b.setUint8(36 + i, c.charCodeAt(0)));
+	[[4, 36 + n * 4], [16, 16], [24, RATE], [28, RATE * 4], [40, n * 4]].forEach(([at, v]) => b.setUint32(at, v, true));
+	[[20, 1], [22, 2], [32, 4], [34, 16]].forEach(([at, v]) => b.setUint16(at, v, true));
+	for (let i = 0; i < n; i++) {
+		b.setInt16(44 + i * 4, Math.round(Math.max(-1, Math.min(1, l[i])) * 32767), true);
+		b.setInt16(46 + i * 4, Math.round(Math.max(-1, Math.min(1, r[i])) * 32767), true);
+	}
+	GLib.file_set_contents(path, new Uint8Array(b.buffer));
+}
+
+let text = "class_name EngineClips\nextends RefCounted\n## Made by tools/make_engine_sounds.js: change that, not this.\n" +
+	"## loops: [file, engine speed, 0 idle / 1 throttle / 2 none]. shifts: [file, from gear, to gear, speed before, speed after].\n\nconst ENGINES := {\n";
 for (const [name, own] of Object.entries(ENGINES)) {
-	if (System.programArgs[1] && System.programArgs[1] !== name)
-		continue;
 	const base = page.PG.find(e => e.name.startsWith(own.base));
 	const engine = {...base, ...own, sound: {...base.sound, ...own.sound}};
-	const pitch = rpm => (rpm / engine.redline * TOP_PITCH).toFixed(1);
-	print(`\t"${name}": [`);
-	save(`audio/${name}_idle.wav`, loop(engine, engine.idleRpm, 0.06));
-	print(`\t\t["idle", ${pitch(engine.idleRpm)}, 0],`);
+	text += `\t"${name}": {\n\t\t"loops": [\n`;
 	const speeds = [];
-	for (let rpm = engine.redline; rpm > engine.idleRpm * 1.25; rpm /= STEP)
+	for (let rpm = engine.top; rpm > engine.idleRpm * 1.12; rpm /= STEP)
 		speeds.unshift(Math.round(rpm / 10) * 10);
-	for (const [kind, throttle, bank] of [["on", 1, 1], ["off", 0, 2]])
-		for (const rpm of speeds) {
-			const [loud, peak] = save(`audio/${name}_${kind}${rpm}.wav`, loop(engine, rpm, throttle));
-			print(`\t\t["${kind}${rpm}", ${pitch(rpm)}, ${bank}],      // ${loud.toFixed(3)} ${peak.toFixed(1)}`);
+	const wanted = [["idle", engine.idleRpm, 0.04, 0], ...speeds.map(r => [`on${r}`, r, 1, 1]), ...speeds.map(r => [`off${r}`, r, 0, 2])];
+	for (const [file, rpm, throttle, bank] of wanted) {
+		const made = loop(engine, rpm, throttle);
+		save(`audio/${name}_${file}.wav`, made.sides);
+		text += `\t\t\t["${name}_${file}", ${made.rpm.toFixed(2)}, ${bank}],\n`;
+	}
+	// One quieter loop for the same car driven by an opponent, as loud as the other engines' loops
+	const far = loop(engine, engine.top * 0.55, 1);
+	const loud = Math.sqrt(far.sides[0].reduce((sum, v) => sum + v * v, 0) / far.sides[0].length);
+	save(`audio/${name}_far.wav`, far.sides.map(side => side.map(v => v * 0.17 / loud)));
+	text += '\t\t],\n\t\t"shifts": [\n';
+	for (let g = 1; g < engine.gears.length; g++)
+		for (const [from, to, share] of [[g, g + 1, 0.93], [g, g + 1, 0.62], [g + 1, g, 0.42], [g + 1, g, 0.62]]) {
+			const made = shift(engine, from, to, engine.top * share);
+			const file = `${name}_shift${from}${to}_${Math.round(share * 100)}`;
+			save(`audio/${file}.wav`, made.sides);
+			text += `\t\t\t["${file}", ${from}, ${to}, ${made.before.toFixed(0)}, ${made.after.toFixed(0)}],\n`;
 		}
-	print("\t],");
+	text += "\t\t],\n\t},\n";
 }
+GLib.file_set_contents("engine_clips.gd", new TextEncoder().encode(text + "}\n"));
