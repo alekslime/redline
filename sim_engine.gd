@@ -9,6 +9,7 @@ extends Node
 @export var settle := 18.0            ## how fast the sound follows the throttle
 
 var car: Car
+var engine := ""
 var _loops: Array = []
 var _shifts: Array = []
 var _players: Array[AudioStreamPlayer] = []
@@ -24,8 +25,9 @@ var _from := 1.0                      # its pitch at the start and at the end
 var _clip: Array = []
 
 
-func setup(the_car: Car, engine: String) -> void:
+func setup(the_car: Car, which: String) -> void:
 	car = the_car
+	engine = which
 	_loops = EngineClips.ENGINES[engine].loops
 	_shifts = EngineClips.ENGINES[engine].shifts
 	for i in _loops.size():
