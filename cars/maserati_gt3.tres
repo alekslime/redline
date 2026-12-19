@@ -9,3 +9,4 @@ model_path = "res://maserati_gt3.glb"
 lap_seconds = 137.4
 corner_accel = 18.0
 brake_accel = 4.3
+sound_set = "maserati_gt3"
