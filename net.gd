@@ -14,7 +14,7 @@ signal ended(why: String)                 ## no longer connected
 
 const PORT := 24680                       ## UDP; to play over the internet the host opens it on the router
 const MOST := 8                           ## players, the host included
-const VERSION := 2                        ## raise it when what is sent changes: different versions can't play together
+const VERSION := 3                        ## raise it when what is sent changes: different versions can't play together
 const NAME_LENGTH := 12
 const STATE_SIZE := 17                    ## numbers in one state: time, place 3, turn 4, speed 3, spin 3, pedals 2, steering
 const SEND_EVERY := 2                     ## physics steps between two states

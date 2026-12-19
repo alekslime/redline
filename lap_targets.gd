@@ -21,6 +21,11 @@ const TIMES := {
 		"opel_astra_dtm": {dry = 133.0, wet = 147.5, snow = 171.2},
 		"golf_gti": {dry = 169.9, wet = 185.5, snow = 207.6},
 		"hyundai_tucson": {dry = 174.5, wet = 190.1, snow = 213.2},
+		"bmw_m3_gtr": {dry = 139.3, wet = 154.1, snow = 178.1},
+		"hoonicorn": {dry = 137.6, wet = 154.5, snow = 179.3},
+		"ford_raptor_r": {dry = 164.4, wet = 182.2, snow = 208.6},
+		"smart_fortwo": {dry = 176.3, wet = 192.2, snow = 216.5},
+		"renault_twingo": {dry = 173.0, wet = 189.2, snow = 212.5},
 	},
 	"suzuka": {
 		"maserati_gt3": {dry = 137.5, wet = 154.8, snow = 186.3},
@@ -33,6 +38,11 @@ const TIMES := {
 		"opel_astra_dtm": {dry = 133.4, wet = 148.6, snow = 175.2},
 		"golf_gti": {dry = 171.6, wet = 187.0, snow = 212.1},
 		"hyundai_tucson": {dry = 176.0, wet = 192.6, snow = 218.1},
+		"bmw_m3_gtr": {dry = 139.5, wet = 157.0, snow = 182.4},
+		"hoonicorn": {dry = 138.7, wet = 157.3, snow = 186.0},
+		"ford_raptor_r": {dry = 165.8, wet = 185.8, snow = 214.7},
+		"smart_fortwo": {dry = 177.3, wet = 196.7, snow = 224.0},
+		"renault_twingo": {dry = 174.8, wet = 190.8, snow = 218.0},
 	},
 }
 
