@@ -4,21 +4,50 @@
 //   gjs -m tools/make_engine_sounds.js <empty folder for the site's scripts>
 // Writes audio/<engine>_*.wav and engine_clips.gd, which sim_engine.gd plays: loops at many engine speeds with and
 // without throttle, and whole gear changes. Nothing is done to the sound: the mixer stands as on the site's page.
-// Every loop begins at the same place of the crankshaft and holds the same number of turns, so they run in step.
+// Every loop begins at the same place of the crankshaft and holds whole turns, so they run in step.
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 import System from "system";
 
 const SITE = "https://keir.is";
 const RATE = 44100;
-const CYCLES = 48;               // engine cycles (two turns of the crankshaft) in a loop
+const SECONDS = 1.0;            // a loop lasts about this long, but at least 12 engine cycles (two turns of the crankshaft)
 const STEP = 1.12;              // each loop is this much faster than the one before
 
-// base: an engine of the site, by the start of its name. The rest replaces its numbers.
-// `top` is the car's redline; gears, axle, wheel and mass are those of cars/*.tres, for the gear changes.
+// A name is that of a car in cars/*.tres, which gives gears, axle, wheel, mass, idle and redline.
+// base: an engine of the site, by the start of its name. The rest replaces its numbers: as little as possible.
 const ENGINES = {
-	hoonicorn: {base: "Ford Mustang '69", top: 7600, gears: [2.9, 2.0, 1.5, 1.2, 0.98, 0.82], finalDrive: 3.5, wheelRadius: 0.34, mass: 1360, grip: 1.8},
+	hoonicorn: {base: "Ford Mustang '69", cycles: 48, wheelRadius: 0.34, grip: 1.8},
+	dodge_challenger: {base: "Shelby Cobra 427"},
+	ford_raptor_r: {base: "Dodge Challenger Hellcat", gearbox: "auto"},
+	porsche_911: {base: "Porsche 911 GT3 (992)", gearbox: "dct"},
+	// A 4.0 race V8 that revs like this one, with the straight-cut gears such a car is known for
+	bmw_m3_gtr: {base: "Ferrari 458", gearbox: "seq", muffler: 0.05, sound: {gearWhine: 0.8, pops: 0.5}},
+	opel_astra_dtm: {base: "Ferrari 458", gearbox: "seq", muffler: 0.1, headerLength: 0.75, tailLength: 1.5, sound: {gearWhine: 0.45, pops: 0.4}},
+	mercedes_c_dtm: {base: "NASCAR Cup V8", gearbox: "seq"},
+	// A twin-turbo V6, through a race exhaust
+	maserati_gt3: {base: "Nissan GT-R R35", gearbox: "seq", muffler: 0.1, sound: {pops: 0.4, gearWhine: 0.3}},
+	mercedes_s500: {base: "Ford Mustang GT (5.0", gearbox: "auto", muffler: 0.75, sound: {pops: 0, popBang: 0, idleRough: 0.8}},
+	range_rover_evoque: {base: "Volkswagen Golf GTI Mk5", gearbox: "auto", muffler: 0.5, sound: {pops: 0, popBang: 0, bov: "vent", whine: 0.2}},
+	hyundai_tucson: {base: "Volkswagen Golf GTI Mk5", gearbox: "dct", muffler: 0.6, sound: {pops: 0, popBang: 0, bov: "none", boost: 0.8, whine: 0.15}},
+	golf_gti: {base: "Toyota AE86", sound: {idleRough: 1.1, camOverlap: 0.2, pops: 0.3}},
+	opel_zafira: {base: "Mazda MX-5", muffler: 0.6},
+	smart_fortwo: {base: "Triumph Rocket 3", muffler: 0.45, sound: {induction: "turbo", boost: 0.5, lag: 0.4, whine: 0.25, whinePitch: 1.3, bov: "vent", pops: 0}},
+	renault_twingo: {base: "Honda Civic Type R EK9", vtec: 0, sound: {pops: 0}},
 };
+
+/// The numbers of the car itself, with the defaults of car_spec.gd where its file says nothing.
+function car(name) {
+	const spec = read("car_spec.gd"), own = read(`cars/${name}.tres`);
+	const get = key => {
+		const found = own.match(new RegExp(`^${key} = (.+)$`, "m")) ?? spec.match(new RegExp(`var ${key}[^=]*= *(.+?)(?: *##.*)?$`, "m"));
+		const list = found[1].match(/\[([-0-9., ]+)\]/);
+		return list ? list[1].split(",").map(Number) : parseFloat(found[1]);
+	};
+	return {idleRpm: get("idle_rpm"), top: get("redline_rpm"), gears: get("gear_ratios"), finalDrive: get("final_drive"),
+		wheelRadius: get("wheel_radius"), mass: get("car_mass"), grip: get("front_grip")};
+}
+
 // What the page itself sends with every engine, except the wind, which the game has of its own
 const MIX = {mic: 0.3, body: 2.5, room: 0.4, tunnel: false, scene: "none", tractionControl: true, master: 1, clip: 0.15, cabin: 0.5, wind: 0, openAir: false};
 const SOUND = {popRate: 1, popSub: 4, popSpread: 10, popCrack: 1, popThump: 1, popBang: 0, popPitch: 1, popBright: 1, popWhump: 0.1,
@@ -124,11 +153,11 @@ function cut(a, from, to, n) {
 }
 
 function loop(e, rpm, throttle) {
-	const m = new Engine(e, false);
+	const m = new Engine(e, false), cycles = e.cycles ?? Math.max(12, Math.round(SECONDS * rpm / 120));
 	m.set({throttle});
 	m.run(1.0 * RATE, rpm);
-	const t = m.run((CYCLES + 4) * 120 / rpm * RATE + 0.1 * RATE, rpm);
-	const at = turns(t), from = at[1], to = at[1 + CYCLES];
+	const t = m.run((cycles + 4) * 120 / rpm * RATE + 0.1 * RATE, rpm);
+	const at = turns(t), from = at[1], to = at[1 + cycles];
 	const n = Math.round(to - from), fade = Math.round(120 / rpm * RATE);
 	const sides = [t.l, t.r].map(side => {
 		const a = cut(side, from, to, n), next = cut(side, to, to + fade, fade);
@@ -136,7 +165,7 @@ function loop(e, rpm, throttle) {
 			a[i] = a[i] * i / fade + next[i] * (1 - i / fade);
 		return a;
 	});
-	return {sides, rpm: CYCLES * 120 * RATE / n};
+	return {sides, rpm: cycles * 120 * RATE / n};
 }
 
 /// A gear change as the page does it: throttle closed and clutch open, then the clutch bites and the throttle returns.
@@ -192,8 +221,9 @@ function save(path, [l, r]) {
 let text = "class_name EngineClips\nextends RefCounted\n## Made by tools/make_engine_sounds.js: change that, not this.\n" +
 	"## loops: [file, engine speed, 0 idle / 1 throttle / 2 none]. shifts: [file, from gear, to gear, speed before, speed after].\n\nconst ENGINES := {\n";
 for (const [name, own] of Object.entries(ENGINES)) {
+	print(name);
 	const base = page.PG.find(e => e.name.startsWith(own.base));
-	const engine = {...base, ...own, sound: {...base.sound, ...own.sound}};
+	const engine = {...base, ...car(name), ...own, sound: {...base.sound, ...own.sound}};
 	text += `\t"${name}": {\n\t\t"loops": [\n`;
 	const speeds = [];
 	for (let rpm = engine.top; rpm > engine.idleRpm * 1.12; rpm /= STEP)
