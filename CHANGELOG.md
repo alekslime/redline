@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-19, step 33: every car has an engine of its own
+- All 15 cars play engines computed with the simulator, unfiltered and with real gear changes up and down through every gear. Before, 15 cars shared three recordings.
+- As the simulator has them, with the car's own gears and redline: Challenger (Shelby Cobra 427), Raptor R (Hellcat 6.2 supercharged), Porsche (911 GT3), Hoonicorn (Mustang 427), C DTM (NASCAR V8).
+- Built from the nearest one: M3 GTR and Astra DTM (high-revving race V8s with straight-cut gears), Maserati (twin-turbo V6), S 500 (quiet V8), Evoque and Tucson (turbo fours), Golf, Zafira and Twingo (free-breathing fours), Smart (turbo triple).
+- Opponents play the engine of their own car too.
+- The player of the old recordings, its filter and its loops are gone. The cracks on lift-off are still the recorded ones.
+- Settings per engine: `ENGINES` in `tools/make_engine_sounds.js`. It needs about seven minutes for all of them.
+
 ## 2026-12-19, step 32: the Hoonicorn sounds like the simulator
 - Its first computed sound was too far from the original: overdrive, echo and stereo were gone, the exhaust was changed, and the game's own filter lay on top.
 - Now the engine and the mixer stand as on the simulator's page, and nothing is filtered afterwards (`sim_engine.gd`). Only the wind is left out, the game has its own.

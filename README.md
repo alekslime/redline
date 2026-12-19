@@ -89,8 +89,7 @@ Photo mode is in the pause menu: drag the mouse or use the arrows to go round th
 - Car: "2024 Ford F-150 Raptor R" by VTX, https://sketchfab.com/3d-models/2024-ford-f-150-raptor-r-9fbd01c5acfb45e7a7bbdf4c8e2c4aa8, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: size, engine removed, paint colours, lights
 - Car: "mini car low-poly" by Unity (shehab house), https://sketchfab.com/3d-models/mini-car-low-poly-e44fb76110e24a1ea6bfc3ae2298a44f, CC BY 4.0. Changed: size, materials, paint colours
 - Car: "Renault Twingo" by GraveDiggerMonsterTruck, https://sketchfab.com/3d-models/renault-twingo-a96fb412e30f450c864f74e2124ac2de, CC BY 4.0. Changed: size, all materials, new tyres, lamps, plates and small parts (`tools/detail_twingo.py`)
-- V8 and flat-six sound: cut from recordings of the engine simulator at https://keir.is/revving by @probabletrain
-- Hoonicorn sound: computed with the same simulator by @probabletrain, used with permission (`tools/make_engine_sounds.js`)
+- Engine sounds: computed with the engine simulator at https://keir.is/revving by @probabletrain, used with permission (`tools/make_engine_sounds.js`). The exhaust cracks are cut from a recording of it
 - Track: "Silverstone Circuit 2024 layout" by Dave Love SketchFab, https://sketchfab.com/3d-models/silverstone-circuit-2024-layout-bbaf4b12d5244c76998fd44f771fc0b3, CC BY 4.0
 - Track: "Suzuka Circuit 2001 layout" by Dave Bored SketchFab, https://sketchfab.com/3d-models/suzuka-circuit-2001-layout-0b1085d93dfa4e81aab2c83c26bf185b, CC BY 4.0. Changed: holes in the road filled (`tools/fix_suzuka.py`), sponsor boards repainted with the game's name (`tools/suzuka_boards.py`), trees drawn cut out
 - Font: Saira, SIL Open Font License (fonts/Saira-OFL.txt)
