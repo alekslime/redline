@@ -51,10 +51,32 @@ var cam: Camera3D                ## the camera filming this car; null = the one 
 @export var limiter_hz := 13.0                 ## cuts per second at the limiter
 @export_range(0.0, 1.0) var limiter_cut_level := 0.3   ## loudness during each cut
 
-## The recordings. A car picks one with "sound_set" in its car_spec.gd; the files are engine_*.wav or v8_*.wav.
+## The recordings. A car picks one with "sound_set" in its car_spec.gd; the files begin with its name.
 ## [file name, base pitch of the loop in Hz, bank: 0 = both, 1 = on-throttle, 2 = off-throttle]
 ## Idle is listed at (idle rpm / top rpm) x TOP_PITCH so it plays as recorded at idle.
 const SETS := {
+	# Made by tools/make_engine_sounds.js, as are the rows
+	"hoonicorn": [
+		["idle", 42.4, 0],
+		["on1550", 59.8, 1],
+		["on1890", 72.9, 1],
+		["on2300", 88.7, 1],
+		["on2810", 108.3, 1],
+		["on3430", 132.2, 1],
+		["on4190", 161.5, 1],
+		["on5110", 197.0, 1],
+		["on6230", 240.2, 1],
+		["on7600", 293.0, 1],
+		["off1550", 59.8, 2],
+		["off1890", 72.9, 2],
+		["off2300", 88.7, 2],
+		["off2810", 108.3, 2],
+		["off3430", 132.2, 2],
+		["off4190", 161.5, 2],
+		["off5110", 197.0, 2],
+		["off6230", 240.2, 2],
+		["off7600", 293.0, 2],
+	],
 	"engine": [
 		["idle", 42.0, 0],
 		["on145", 150.0, 1],
