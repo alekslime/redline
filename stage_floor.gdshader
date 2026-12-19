@@ -30,7 +30,7 @@ void fragment() {
 	float stain = noise(spot * 2.3) * 0.6 + noise(spot * 9.0) * 0.4;
 	ALBEDO = mix(color * (0.8 + 0.4 * hash(id)), vec3(0.10), gap * 0.35);
 	ROUGHNESS = clamp(roughness + wear * 0.22 * stain * stain + gap * 0.5, 0.03, 1.0);
-	SPECULAR = 0.6;
+	SPECULAR = 0.28;
 	vec2 lean = (vec2(hash(id + 3.1), hash(id + 8.7)) - 0.5) * 0.012;
 	lean += (vec2(noise(spot * 14.0), noise(spot * 14.0 + 40.0)) - 0.5) * 0.008 * wear;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(lean.x, 1.0, lean.y)), 0.0)).xyz);
