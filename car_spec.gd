@@ -98,7 +98,7 @@ extends Resource
 @export var shift_time := 0.15                ## seconds of torque cut per shift
 
 @export_group("Sound")
-@export_enum("engine", "v8", "flat6") var sound_set := "engine"     ## which recording; see EngineSound.SETS
+@export_enum("engine", "v8", "flat6", "hoonicorn") var sound_set := "engine"     ## which recording; see EngineSound.SETS
 @export var sound_top_rpm := 7000.0           ## engine speed that plays the top of the recording; higher = deeper
 @export_range(0.0, 1.0) var sound_volume := 1.0
 @export_range(0.05, 1.0) var sound_open := 1.0     ## lower = more muffled
