@@ -78,7 +78,6 @@ func _car_cards() -> void:
 	var cam := Camera3D.new()
 	cam.fov = 20.0
 	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	cam.cull_mask &= ~Showroom.HIDDEN_LAYER
 	_game.add_child(cam)
 	for i in GameSettings.CARS.size():
 		_game._show_car(i)
