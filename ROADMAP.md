@@ -38,7 +38,7 @@ Both cars keep their speed and brakes as they are (user, 2026-12-17).
 - [ ] 4. Race depth: qualifying, penalties for cutting, tyre wear and pit stops (optional, as wear changes the feel)
 - [ ] 5. Replays from trackside cameras
 - [ ] 6. Online: soft contact, computer opponents, joining without opening a port
-- [ ] 7. Smaller: controller vibration, engine recordings for more cars, changing weather, a third circuit (needs a model)
+- [ ] 7. Smaller: controller vibration, changing weather, a third circuit (needs a model)
 
 Not planned: car damage, open world.
 
@@ -64,5 +64,5 @@ The graphics quality setting (low, medium, high, ultra) started with step 1 (sha
 - [ ] Sound: recordings with steady revs would make better low-rev loops than a quick rev-up
 - [ ] Racing line: measures 6.45 km (the brief said 6.9) against the real 5.9 km, and it runs off the road in places (points 420 and 800)
 - [ ] Lap limit
-- [ ] Zafira: an engine recording of its own
+- [x] An engine of its own for every car (2026-12-19)
 - [ ] Git LFS for *.glb (needs git-lfs installed, see CHANGELOG)
