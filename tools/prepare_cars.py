@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Makes the cars' .glb files from the downloaded models: real size, centred on the wheels, and without parts nobody sees.
+Usage: tools/prepare_cars.py <folder with the downloads>. Run it in the project folder.
+
+The meshes and pictures themselves are not touched; only the description in the file changes. Pictures that
+only the removed parts used are left out."""
+import json, struct, sys
+import detail_twingo
+
+# download -> (file here, materials to leave out)
+CARS = {
+    # The model brings its own photo stage
+    "bmw_m3_gtr_e46_street_acschnitzer_blackedition": ("bmw_m3_gtr", {"floor", "back", "carshadow", "playboy", "nurburgring", "mats"}),
+    "hoonicorn_ken_block": ("hoonicorn", set()),
+    # A whole engine under a bonnet that never opens
+    "2024_ford_f-150_raptor_r": ("ford_raptor_r", {"RaptorENG_Plastic", "RaptorMETAL_ENG", "RaptorENG_T", "Raptorcaalb"}),
+    "mini_car_low-poly": ("smart_fortwo", set()),
+    "renault_twingo": ("renault_twingo", set()),
+}
+# Real wheelbase in metres, and the tyre material it is measured by
+SIZE = {"bmw_m3_gtr": (2.731, "tireprotector"), "hoonicorn": (2.743, "Tire"), "ford_raptor_r": (3.692, "tire"),
+        "smart_fortwo": (1.812, "Pneus"), "renault_twingo": (2.347, "object_0")}
+
+
+def read(path):
+    f = open(path, "rb").read()
+    n = struct.unpack("<I", f[12:16])[0]
+    return json.loads(f[20:20 + n]), f[28 + n:]
+
+
+def write(path, j, blob):
+    while len(blob) % 4:
+        blob += b"\0"
+    head = json.dumps(j, separators=(",", ":")).encode()
+    head += b" " * (-len(head) % 4)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<III", 0x46546C67, 2, 28 + len(head) + len(blob)))
+        f.write(struct.pack("<II", len(head), 0x4E4F534A) + head)
+        f.write(struct.pack("<II", len(blob), 0x004E4942) + blob)
+
+
+def mul(a, b):
+    return [sum(a[k * 4 + r] * b[c * 4 + k] for k in range(4)) for c in range(4) for r in range(4)]
+
+
+def local(n):
+    if "matrix" in n:
+        return n["matrix"]
+    x, y, z, w = n.get("rotation", [0, 0, 0, 1])
+    s, t = n.get("scale", [1, 1, 1]), n.get("translation", [0, 0, 0])
+    r = [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), 2 * (x * y - z * w), 1 - 2 * (x * x + z * z),
+         2 * (y * z + x * w), 2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)]
+    return sum(([r[c * 3 + k] * s[c] for k in range(3)] + [0] for c in range(3)), []) + list(t) + [1]
+
+
+def places(j):
+    """Every mesh node with its place in the world."""
+    out, todo = [], [(i, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]) for i in j["scenes"][j.get("scene", 0)]["nodes"]]
+    while todo:
+        i, up = todo.pop()
+        m = mul(up, local(j["nodes"][i]))
+        if "mesh" in j["nodes"][i]:
+            out.append((j["nodes"][i]["mesh"], m))
+        todo += [(c, m) for c in j["nodes"][i].get("children", [])]
+    return out
+
+
+def points(j, blob, material):
+    """The z and y of every corner of a material, in the world."""
+    for mesh, m in places(j):
+        for p in j["meshes"][mesh]["primitives"]:
+            if j["materials"][p["material"]]["name"] != material:
+                continue
+            a = j["accessors"][p["attributes"]["POSITION"]]
+            v = j["bufferViews"][a["bufferView"]]
+            at = v.get("byteOffset", 0) + a.get("byteOffset", 0)
+            for i in range(a["count"]):
+                x, y, z = struct.unpack_from("<3f", blob, at + i * v.get("byteStride", 12))
+                yield (m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13],
+                       m[2] * x + m[6] * y + m[10] * z + m[14])
+
+
+def indices(j, blob, p):
+    a = j["accessors"][p["indices"]]
+    v = j["bufferViews"][a["bufferView"]]
+    size, kind = {5121: (1, "B"), 5123: (2, "H"), 5125: (4, "I")}[a["componentType"]]
+    return struct.unpack_from("<%d%s" % (a["count"], kind), blob, v.get("byteOffset", 0) + a.get("byteOffset", 0))
+
+
+def own_points(j, blob):
+    """Some models keep the points of all parts in one list that every part carries. Each part gets only its own."""
+    blob = bytearray(blob)
+    def add(data, accessor):
+        j["bufferViews"].append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(data)})
+        blob.extend(data + b"\0" * (-len(data) % 4))
+        j["accessors"].append({**accessor, "bufferView": len(j["bufferViews"]) - 1, "byteOffset": 0})
+        return len(j["accessors"]) - 1
+    for m in j["meshes"]:
+        for p in m["primitives"]:
+            if "indices" not in p:
+                continue
+            idx = indices(j, blob, p)
+            used = sorted(set(idx))
+            if len(used) > 0.7 * j["accessors"][p["attributes"]["POSITION"]]["count"]:
+                continue
+            new = {old: i for i, old in enumerate(used)}
+            for name, number in p["attributes"].items():
+                a = dict(j["accessors"][number])
+                v = j["bufferViews"][a["bufferView"]]
+                size = {"VEC2": 2, "VEC3": 3, "VEC4": 4}[a["type"]] * {5126: 4, 5123: 2, 5121: 1}[a["componentType"]]
+                at, step = v.get("byteOffset", 0) + a.get("byteOffset", 0), v.get("byteStride", size)
+                data = b"".join(bytes(blob[at + i * step:at + i * step + size]) for i in used)
+                a["count"] = len(used)
+                if name == "POSITION":
+                    pts = list(struct.iter_unpack("<3f", data))
+                    a["min"], a["max"] = [min(q[k] for q in pts) for k in range(3)], [max(q[k] for q in pts) for k in range(3)]
+                p["attributes"][name] = add(data, a)
+            p["indices"] = add(struct.pack("<%dI" % len(idx), *(new[i] for i in idx)),
+                    {"componentType": 5125, "type": "SCALAR", "count": len(idx)})
+    return bytes(blob)
+
+
+def measure(j, blob, material):
+    """Wheelbase, track, radius, hub height and the middle between the wheels, as the model has them."""
+    pts = list(points(j, blob, material))
+    mid = (min(p[2] for p in pts) + max(p[2] for p in pts)) / 2
+    front, rear = [p for p in pts if p[2] < mid], [p for p in pts if p[2] >= mid]
+    hub = lambda q, k: (min(p[k] for p in q) + max(p[k] for p in q)) / 2
+    centre = hub(front, 0)
+    half = [p for p in front if p[0] > centre]
+    return (hub(rear, 2) - hub(front, 2), 2 * (hub(half, 0) - centre),
+            (max(p[1] for p in front) - min(p[1] for p in front)) / 2, hub(front, 1),
+            (hub(front, 2) + hub(rear, 2)) / 2)
+
+
+def prune(j, blob):
+    """Leaves out pictures, meshes' numbers and everything else nothing points at any more."""
+    used_mat = {p["material"] for m in j["meshes"] for p in m["primitives"] if "material" in p}
+    def textures(d):
+        if isinstance(d, dict):
+            for k, v in d.items():
+                if k.endswith("exture") and isinstance(v, dict) and "index" in v:
+                    yield v["index"]
+                yield from textures(v)
+    used_tex = {t for i in used_mat for t in textures(j["materials"][i])}
+    used_img = {j["textures"][t].get("source") for t in used_tex}
+    used_acc = {a for m in j["meshes"] for p in m["primitives"] for a in [p.get("indices"), *p["attributes"].values()] if a is not None}
+    keep = {j["accessors"][a]["bufferView"] for a in used_acc} | {j["images"][i]["bufferView"] for i in used_img if i is not None}
+    # A one-pixel picture keeps the numbering right where a picture is no longer needed
+    dot = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360606060000000050001a5f645400000000049454e44ae426082")
+    out, n = bytearray(), {}
+    for i, v in enumerate(j["bufferViews"]):
+        at = v.get("byteOffset", 0)
+        data = blob[at:at + v["byteLength"]] if i in keep else dot
+        v["byteOffset"], v["byteLength"] = len(out), len(data)
+        out += data + b"\0" * (-len(data) % 4)
+        if i not in keep:
+            v.pop("byteStride", None)
+    for i, im in enumerate(j.get("images", [])):
+        if i not in used_img:
+            im["mimeType"] = "image/png"
+    for i, a in enumerate(j["accessors"]):
+        if i not in used_acc:
+            a.update(count=1, componentType=5121, type="SCALAR")
+            a.pop("min", None), a.pop("max", None), a.pop("byteOffset", None)
+    j["buffers"][0]["byteLength"] = len(out)
+    return bytes(out)
+
+
+def main(folder):
+    for source, (name, leave_out) in CARS.items():
+        j, blob = read(f"{folder}/{source}.glb")
+        names = [m.get("name") for m in j["materials"]]
+        for node in j["nodes"]:
+            if "mesh" in node:
+                mesh = j["meshes"][node["mesh"]]
+                mesh["primitives"] = [p for p in mesh["primitives"] if names[p["material"]] not in leave_out]
+                if not mesh["primitives"]:
+                    del node["mesh"]
+        kept = sorted({n["mesh"] for n in j["nodes"] if "mesh" in n})
+        for node in j["nodes"]:
+            if "mesh" in node:
+                node["mesh"] = kept.index(node["mesh"])
+        j["meshes"] = [j["meshes"][i] for i in kept]
+        blob = own_points(j, blob)
+        wheelbase, tyre = SIZE[name]
+        now = measure(j, blob, tyre)
+        k = wheelbase / now[0]
+        print(name, "scale %.4f wheelbase %.3f track %.3f radius %.4f hub %.4f middle %.3f" % (k, *[v * k for v in now]))
+        scene = j["scenes"][j.get("scene", 0)]
+        j["nodes"].append({"name": "size", "scale": [k] * 3, "translation": [0, 0, -now[4] * k], "children": scene["nodes"]})
+        scene["nodes"] = [len(j["nodes"]) - 1]
+        if name == "renault_twingo":
+            blob = detail_twingo.finish(j, blob, sys.modules[__name__])
+        blob = prune(j, blob)
+        write(name + ".glb", j, blob)
+        print("  %.1f MB" % (len(blob) / 1e6))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])
