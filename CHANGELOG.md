@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-19, step 30: five new cars and a new stage
+- The garage is a dark hall now: a pleated black curtain, polished black tiles and long soft lamps that the lacquer mirrors (`showroom.gd`, `curtain.gdshader`, `stage_floor.gdshader`, `stage_lamps.gdshader`). Name and numbers stand on the left without a box. All car cards were made again.
+- BMW M3 GTR, race class, 1250 kg. Comes with two liveries taken from two other models of the same car and laid around this one.
+- Hoonicorn, race class, 1360 kg, four-wheel drive.
+- Ford F-150 Raptor R, road class, 2710 kg, four-wheel drive. The engine under its closed bonnet was left out (52,000 triangles).
+- Smart Fortwo and Renault Twingo, road class, both tuned to about 100 hp so a lap does not take for ever.
+- The Twingo's model was very plain. `tools/detail_twingo.py` gives it see-through windows with a coloured cabin, tyres with tread, metal rims, drawn lamps under clear lenses, readable plates, fog lamps, side indicators, a high brake light and an exhaust.
+- New race liveries for the Raptor, Smart and Twingo.
+- Measured laps, dry, Silverstone: Hoonicorn 137.6, M3 139.3, Raptor 164.4, Twingo 173.0, Smart 176.3. Medals exist for all five on both circuits in dry, rain and snow.
+- Wild runs: none of the five rolled over (most tilt 34 degrees). The physics of the other cars did not change.
+- `tools/prepare_cars.py` turns the downloaded models into the game's files.
+- Online needs the same version on every computer again (more cars). A championship that is already running gets a different mix of opponents' cars.
+
 ## 2026-12-18, step 29: championship, medals, showroom, liveries, snow
 - Championship: five races over both circuits (midday, golden hour, rain, night, snow) against the same nine drivers. Points 25-18-15-12-10-8-6-4-2-1. Saved after every race; difficulty, cars and race length are chosen before the first one.
 - Time trial: gold, silver and bronze times for every car, circuit and kind of road. Gold is the computer's lap at full skill (measured with `tools/measure_laps.gd`), silver 3 % and bronze 8 % slower. The next medal stands beside the lap times, in practice too.
