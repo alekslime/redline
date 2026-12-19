@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-19, step 31: the Hoonicorn's own engine
+- The Hoonicorn no longer shares the V8 recording. Its 19 loops are computed with the engine simulator by @probabletrain (with permission): a 427 stroker V8, opened up and revving to 7600, at nine exact engine speeds with and without throttle.
+- `tools/make_engine_sounds.js` makes them, and can make any other engine from its cylinders, layout and exhaust.
+
 ## 2026-12-19, step 30: five new cars and a new stage
 - The garage is a dark hall now: a pleated black curtain, polished black tiles and long soft lamps that the lacquer mirrors (`showroom.gd`, `curtain.gdshader`, `stage_floor.gdshader`, `stage_lamps.gdshader`). Name and numbers stand on the left without a box. All car cards were made again.
 - BMW M3 GTR, race class, 1250 kg. Comes with two liveries taken from two other models of the same car and laid around this one.
