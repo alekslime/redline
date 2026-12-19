@@ -11,22 +11,20 @@ extends Node3D
 @export_range(0.0, 1.0) var floor_wear := 0.5            ## how uneven the shine is
 @export var tile_size := 1.15                    ## metres
 @export var curtain_color := Color(0.62, 0.63, 0.66)
-@export var curtain_light := 0.42
-@export var curtain_folds := 5.5                 ## per metre
+@export var curtain_light := 0.30
+@export var curtain_folds := 7.0                 ## per metre
 
 @export_group("Light on the car")
 @export var key_light := 19.0                    ## from the front left
 @export var fill_light := 11.0
 @export var rim_light := 22.0                    ## from behind, along the roof line
-@export var strip_light := 2.6                   ## long lamps, only seen as reflections in the paint
+@export var strip_light := 8.0                   ## long soft lamps, only seen as reflections in the paint
 @export var air_light := 0.35                     ## in the shadows
 
 const SEGMENTS := 72
-const HIDDEN_LAYER := 1 << 10    ## the long lamps: the mirror sees them, the camera does not
 
 var environment := Environment.new()
 var _built := false
-var _probe: ReflectionProbe
 
 
 func _ready() -> void:
@@ -37,7 +35,13 @@ func _ready() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.8, 0.85, 1.0)
 	environment.ambient_light_energy = air_light
-	environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
+	var lamps := ShaderMaterial.new()
+	lamps.shader = preload("res://stage_lamps.gdshader")
+	lamps.set_shader_parameter("light", strip_light)
+	environment.sky = Sky.new()
+	environment.sky.sky_material = lamps
+	environment.sky.process_mode = Sky.PROCESS_MODE_QUALITY
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	environment.tonemap_mode = Environment.TONE_MAPPER_AGX
 	environment.tonemap_exposure = 1.15
 	environment.adjustment_enabled = true
@@ -63,9 +67,7 @@ func open(car: Car) -> void:
 		ground = minf(ground, (car.global_transform * w.position).y - w.wheel_radius)
 	global_transform = Transform3D(car.global_basis.orthonormalized(), Vector3(car.global_position.x, ground, car.global_position.z))
 	visible = true
-	_probe.update_mode = ReflectionProbe.UPDATE_ALWAYS       # for a moment, then it keeps the picture
-	await get_tree().create_timer(0.4).timeout
-	_probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	environment.sky_rotation = global_basis.get_euler()      # the lamps stand along the car
 
 
 func close() -> void:
@@ -94,28 +96,6 @@ func _build() -> void:
 	_spot(Vector3(3.4, 4.2, 5.6), rim_light, 34.0, false)
 	_spot(Vector3(-4.6, 3.8, 4.8), rim_light * 0.7, 34.0, false)
 
-	# What makes paint look like paint is what it mirrors: long soft lamps above and beside the car
-	for strip: Array in [[Vector3(0, 4.3, 0), Vector2(1.1, 7.5), Vector3(90, 0, 0)],
-			[Vector3(-5.6, 2.7, 0.0), Vector2(8.5, 0.5), Vector3(0, 90, 0)],
-			[Vector3(5.6, 2.7, 0.0), Vector2(8.5, 0.5), Vector3(0, -90, 0)]]:
-		var q := QuadMesh.new()
-		q.size = strip[1]
-		var m := _lamp(Color.WHITE, strip_light)
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		var mi := _add(q, m)
-		mi.position = strip[0]
-		mi.rotation_degrees = strip[2]
-		mi.layers = HIDDEN_LAYER
-	_probe = ReflectionProbe.new()
-	_probe.size = Vector3(radius * 2.0, wall_height * 2.0, radius * 2.0)
-	_probe.position.y = 0.9
-	_probe.interior = true
-	_probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
-	_probe.cull_mask = 1 | HIDDEN_LAYER             # not the car itself (layer 2)
-	_probe.reflection_mask = 2                      # only the car mirrors it: the floor has the real mirror image
-	_probe.max_distance = 30.0
-	add_child(_probe)
-
 
 func _add(mesh: Mesh, mat: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -124,13 +104,6 @@ func _add(mesh: Mesh, mat: Material) -> MeshInstance3D:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	return mi
-
-
-func _lamp(c: Color, energy: float) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(c.r * energy, c.g * energy, c.b * energy)
-	return m
 
 
 func _spot(at: Vector3, energy: float, angle: float, shadow: bool) -> void:
@@ -143,7 +116,7 @@ func _spot(at: Vector3, energy: float, angle: float, shadow: bool) -> void:
 	l.spot_angle_attenuation = 1.6
 	l.spot_attenuation = 1.2
 	l.light_size = 0.4
-	l.light_specular = 0.25          # the long lamps make the highlights; these would be small glaring dots
+	l.light_specular = 0.0           # the long lamps make the highlights; these would be small glaring dots
 	l.shadow_enabled = shadow
 	l.shadow_blur = 2.0
 	add_child(l)

@@ -27,7 +27,6 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS     # the game is paused while the menu is open
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	near = 0.05
-	cull_mask &= ~Showroom.HIDDEN_LAYER
 	var lens := CameraAttributesPractical.new()
 	lens.dof_blur_far_enabled = background_blur > 0.0
 	lens.dof_blur_far_distance = 9.0
