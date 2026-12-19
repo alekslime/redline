@@ -55,28 +55,8 @@ var cam: Camera3D                ## the camera filming this car; null = the one 
 ## [file name, base pitch of the loop in Hz, bank: 0 = both, 1 = on-throttle, 2 = off-throttle]
 ## Idle is listed at (idle rpm / top rpm) x TOP_PITCH so it plays as recorded at idle.
 const SETS := {
-	# Made by tools/make_engine_sounds.js, as are the rows
-	"hoonicorn": [
-		["idle", 42.4, 0],
-		["on1550", 59.8, 1],
-		["on1890", 72.9, 1],
-		["on2300", 88.7, 1],
-		["on2810", 108.3, 1],
-		["on3430", 132.2, 1],
-		["on4190", 161.5, 1],
-		["on5110", 197.0, 1],
-		["on6230", 240.2, 1],
-		["on7600", 293.0, 1],
-		["off1550", 59.8, 2],
-		["off1890", 72.9, 2],
-		["off2300", 88.7, 2],
-		["off2810", 108.3, 2],
-		["off3430", 132.2, 2],
-		["off4190", 161.5, 2],
-		["off5110", 197.0, 2],
-		["off6230", 240.2, 2],
-		["off7600", 293.0, 2],
-	],
+	# Computed; the player hears all of it through sim_engine.gd, this one loop is for opponents
+	"hoonicorn": [["far", 161.2, 1]],
 	"engine": [
 		["idle", 42.0, 0],
 		["on145", 150.0, 1],
@@ -138,6 +118,7 @@ var _players: Array[AudioStreamPlayer] = []
 var _on_list: Array[int] = []
 var _off_list: Array[int] = []
 var _lowpass: AudioEffectLowPassFilter
+var _sim: SimEngine           # for cars with a computed engine, instead of the loops
 var _rpm_smooth := 1000.0
 var _load := 0.0
 
@@ -201,6 +182,14 @@ func _load_set() -> void:
 	_players.clear()
 	_on_list.clear()
 	_off_list.clear()
+	if _sim:
+		_sim.queue_free()
+		_sim = null
+	if EngineClips.ENGINES.has(car.spec.sound_set):
+		_sim = SimEngine.new()
+		add_child(_sim)
+		_sim.setup(car, car.spec.sound_set)
+		return
 	for i in _loops.size():
 		var p := AudioStreamPlayer.new()
 		p.stream = load_loop(audio_dir + "%s_%s.wav" % [car.spec.sound_set, _loops[i][0]])
@@ -220,13 +209,19 @@ func _load_set() -> void:
 
 
 func _process(delta: float) -> void:
-	if car == null or _players.size() < _loops.size():
+	if car == null or (_sim == null and _players.size() < _loops.size()):
 		return
 
 	# Free-rev when nearly stopped so the throttle is audible before the car moves
 	var r := car.rpm
 	var slow := clampf(1.0 - car.speed_kmh() / 15.0, 0.0, 1.0)
 	r = lerpf(r, maxf(r, lerpf(car.idle_rpm, 4500.0, car.throttle_in)), slow)
+	if _sim:
+		_update_limiter(delta)
+		_listen(delta)
+		_sim.drive(delta, r, _lim_gain * lerpf(1.0, inside_volume, _inside) * car.spec.sound_volume)
+		_update_crackle(delta, r, clampf((r - car.idle_rpm) / (car.redline_rpm - car.idle_rpm), 0.0, 1.0))
+		return
 	# --- Gear changes ---
 	if car.gear != _shift_gear:
 		_start_shift(car.gear > _shift_gear)
@@ -268,15 +263,20 @@ func _process(delta: float) -> void:
 		p.pitch_scale = clampf(bt / float(_loops[i][1]), min_pitch, max_pitch)
 		p.volume_db = linear_to_db(maxf(sqrt(w[i]) * amp * lerpf(1.0, inside_volume, _inside), 0.0001))   # equal-power blend
 
+	_listen(delta)
+	var open := clampf(_load * 0.6 + rpm_t * 0.4, 0.0, 1.0)
+	_lowpass.cutoff_hz = lerpf(filter_closed_hz, filter_open_hz, open) * car.spec.sound_open * lerpf(1.0, inside_open, _inside)
+
+	_update_crackle(delta, rpm, rpm_t)
+
+
+## Where the camera is: 1 in the cockpit.
+func _listen(delta: float) -> void:
 	var view := (cam if cam else get_viewport().get_camera_3d()) as ChaseCamera
 	var inside := 0.0
 	if view:
 		inside = 1.0 if view.mode == ChaseCamera.Mode.COCKPIT else 0.5 if view.mode == ChaseCamera.Mode.BONNET else 0.0
 	_inside = move_toward(_inside, inside, delta * 4.0)
-	var open := clampf(_load * 0.6 + rpm_t * 0.4, 0.0, 1.0)
-	_lowpass.cutoff_hz = lerpf(filter_closed_hz, filter_open_hz, open) * car.spec.sound_open * lerpf(1.0, inside_open, _inside)
-
-	_update_crackle(delta, rpm, rpm_t)
 
 
 ## Every shift is a little different: clutch time, strength, flutter speed, clunk.
@@ -350,7 +350,10 @@ func _update_crackle(delta: float, rpm: float, rpm_t: float) -> void:
 			_cluster_left = 0
 			_shift_burst = false
 		# Upshift: the ignition cuts for a moment, and the unburnt fuel goes off in the exhaust
-		if gear > _prev_gear and rpm > crackle_min_rpm and randf() < upshift_crack:
+		if _sim:
+			if gear > _prev_gear and rpm > crackle_min_rpm:
+				popped.emit(0.8, randf() < 0.5)      # the flame; the crack is in the recording of the gear change
+		elif gear > _prev_gear and rpm > crackle_min_rpm and randf() < upshift_crack:
 			_play_pop(lerpf(0.6, 1.0, rpm_t), randf() < 0.3 + 0.5 * rpm_t)
 			_overrun_len = randf_range(0.08, 0.3)
 			_cluster_left = randi_range(1, 3)
@@ -358,7 +361,7 @@ func _update_crackle(delta: float, rpm: float, rpm_t: float) -> void:
 			_overrun_left = maxf(_overrun_left, _overrun_len)
 			_shift_burst = true
 		# Downshift under braking: the blip, then a burble as the revs fall
-		if gear < _prev_gear and gear > 0 and rpm > crackle_min_rpm - 500.0 and throttle < 0.3 and randf() < downshift_crackle:
+		if _sim == null and gear < _prev_gear and gear > 0 and rpm > crackle_min_rpm - 500.0 and throttle < 0.3 and randf() < downshift_crackle:
 			_overrun_len = randf_range(0.3, 0.7)
 			_overrun_left = maxf(_overrun_left, _overrun_len)
 			_pop_timer = randf_range(0.06, 0.12)       # after the blip
