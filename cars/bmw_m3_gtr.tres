@@ -6,7 +6,7 @@
 script = ExtResource("1")
 label = "BMW M3 GTR"
 model_path = "res://bmw_m3_gtr.glb"
-lap_seconds = 140.0
+lap_seconds = 139.3
 body_lift = 0.103
 paint_material = "BMW_M3_GTR"
 tyre_material = "tireprotector"
@@ -28,7 +28,7 @@ brake_glow = 5.0
 tail_light_position = Vector3(0, 0.75, 3.4)
 roof_offset = Vector3(0, 1.65, 0.25)
 bonnet_offset = Vector3(0, 1.12, -0.8)
-cockpit_offset = Vector3(-0.35, 1.12, 0.15)
+cockpit_offset = Vector3(-0.35, 1.17, 0.28)
 wheelbase = 2.731
 track = 1.571
 wheel_radius = 0.3132

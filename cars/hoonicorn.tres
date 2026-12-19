@@ -6,7 +6,7 @@
 script = ExtResource("1")
 label = "Hoonicorn"
 model_path = "res://hoonicorn.glb"
-lap_seconds = 142.0
+lap_seconds = 137.6
 body_lift = 0.096
 paint_material = "Body_Paint"
 tyre_material = "Tire$"

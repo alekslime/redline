@@ -3,6 +3,7 @@ extends SceneTree
 ## best ones for LapTargets.TIMES (lap_targets.gd), which the medals are made from. Takes about twenty minutes.
 ## Run it again when the physics or the racing line change:
 ##   godot --headless --fixed-fps 60 --path . -s tools/measure_laps.gd -- track=0 > laps.txt
+## from=10 leaves out the cars before that number.
 
 const LOOKS := {"dry": 0, "wet": 4, "snow": 5}
 const LAPS := 2
@@ -14,10 +15,13 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var from := 0
 	GameSettings.load_all()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("track="):
 			GameSettings.track = int(a.trim_prefix("track="))
+		elif a.begins_with("from="):
+			from = int(a.trim_prefix("from="))
 	GameSettings.race_length = 0
 	GameSettings.rivals = 0
 	GameSettings.save_all()             # the scene reads them again; use an XDG_DATA_HOME of its own
@@ -25,7 +29,7 @@ func _run() -> void:
 	while current_scene == null or current_scene.get("net") == null or current_scene.net.car == null:
 		await process_frame
 	var g := current_scene
-	for i in GameSettings.CARS.size():
+	for i in range(from, GameSettings.CARS.size()):
 		var line := "\t\t\"%s\": {" % GameSettings.CARS[i].get_file().get_basename()
 		for road: String in LOOKS:
 			GameSettings.car = i
