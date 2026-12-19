@@ -487,6 +487,7 @@ func _make_paint(mat: StandardMaterial3D) -> StandardMaterial3D:
 	var p := mat.duplicate() as StandardMaterial3D
 	p.metallic = paint_metallic
 	p.roughness = paint_roughness
+	p.metallic_specular = maxf(p.metallic_specular, 0.5)     # some models switch the shine off
 	p.clearcoat_enabled = true
 	p.clearcoat = clearcoat
 	p.clearcoat_roughness = clearcoat_roughness
