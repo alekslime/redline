@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-19, step 32: the Hoonicorn sounds like the simulator
+- Its first computed sound was too far from the original: overdrive, echo and stereo were gone, the exhaust was changed, and the game's own filter lay on top.
+- Now the engine and the mixer stand as on the simulator's page, and nothing is filtered afterwards (`sim_engine.gd`). Only the wind is left out, the game has its own.
+- 35 loops instead of 19. All begin at the same place of the crankshaft and run in step, so going from one to the next does not smear.
+- Real gear changes: 20 recordings, up and down through every gear, with the throttle closing, the clutch biting and the jolt after it.
+- Compared with a pull on the simulator's own engine: the same balance from bass to hiss within about 1 dB.
+
 ## 2026-12-19, step 31: the Hoonicorn's own engine
 - The Hoonicorn no longer shares the V8 recording. Its 19 loops are computed with the engine simulator by @probabletrain (with permission): a 427 stroker V8, opened up and revving to 7600, at nine exact engine speeds with and without throttle.
 - `tools/make_engine_sounds.js` makes them, and can make any other engine from its cylinders, layout and exhaust.
