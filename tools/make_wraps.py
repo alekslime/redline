@@ -198,6 +198,48 @@ def evoque():
     w.save("range_rover_evoque")
 
 
+def raptor():
+    sand, dark = (196, 182, 150), (26, 27, 29)
+    w = Wrap(sand)
+    w.side([(-2.7, LOW), (-2.7, 0.98), (-0.5, 0.98), (0.55, LOW)], dark)
+    w.side([(0.62, LOW), (-0.43, 0.98), (-0.25, 0.98), (0.80, LOW)], RED)
+    w.side([(1.02, LOW), (-0.62, 1.9), (-0.34, 1.9), (1.30, LOW)], dark)
+    w.side([(1.5, LOW), (0.3, 1.5), (0.42, 1.5), (1.62, LOW)], RED)
+    w.above([(-2.7, 0.0), (-2.7, 0.34), (-1.0, 0.42), (-1.0, 0)], dark)
+    w.above([(-0.5, 0), (-0.5, 0.95), (-0.32, 0.95), (-0.32, 0)], RED)
+    w.disc(-0.30, 1.16, 0.25, WHITE)
+    w.write(-0.30, 1.16, "84", 0.30, BLACK)
+    w.write(-0.80, 0.76, "REDLINE", 0.12, WHITE)
+    w.write_above(0.35, 0, "84", 0.62, dark)
+    w.save("ford_raptor_r")
+
+
+def smart():
+    w = Wrap(WHITE)
+    w.side([(-2.7, LOW), (-2.7, 0.58), (2.7, 0.50), (2.7, LOW)], BLACK)
+    w.side([(-2.7, 0.58), (-2.7, 0.64), (2.7, 0.56), (2.7, 0.50)], RED)
+    w.side([(0.62, LOW), (0.22, 1.9), (2.7, 1.9), (2.7, LOW)], RED)
+    w.above([(0.36, 0), (0.30, 1.1), (2.7, 1.1), (2.7, 0)], RED)
+    w.disc(-0.22, 0.86, 0.19, BLACK)
+    w.write(-0.22, 0.86, "3", 0.27, WHITE)
+    w.save("smart_fortwo")
+
+
+def twingo():
+    yellow = (226, 168, 14)
+    w = Wrap(yellow)
+    w.side([(0.75, LOW), (0.05, 1.9), (2.7, 1.9), (2.7, LOW)], BLACK)
+    w.side([(0.57, LOW), (-0.13, 1.9), (-0.03, 1.9), (0.67, LOW)], BLACK)
+    w.side([(-2.7, LOW), (-2.7, 0.40), (0.55, 0.40), (0.65, LOW)], BLACK)
+    w.above([(0.10, 0), (0.06, 1.1), (2.7, 1.1), (2.7, 0)], BLACK)
+    w.above([(-2.7, 0.10), (-2.7, 0.30), (0.1, 0.30), (0.1, 0.10)], BLACK)
+    w.disc(-0.26, 0.76, 0.215, WHITE)
+    w.write(-0.26, 0.76, "58", 0.26, BLACK)
+    w.write(0.98, 0.80, "REDLINE", 0.10, yellow)
+    w.write_above(0.75, 0, "58", 0.5, yellow)
+    w.save("renault_twingo")
+
+
 os.makedirs("liveries/wraps", exist_ok=True)
-for draw in (porsche, golf, tucson, s500, zafira, challenger, evoque):
+for draw in (porsche, golf, tucson, s500, zafira, challenger, evoque, raptor, smart, twingo):
     draw()
