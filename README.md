@@ -1,4 +1,3 @@
-# redline
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="logo/redline_light.svg">
@@ -6,50 +5,50 @@
   </picture>
 </p>
 
-A racing game at Silverstone and Suzuka, made with Godot 4.8.
+<p align="center"><b>A racing game at Silverstone and Suzuka, made with Godot.</b><br>
+21 cars, twelve kinds of time and weather, opponents, a championship, split screen and online.</p>
 
-![Golden hour](screenshots/golden_hour.jpg)
+![Opel Astra V8 DTM at Suzuka in the rain](screenshots/cinematic/suzuka_rain_astra.jpg)
+
+## What is in it
+- **Two circuits**: Silverstone (2024 layout) and Suzuka (2001 layout, with the bridge where the track crosses itself).
+- **21 cars** in three classes, from DTM and GT3 cars to a Smart, a Twingo, a lorry and a city bus. Each has its own engine sound, colours and a race livery.
+- **Time and weather**: midday, golden hour and night, each clear, overcast, in rain or in snow. Wet and snowy roads have less grip, rain throws spray, and at night the floodlights and headlamps come on.
+- **Opponents** on three levels, in your car, your class or all cars.
+- **Championship** over several rounds, **time trial** with medals for every car, track and weather, and a ghost of your best lap.
+- **Split screen** for two on one computer, with keyboard or gamepads, and **online** races over the network.
+- **Photo mode** in the pause menu.
+- Driver aids (traction control, ABS, stability control), manual or automatic gears, seven cameras including the cockpit.
+
+## Pictures
+| | | |
+|---|---|---|
+| ![Dodge Challenger, Silverstone, night and rain](screenshots/cinematic/silverstone_night_rain_challenger.jpg) | ![BMW M3 GTR through 130R](screenshots/cinematic/suzuka_130r_m3.jpg) | ![Maserati GT3, Silverstone](screenshots/cinematic/silverstone_gt3_low_front.jpg) |
+| ![Porsches side by side into Suzuka's first corner](screenshots/cinematic/suzuka_battle.jpg) | ![BMW M3 GTR at golden hour](screenshots/cinematic/silverstone_golden_m3.jpg) | ![Maserati GT3, Suzuka at night](screenshots/cinematic/suzuka_night_maserati.jpg) |
+| ![VW Golf GTI, a panning shot](screenshots/cinematic/silverstone_side_pan_golf.jpg) | ![Ford Raptor R, night and snow](screenshots/cinematic/suzuka_night_snow_raptor.jpg) | ![Range Rover Evoque, golden hour in the rain](screenshots/cinematic/suzuka_golden_rain_evoque.jpg) |
+| ![The grid at night](screenshots/cinematic/silverstone_night_grid.jpg) | ![Mercedes C DTM at the chicane](screenshots/cinematic/suzuka_chicane_dtm.jpg) | ![Scania city bus at Silverstone](screenshots/cinematic/silverstone_bus.jpg) |
+| ![Lamborghini Aventador at the hairpin](screenshots/cinematic/suzuka_hairpin_aventador.jpg) | ![From above](screenshots/cinematic/silverstone_above_c63.jpg) | ![The garage](screenshots/cinematic/garage_aventador.jpg) |
+
+More in [`screenshots/cinematic`](screenshots/cinematic). They are made in the game by `tools/cinematic.gd`.
+
+<details>
+<summary>Menus and the race screen</summary>
 
 | | |
 |---|---|
-| ![Midday](screenshots/midday.jpg) | ![Rain](screenshots/rain.jpg) |
-| ![Night](screenshots/night_front.jpg) | ![Overcast](screenshots/overcast.jpg) |
-| ![Cockpit](screenshots/cockpit.jpg) | ![Trackside](screenshots/trackside.jpg) |
-| ![Opel Zafira](screenshots/zafira.jpg) | ![Opel Zafira on track](screenshots/zafira_race.jpg) |
-| ![Suzuka](screenshots/suzuka.jpg) | ![Suzuka, under the bridge](screenshots/suzuka_bridge.jpg) |
-| ![Snow](screenshots/snow.jpg) | ![Snow at night](screenshots/snow_night.jpg) |
 | ![Main menu](screenshots/menu_main.jpg) | ![Car selection](screenshots/menu_garage.jpg) |
 | ![Championship](screenshots/menu_championship.jpg) | ![Time and weather](screenshots/menu_weather.jpg) |
+| ![Cockpit](screenshots/cockpit.jpg) | ![Trackside camera](screenshots/trackside.jpg) |
+| ![Golden hour](screenshots/golden_hour.jpg) | ![Snow at night](screenshots/snow_night.jpg) |
 
-## Circuits
-Choose one at the top of the race screen: Silverstone (2024 layout) or Suzuka (2001 layout, with its bridge where the track crosses itself).
+</details>
 
-To add a circuit, copy a file in `tracks/`, point it at the model and a racing line (see `tools/make_line_suzuka.py`), map the model's material names onto the known surfaces in `Circuit.ALIASES`, and add it to `TRACKS` in `game_settings.gd`.
+## Playing it
+1. Install [Godot](https://godotengine.org/download) 4.7 or newer (the standard version; .NET is not needed).
+2. Open Godot, choose **Import**, and pick `project.godot` in this folder.
+3. Press **F5**, or the play button at the top right.
 
-## Cars
-Choose one in the garage (up and down switch between cars and paint). Every car has a race livery.
-
-| | Drive | Power | Top speed |
-|---|---|---|---|
-| Maserati GT3 | rear wheels | race engine | 205 km/h |
-| Mercedes C-Class DTM (2011) | rear wheels | 480 hp | 240 km/h on this track |
-| Opel Astra V8 DTM (2003) | rear wheels | 450 hp | 238 km/h on this track |
-| VW Golf GTI Mk2 (1992) | front wheels | 139 hp | 177 km/h on this track |
-| Hyundai Tucson L (2022) | front wheels | 200 hp | 176 km/h on this track |
-| Range Rover Evoque (2011) | all four wheels | 240 hp | 185 km/h on this track |
-| Opel Zafira 1.8 (2002) | front wheels | 125 hp | 190 km/h |
-| Porsche 911 GT3 RS (992) | rear wheels | 525 hp | 234 km/h on this track |
-| Mercedes S 500 (W140) | rear wheels | 320 hp | 196 km/h on this track |
-| Dodge Challenger (1970) | rear wheels | 380 hp | 212 km/h |
-
-Also in the garage: Lamborghini Aventador, Derby Car, Mazda MX-5 NA, and three heavy vehicles: a DAF CF lorry, an LCT 3000 box van and a Scania city bus.
-
-On the race screen opponents drive your car, cars of your class (race cars, road cars or heavy vehicles), or all cars.
-
-To add a car, copy a file in `cars/`, fill in its numbers (explained in `car_spec.gd`, measure `lap_seconds` with a computer lap) and add it to `CARS` in `game_settings.gd`.
-
-## Best laps
-The game saves the best lap of every car, dry, wet and in snow, and shows it as a see-through ghost to race against.
+The first time Godot imports the models and pictures, which takes a few minutes. The game uses the Forward+ renderer and wants a graphics card that does Vulkan or Direct3D 12.
 
 ## Controls
 All keys can be changed in Settings > Controls.
@@ -59,21 +58,96 @@ All keys can be changed in Settings > Controls.
 | W A S D or arrows | drive |
 | Space | handbrake |
 | Q / E | shift down / up (manual gearbox) |
-| 1 / 2 / 3 | traction control / ABS / stability control |
 | M | automatic / manual |
+| 1 / 2 / 3 | traction control / ABS / stability control |
 | C | next camera (chase, close, far, roof, bonnet, cockpit, trackside) |
 | B | look back (hold) |
 | T / R | back to the track / flip the car |
 | F3 | test numbers |
 | Esc | pause |
 
-Split screen is on the main menu: player one drives with W A S D, player two with the arrow keys and Enter for the handbrake. Gamepads work too: triggers, left stick, A handbrake, bumpers to shift. With one gamepad player two has it, with two each player has one.
+**Gamepad**: triggers for throttle and brake, left stick to steer, A for the handbrake, bumpers to shift.
 
-Online is on the main menu: one player hosts and gives the others the address shown in the lobby. It uses UDP port 24680, which the host has to forward on the router to play over the internet. There is no contact between cars online.
+**Split screen** (main menu): player one drives with W A S D, player two with the arrows and Enter for the handbrake. With one gamepad player two has it, with two each player has one.
 
-Photo mode is in the pause menu: drag the mouse or use the arrows to go round the car, W / S to come closer or go further, Z / X for the lens, Enter to save the picture (in the game's user folder, `photos/`), H to hide the help line.
+**Online** (main menu): one player hosts and gives the others the address shown in the lobby. It uses UDP port 24680, which the host has to forward on the router to play over the internet. Cars do not touch each other online.
 
-## Credits
+**Photo mode** (pause menu): drag the mouse or use the arrows to go round the car, W / S to come closer or go further, Z / X for the lens, Enter to save the picture in the game's user folder (`photos/`), H to hide the help line.
+
+## Cars
+Choose one in the garage: left and right change the car, up and down switch between the cars and their colours. The time is the computer's best lap at Silverstone in the dry. Your best laps are saved for every car, dry, wet and in snow.
+
+| Car | Drive | Weight | Lap |
+|---|---|---|---|
+| **Race cars** | | | |
+| Mercedes C DTM | rear | 1,120 kg | 2:11.4 |
+| Opel Astra V8 DTM | rear | 1,080 kg | 2:13.0 |
+| Lamborghini Aventador | all four | 1,650 kg | 2:17.3 |
+| Maserati GT3 | rear | 1,800 kg | 2:17.4 |
+| Hoonicorn | all four | 1,360 kg | 2:17.6 |
+| BMW M3 GTR | rear | 1,250 kg | 2:19.3 |
+| Porsche 911 GT3 RS | rear | 1,450 kg | 2:20.2 |
+| **Road cars** | | | |
+| Dodge Challenger | rear | 1,700 kg | 2:36.5 |
+| Derby Car | rear | 1,550 kg | 2:41.7 |
+| Ford F-150 Raptor R | all four | 2,710 kg | 2:44.4 |
+| Mercedes S 500 | rear | 1,990 kg | 2:46.0 |
+| Mazda MX-5 NA | rear | 960 kg | 2:46.4 |
+| Range Rover Evoque | all four | 1,640 kg | 2:48.9 |
+| VW Golf GTI Mk2 | front | 1,035 kg | 2:49.9 |
+| Renault Twingo | front | 820 kg | 2:53.0 |
+| Hyundai Tucson L | front | 1,550 kg | 2:54.5 |
+| Smart Fortwo | rear | 750 kg | 2:56.3 |
+| Opel Zafira | front | 1,450 kg | 2:57.5 |
+| **Heavy vehicles** | | | |
+| DAF CF 75 | rear | 6,200 kg | 3:07.7 |
+| LCT 3000 Box Van | rear | 3,000 kg | 3:12.5 |
+| Scania City Bus | rear | 9,500 kg | 3:18.4 |
+
+On the race screen opponents drive your car, cars of your class, or all cars.
+
+## Making things
+The tools in `tools/` make what the game loads from the downloaded models and from the game itself. Run them from the project folder. Godot scripts run as `godot --path . -s tools/<script>.gd -- <arguments>`, Python ones need Pillow and numpy.
+
+| Tool | What it does |
+|---|---|
+| `prepare_cars.py`, `build_cars.py` (with `model_kit.py`) | turn downloaded car models into the game's: real size, nose forward, wheels, lamps and glass as separate parts |
+| `make_wraps.py`, `make_liveries.py` | draw the race liveries and recolour the cars that have painted bodies |
+| `make_engine_sounds.js` | computes every engine's sound with the simulator (with gjs, or Node: `node --import ./tools/gjs_for_node.mjs tools/make_engine_sounds.js`) |
+| `make_line.py`, `make_line_suzuka.py`, `check_line.gd` | the racing lines the computer drivers follow, and a check that they stay on the asphalt |
+| `fix_suzuka.py`, `suzuka_boards.py`, `split_track.gd` | prepare the Suzuka model; cut a circuit into pieces when Godot imports it |
+| `measure_laps.gd` | lets the computer drive every car in the dry, wet and snow, for the medal times |
+| `make_pictures.gd` | the car pictures in the garage |
+| `cinematic.gd` | the pictures above: computer drivers race and a camera follows, pans or waits at the trackside. Each shot is a line at the top of the file. Needs a window: `godot --path . --resolution 1920x1080 -s tools/cinematic.gd -- track=0 out=<folder>` |
+| `capture.gd`, `capture.sh`, `profile.gd` | screenshots and timing for checking work (`capture.sh` is for Linux) |
+| `make_logo.gd` | the logo |
+
+**A new car**: copy a file in `cars/`, fill in its numbers (each is explained in `scripts/car/car_spec.gd`), add it to `CARS` in `scripts/race/game_settings.gd`, then measure its `lap_seconds` with `measure_laps.gd`.
+
+**A new circuit**: copy a file in `tracks/`, point it at the model and a racing line (see `tools/make_line_suzuka.py`), map the model's material names onto the known surfaces in `Circuit.ALIASES`, and add it to `TRACKS` in `scripts/race/game_settings.gd`.
+
+## Project layout
+
+| Folder | What is in it |
+|---|---|
+| `scripts/car` | the car: physics, specs, driver aids, crashes, ghost car |
+| `scripts/sound` | engines and tyre sounds |
+| `scripts/race` | the game itself (`test_track.gd`), races, opponents and their drivers, laps and medals, settings, online, split screen, camera |
+| `scripts/track` | circuits, racing lines and everything at the trackside |
+| `scripts/effects` | weather, looks, smoke, dust, skid marks, motion blur |
+| `scripts/ui` | menus, the garage, the race screen |
+| `shaders` | every shader |
+| `models/cars/<car>`, `models/tracks/<track>` | each model with the textures Godot takes out of it |
+| `cars`, `tracks`, `looks` | the numbers of each car, circuit and look |
+| `audio`, `fonts`, `liveries`, `logo`, `ui`, `screenshots` | sounds, type, paint, the logo, car pictures, screenshots |
+| `sources` | raw material the game does not load (Godot skips it) |
+| `tools` | see above |
+
+What changed and when is in [CHANGELOG.md](CHANGELOG.md), what may come in [ROADMAP.md](ROADMAP.md).
+
+## Credits and licences
+The cars and circuits are other people's models from Sketchfab, under their own licences. Several are **not for commercial use** (CC BY-NC or CC BY-NC-SA), so the game as a whole is not either. The Scania bus has the **Sketchfab Standard licence**, which does not allow passing the model itself on.
+
 - Car: "maserati gt3" by Kevin Love SketchFab, https://sketchfab.com/3d-models/maserati-gt3-30076882b252493cb03fc461df26af27, CC BY 4.0
 - Car: "2002 Opel Zafira" by tonielpro520, https://sketchfab.com/3d-models/2002-opel-zafira-04d9c63c3b364688b192077fc23d8a2c, CC BY 4.0. Changed: lamp, glass, wheel and plastic materials, paint colours
 - Car: "Dodge Challenger 1970" by Artem P, https://sketchfab.com/3d-models/dodge-challenger-1970-915d29c2e6af4ef8a48a93337835f3c8, CC BY 4.0. Changed: size, tyre and tail light materials, paint colours

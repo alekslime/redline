@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21, step 35: a tidy folder, cinematic pictures and a new README
+- The project folder had 1500 files at the top. Scripts are now in `scripts/` (car, sound, race, track, effects, ui), shaders in `shaders/`, and every model with its textures in `models/cars/<car>/` or `models/tracks/<track>/`. All paths in the game and the tools point to the new places. Two old tyre sounds nothing played are kept in `sources/`.
+- `tools/cinematic.gd` takes pictures of the real game: computer drivers race and a camera rides along, pans from the trackside or waits on the grid, with the game's own motion blur. 33 of them are in `screenshots/cinematic/`, both circuits, all 21 cars and all twelve looks.
+- The README starts with those pictures, says what the game has and how to play it, lists all 21 cars with their weight and lap, and explains the tools.
+
 ## 2026-12-20, step 34: six new vehicles, three of them heavy
 - Lamborghini Aventador SVJ, race class, 1650 kg, four-wheel drive, 770 hp.
 - Derby Car, road class, 1550 kg: a rusty muscle car with flames. Five more bodies (Toxic, Ghost, Wasp, Blood, Blue devil) keep its rust.
