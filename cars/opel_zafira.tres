@@ -1,11 +1,11 @@
 [gd_resource type="Resource" script_class="CarSpec" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://car_spec.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/car/car_spec.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 label = "Opel Zafira"
-model_path = "res://2002_opel_zafira.glb"
+model_path = "res://models/cars/2002_opel_zafira/2002_opel_zafira.glb"
 race_class = "road"
 lap_seconds = 177.5
 paint_material = "Carro_Pintura"

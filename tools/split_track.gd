@@ -8,7 +8,7 @@ extends EditorScenePostImport
 const TILE := 150.0             ## metres
 const SMALL := 400              ## triangles; a mesh below this is not worth cutting
 
-const Track := preload("res://track_surfaces.gd")     # needs nothing else; circuit.gd may not load here
+const Track := preload("res://scripts/track/track_surfaces.gd")     # needs nothing else; circuit.gd may not load here
 
 
 func _post_import(scene: Node) -> Object:

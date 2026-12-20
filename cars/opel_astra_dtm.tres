@@ -1,11 +1,11 @@
 [gd_resource type="Resource" script_class="CarSpec" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://car_spec.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/car/car_spec.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 label = "Opel Astra V8 DTM"
-model_path = "res://opel_astra_dtm.glb"
+model_path = "res://models/cars/opel_astra_dtm/opel_astra_dtm.glb"
 lap_seconds = 133.0
 model_yaw_degrees = -90.0
 body_lift = 0.082

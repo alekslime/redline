@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# Makes circuit_data.gd from silverstone.glb. Run from the project folder: python3 tools/make_line.py
+# Makes scripts/track/circuit_data.gd from models/tracks/silverstone/silverstone.glb. Run from the project folder: python3 tools/make_line.py
 import json,struct,collections,math
-f=open('silverstone.glb','rb'); f.read(12); n,_=struct.unpack('<II',f.read(8)); j=json.loads(f.read(n)); f.read(8); B=f.read()
+f=open('models/tracks/silverstone/silverstone.glb','rb'); f.read(12); n,_=struct.unpack('<II',f.read(8)); j=json.loads(f.read(n)); f.read(8); B=f.read()
 def acc(i):
     a=j['accessors'][i]; bv=j['bufferViews'][a['bufferView']]; o=bv.get('byteOffset',0)+a.get('byteOffset',0)
     fm='<'+{'SCALAR':1,'VEC2':2,'VEC3':3}[a['type']].__str__()+{5126:'f',5125:'I',5123:'H'}[a['componentType']]; k=struct.calcsize(fm); st=bv.get('byteStride',k)
@@ -115,7 +115,7 @@ print('points',N,'length',round(sum(math.dist((px[i-1],pz[i-1]),(px[i],pz[i])) f
 # jumps in curvature show kinks
 print('biggest curvature step',max(abs(cur[i]-cur[i-1]) for i in range(N)))
 fmt=lambda v:','.join('%.2f'%a for a in v)
-open('circuit_data.gd','w').write('''class_name CircuitData
+open('scripts/track/circuit_data.gd','w').write('''class_name CircuitData
 ## Racing line of the Silverstone model, one point every ~5 m, in the model's own world coordinates.
 ## Point 0 is the start/finish line on the pit straight; the list runs in racing direction.
 ## Made by tools/make_line.py: it follows the white lines in the road mesh around the lap, then finds

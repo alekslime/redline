@@ -1,11 +1,11 @@
 [gd_resource type="Resource" script_class="CarSpec" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://car_spec.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/car/car_spec.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 label = "Porsche 911 GT3 RS"
-model_path = "res://porsche_911_gt3_rs.glb"
+model_path = "res://models/cars/porsche_911_gt3_rs/porsche_911_gt3_rs.glb"
 lap_seconds = 140.2
 body_lift = 0.1
 paint_material = "CarPaint_flake"

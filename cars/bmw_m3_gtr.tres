@@ -1,11 +1,11 @@
 [gd_resource type="Resource" script_class="CarSpec" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://car_spec.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/car/car_spec.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 label = "BMW M3 GTR"
-model_path = "res://bmw_m3_gtr.glb"
+model_path = "res://models/cars/bmw_m3_gtr/bmw_m3_gtr.glb"
 lap_seconds = 139.3
 body_lift = 0.103
 paint_material = "BMW_M3_GTR"

@@ -12,9 +12,9 @@ from PIL import Image, ImageChops
 SIZE = 2048
 # car: [model file, material of the body, its base colour, {name: colour}]
 JOBS = {
-    "c_dtm": ["mercedes_c_dtm.glb", "Material_169.001", (140, 140, 140),
+    "c_dtm": ["models/cars/mercedes_c_dtm/mercedes_c_dtm.glb", "Material_169.001", (140, 140, 140),
               {"silver": (150, 154, 160), "white": (236, 236, 232), "blue": (22, 74, 150), "yellow": (236, 176, 14)}],
-    "astra_dtm": ["opel_astra_dtm.glb", "40239faces", (248, 176, 45),
+    "astra_dtm": ["models/cars/opel_astra_dtm/opel_astra_dtm.glb", "40239faces", (248, 176, 45),
                   {"white": (236, 236, 232), "silver": (132, 137, 144), "red": (196, 22, 24), "blue": (40, 108, 190)}],
 }
 
@@ -64,7 +64,7 @@ def whole_picture(path, material, mode):
 
 def derby():
     import numpy as np
-    a = np.asarray(whole_picture("derby_car.glb", "Body", "RGB")).astype(float)
+    a = np.asarray(whole_picture("models/cars/derby_car/derby_car.glb", "Body", "RGB")).astype(float)
     low, high = a.min(2), a.max(2)
     strong = (high - low) / np.maximum(high, 1)
     flame = np.clip((high - 165) / 30, 0, 1) * np.clip((strong - 0.35) / 0.1, 0, 1)
@@ -77,7 +77,7 @@ def derby():
 
 def bus():
     import numpy as np
-    img = whole_picture("scania_bus.glb", "Body", "RGBA")
+    img = whole_picture("models/cars/scania_bus/scania_bus.glb", "Body", "RGBA")
     a = np.asarray(img).astype(float)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     yellow = np.clip((np.minimum(r, g) - b - 60) / 100, 0, 1) * (g > 0.72 * r)

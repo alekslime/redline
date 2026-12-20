@@ -1,11 +1,11 @@
 [gd_resource type="Resource" script_class="CarSpec" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://car_spec.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/car/car_spec.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 label = "Derby Car"
-model_path = "res://derby_car.glb"
+model_path = "res://models/cars/derby_car/derby_car.glb"
 model_yaw_degrees = 0.0
 race_class = "road"
 lap_seconds = 161.7

@@ -3,6 +3,7 @@
 Their wheels, lamps and windows share a material with the rest; here each becomes a material of its own, so the wheels
 can turn, the lamps can light up and the paint can change.
 Usage: tools/build_cars.py <folder with the downloads> [name, name, ...]. Run it in the project folder. Needs numpy and Pillow."""
+import os
 import sys
 import numpy as np
 from PIL import Image
@@ -175,7 +176,8 @@ if __name__ == "__main__":
         if len(sys.argv) < 3 or build.__name__ in sys.argv[2:]:
             model = Model(f"{sys.argv[1]}/{file}.glb")
             build(model)
-            model.save(build.__name__ + ".glb")
+            os.makedirs(f"models/cars/{build.__name__}", exist_ok=True)
+            model.save(f"models/cars/{build.__name__}/{build.__name__}.glb")
             for part in sorted({q.material for q in model.parts}):
                 p = np.concatenate([q.p.reshape(-1, 3) for q in model.parts if q.material == part])
                 print("  %-14s %6d" % (part, len(p) // 3), p.min(0).round(2), p.max(0).round(2))

@@ -1,11 +1,11 @@
 [gd_resource type="Resource" script_class="CarSpec" format=3 uid="uid://n1lj6r3vxr6g"]
 
-[ext_resource type="Script" uid="uid://0utfy1ft1yiy" path="res://car_spec.gd" id="1"]
+[ext_resource type="Script" uid="uid://0utfy1ft1yiy" path="res://scripts/car/car_spec.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 label = "Dodge Challenger"
-model_path = "res://dodge_challenger_1970.glb"
+model_path = "res://models/cars/dodge_challenger_1970/dodge_challenger_1970.glb"
 race_class = "road"
 lap_seconds = 156.5
 paint_material = "Body"

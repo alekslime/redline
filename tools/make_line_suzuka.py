@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes tracks/suzuka_line.gd from suzuka.glb. Run from the project folder: python3 tools/make_line_suzuka.py
+"""Makes tracks/suzuka_line.gd from models/tracks/suzuka/suzuka.glb. Run from the project folder: python3 tools/make_line_suzuka.py
 
 The Suzuka model has no white lines to follow (Silverstone's tools/make_line.py uses them), so this draws the
 road material from above into a picture, walks along it and measures the road's edges to both sides at every
@@ -47,7 +47,7 @@ def load(path):
     return tris
 
 
-tris = load("suzuka.glb")
+tris = load("models/tracks/suzuka/suzuka.glb")
 xs = [v[0] for t in tris for v in t]; zs = [v[2] for t in tris for v in t]
 X0, Z0 = min(xs) - 10, min(zs) - 10
 W, H = int((max(xs) - X0 + 10) / PX), int((max(zs) - Z0 + 10) / PX)

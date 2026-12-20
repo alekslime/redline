@@ -1,11 +1,11 @@
 [gd_resource type="Resource" script_class="TrackSpec" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://track_spec.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/track/track_spec.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 label = "Suzuka"
-model_path = "res://suzuka.glb"
+model_path = "res://models/tracks/suzuka/suzuka.glb"
 line_path = "res://tracks/suzuka_line.gd"
 records = "suzuka"
 cards = "res://ui/suzuka_look_%d.webp"

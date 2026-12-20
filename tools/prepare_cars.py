@@ -4,6 +4,7 @@ Usage: tools/prepare_cars.py <folder with the downloads>. Run it in the project 
 
 The meshes and pictures themselves are not touched; only the description in the file changes. Pictures that
 only the removed parts used are left out."""
+import os
 import json, struct, sys
 import detail_twingo
 
@@ -193,7 +194,8 @@ def main(folder):
         if name == "renault_twingo":
             blob = detail_twingo.finish(j, blob, sys.modules[__name__])
         blob = prune(j, blob)
-        write(name + ".glb", j, blob)
+        os.makedirs(f"models/cars/{name}", exist_ok=True)
+        write(f"models/cars/{name}/{name}.glb", j, blob)
         print("  %.1f MB" % (len(blob) / 1e6))
 
 

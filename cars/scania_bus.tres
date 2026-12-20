@@ -1,11 +1,11 @@
 [gd_resource type="Resource" script_class="CarSpec" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://car_spec.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/car/car_spec.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 label = "Scania City Bus"
-model_path = "res://scania_bus.glb"
+model_path = "res://models/cars/scania_bus/scania_bus.glb"
 model_yaw_degrees = 0.0
 race_class = "heavy"
 tyre_material = "Tyre"
