@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Draws race liveries for the cars whose models have no layout for a painted body. car_wrap.gdshader lays each
 picture around the car from the left, the right and above, like a vinyl wrap.
-Run it in the project folder; it writes liveries/wraps/*.webp. Needs Pillow.
+Run it in the project folder; it writes liveries/wraps/*.webp. Needs Pillow. With names behind it, only those.
 
 Everything is in metres in car space: z is along the car (front negative), y up from the road, x to the right.
 One picture holds three views below each other: left side, right side, from above (front to the left)."""
-import os
+import os, sys
 from PIL import Image, ImageDraw, ImageFont
 
 LONG, HIGH, WIDE = 5.4, 1.8, 2.2        # metres in the picture; BOX in car_wrap.gdshader
@@ -27,15 +27,19 @@ def font(size, weight=800):
 
 
 class Wrap:
-    def __init__(self, base):
+    """`size` is the car's wrap_scale: the picture then covers that much more, and everything is still given in metres."""
+    def __init__(self, base, size=1.0):
+        self.size = size
         self.left, self.right = (Image.new("RGB", (2048 * SS, H_SIDE * SS), base) for _ in range(2))
         self.top = Image.new("RGB", (2048 * SS, H_TOP * SS), base)
 
     def _side(self, z, y, right):
+        z, y = z / self.size, y / self.size
         x = (z + LONG / 2) * PX * SS
         return (2048 * SS - x if right else x, (H_SIDE / PX + LOW - y) * PX * SS)
 
     def _top(self, z, x):
+        z, x = z / self.size, x / self.size
         return ((z + LONG / 2) * PX * SS, (H_TOP / PX / 2 - x) * PX * SS)
 
     def side(self, points, colour):
@@ -53,16 +57,16 @@ class Wrap:
     def disc(self, z, y, r, colour):
         for img, right in ((self.left, False), (self.right, True)):
             x, v = self._side(z, y, right)
-            k = r * PX * SS
+            k = r / self.size * PX * SS
             ImageDraw.Draw(img).ellipse([x - k, v - k, x + k, v + k], fill=colour)
 
     def disc_above(self, z, x, r, colour):
         u, v = self._top(z, x)
-        k = r * PX * SS
+        k = r / self.size * PX * SS
         ImageDraw.Draw(self.top).ellipse([u - k, v - k, u + k, v + k], fill=colour)
 
     def _text(self, img, at, text, size, colour, turn=0.0, weight=800):
-        f = font(size, weight)
+        f = font(size / self.size, weight)
         b = f.getbbox(text)
         t = Image.new("L", (b[2] - b[0] + 8, b[3] - b[1] + 8), 0)
         ImageDraw.Draw(t).text((4 - b[0], 4 - b[1]), text, font=f, fill=255)
@@ -240,6 +244,59 @@ def twingo():
     w.save("renault_twingo")
 
 
+def aventador():
+    green = (112, 176, 18)
+    w = Wrap((16, 17, 18))
+    w.side([(0.55, LOW), (1.35, 1.9), (2.7, 1.9), (2.7, LOW)], green)
+    w.side(band(0.36, 1.16, 0.09), green)
+    w.side([(-2.7, LOW), (-2.7, 0.36), (0.45, 0.30), (0.45, LOW)], green)
+    w.above([(-2.7, 0.0), (-2.7, 0.16), (2.7, 0.30), (2.7, 0)], green)
+    w.above([(-2.7, 0.22), (-2.7, 0.27), (2.7, 0.43), (2.7, 0.37)], WHITE)
+    w.write(-0.30, 0.62, "63", 0.30, WHITE)
+    w.write(1.80, 0.66, "REDLINE", 0.11, (16, 17, 18))
+    w.write_above(-0.05, 0, "63", 0.42, (16, 17, 18))
+    w.save("lamborghini_aventador")
+
+
+def mx5():
+    blue = (18, 74, 160)
+    w = Wrap(WHITE)
+    w.side([(-2.7, LOW), (-2.7, 0.50), (0.9, 0.42), (2.7, 0.80), (2.7, LOW)], blue)
+    w.side([(-2.7, 0.50), (-2.7, 0.55), (0.9, 0.47), (2.7, 0.85), (2.7, 0.80), (0.9, 0.42)], RED)
+    w.above([(-2.7, 0.14), (-2.7, 0.42), (2.7, 0.42), (2.7, 0.14)], blue)
+    w.above([(-2.7, 0.46), (-2.7, 0.50), (2.7, 0.50), (2.7, 0.46)], RED)
+    w.disc(0.03, 0.645, 0.20, BLACK)
+    w.write(0.03, 0.645, "89", 0.23, WHITE)
+    w.write_above(1.62, 0, "REDLINE", 0.10, BLACK, True)
+    w.save("mazda_mx5")
+
+
+def daf():
+    w = Wrap(WHITE, 1.75)
+    w.side([(-3.2, LOW), (-3.2, 1.35), (-2.3, 1.35), (-1.2, 2.2), (-1.2, LOW)], BLACK)
+    w.side([(-3.2, 1.35), (-3.2, 1.50), (-2.36, 1.50), (-1.2, 2.40), (-1.2, 2.2), (-2.3, 1.35)], RED)
+    w.above([(-3.2, 0), (-3.2, 0.5), (-1.0, 0.5), (-1.0, 0)], BLACK)
+    w.above([(-3.2, 0.5), (-3.2, 0.62), (-1.0, 0.62), (-1.0, 0.5)], RED)
+    w.write(-2.17, 1.16, "REDLINE", 0.20, WHITE)
+    w.write(-1.50, 2.55, "07", 0.28, BLACK)
+    w.save("daf_cf")
+
+
+def lct():
+    w = Wrap(WHITE, 1.6)
+    w.side([(0.2, LOW), (1.7, 3.0), (3.4, 3.0), (3.4, LOW)], RED)
+    w.side([(-0.15, LOW), (1.35, 3.0), (1.55, 3.0), (0.05, LOW)], BLACK)
+    w.side([(-3.2, LOW), (-3.2, 1.0), (-0.95, 1.0), (-0.95, LOW)], RED)
+    w.above([(0.9, 0), (0.9, 1.2), (3.4, 1.2), (3.4, 0)], RED)
+    w.above([(0.55, 0), (0.55, 1.2), (0.75, 1.2), (0.75, 0)], BLACK)
+    w.write(0.02, 2.20, "REDLINE", 0.34, BLACK)
+    w.write(2.25, 1.55, "EXPRESS", 0.34, WHITE)
+    w.write(-0.28, 1.45, "24", 0.60, RED)
+    w.write_above(2.0, 0, "24", 1.0, WHITE)
+    w.save("lct_3000")
+
+
 os.makedirs("liveries/wraps", exist_ok=True)
-for draw in (porsche, golf, tucson, s500, zafira, challenger, evoque, raptor, smart, twingo):
-    draw()
+for draw in (porsche, golf, tucson, s500, zafira, challenger, evoque, raptor, smart, twingo, aventador, mx5, daf, lct):
+    if len(sys.argv) < 2 or draw.__name__ in sys.argv[1:]:
+        draw()

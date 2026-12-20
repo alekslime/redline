@@ -65,7 +65,9 @@ func open(car: Car) -> void:
 	var ground := INF
 	for w in car.wheels():
 		ground = minf(ground, (car.global_transform * w.position).y - w.wheel_radius)
-	global_transform = Transform3D(car.global_basis.orthonormalized(), Vector3(car.global_position.x, ground, car.global_position.z))
+	# A bus needs a larger stage, or the camera would stand behind the curtain
+	var room := maxf(1.0, (car.spec.garage_distance + 7.4) / radius)
+	global_transform = Transform3D(car.global_basis.orthonormalized().scaled_local(Vector3.ONE * room), Vector3(car.global_position.x, ground, car.global_position.z))
 	visible = true
 	environment.sky_rotation = global_basis.get_euler()      # the lamps stand along the car
 

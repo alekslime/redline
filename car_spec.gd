@@ -9,7 +9,7 @@ extends Resource
 @export_file("*.glb") var model_path := ""
 
 @export_group("Race")
-@export_enum("race", "road") var race_class := "race"     ## which cars it meets in a race of "My class"
+@export_enum("race", "road", "heavy") var race_class := "race"     ## which cars it meets in a race of "My class"
 ## The computer's best lap with it, skill 1, dry road. Measure it again when the engine, grip or aero change:
 ## it decides the grid, and how hard a faster car drives against you in "My class".
 @export var lap_seconds := 140.0
@@ -41,6 +41,11 @@ extends Resource
 ## Without it the whole livery repeats on every few millimetres. 1 = the model is right as it is.
 @export var livery_scale := 0.00111
 
+## How much larger than a normal car the design laid around it is: 1 covers 5.4 m of length and 1.8 m of height
+@export var wrap_scale := 1.0
+## Lamps under lids: how far the model's node "Popup_Lamps" swings up while the lights are on, in degrees
+@export var popup_degrees := 0.0
+
 ## Colours only this car comes in, at most eight, new ones at the end: [name, colour], or for a race livery [name, colour of the card, picture]:
 ## "model" is the picture in the model, a file from tools/make_liveries.py, or one from tools/make_wraps.py. Empty = the usual ones, GameSettings.PAINTS.
 @export var own_paints: Array = []
@@ -63,6 +68,7 @@ extends Resource
 @export var cockpit_tilt := -3.0              ## degrees; negative looks down at the wheel
 @export var garage_distance := 0.0            ## metres further back in the garage, for a tall car
 @export var chase_lift := 0.0                 ## metres the chase views are raised, for a tall car
+@export var chase_back := 0.0                 ## metres they stay further behind, for a long car
 
 @export_group("Layout")
 @export var wheelbase := 2.75
@@ -123,3 +129,11 @@ extends Resource
 @export var downforce_rear := 0.3            ## metres behind the middle where it pushes; more = calmer tail at speed
 @export var drag := 0.34                     ## grows with the square of the speed
 @export var air_damping := 0.1                ## grows with the speed itself; this is what limits the Maserati's top speed
+
+
+## Half the width and half the length of the body, in metres.
+func half_size() -> Vector2:
+	var out := Vector2.ZERO
+	for ring in body_rings:
+		out = out.max(Vector2(ring.y, ring.z))
+	return out

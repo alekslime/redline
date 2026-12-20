@@ -1,7 +1,9 @@
 #!/usr/bin/env -S gjs -m
 // Makes an engine's loops with the simulator at https://keir.is/revving by @probabletrain, used with permission.
 // Its code is not part of this project: the tool fetches it, runs it here and keeps only the sound.
-//   gjs -m tools/make_engine_sounds.js <empty folder for the site's scripts>
+//   gjs -m tools/make_engine_sounds.js <empty folder for the site's scripts> [name, name, ...]
+// With names only those engines are made; the others stay as they are.
+// Without gjs (Windows): node --import ./tools/gjs_for_node.mjs tools/make_engine_sounds.js ...
 // Writes audio/<engine>_*.wav and engine_clips.gd, which sim_engine.gd plays: loops at many engine speeds with and
 // without throttle, and whole gear changes. Nothing is done to the sound: the mixer stands as on the site's page.
 // Every loop begins at the same place of the crankshaft and holds whole turns, so they run in step.
@@ -34,6 +36,13 @@ const ENGINES = {
 	opel_zafira: {base: "Mazda MX-5", muffler: 0.6},
 	smart_fortwo: {base: "Triumph Rocket 3", muffler: 0.45, sound: {induction: "turbo", boost: 0.5, lag: 0.4, whine: 0.25, whinePitch: 1.3, bov: "vent", pops: 0}},
 	renault_twingo: {base: "Honda Civic Type R EK9", vtec: 0, sound: {pops: 0}},
+	lamborghini_aventador: {base: "Lamborghini Aventador"},
+	// A worn-out big block with hardly any silencer left
+	derby_car: {base: "Ford Mustang '69", muffler: 0.1, sound: {idleRough: 1.5, pops: 0.8}},
+	mazda_mx5: {base: "Mazda MX-5 NA"},
+	daf_cf: {base: "Kenworth W900"},
+	lct_3000: {base: "Ram 2500", sound: {pops: 0, popBang: 0}},
+	scania_bus: {base: "Scania R730", muffler: 0.6, sound: {pops: 0, popBang: 0}},
 };
 
 /// The numbers of the car itself, with the defaults of car_spec.gd where its file says nothing.
@@ -102,6 +111,12 @@ class Engine {
 		this.run(0.6 * RATE);
 		this.set({starter: false});
 		this.run(0.4 * RATE);
+		for (let more = 1; more <= 6 && !this.synth.running; more++) {         // a heavy diesel turns over for longer
+			this.set({starter: true, throttle: 0.3});
+			this.run(more * RATE);
+			this.set({starter: false, throttle: 0.1});
+			this.run(0.4 * RATE);
+		}
 		if (!this.synth.running)
 			throw new Error("the engine does not start");
 	}
@@ -220,7 +235,14 @@ function save(path, [l, r]) {
 
 let text = "class_name EngineClips\nextends RefCounted\n## Made by tools/make_engine_sounds.js: change that, not this.\n" +
 	"## loops: [file, engine speed, 0 idle / 1 throttle / 2 none]. shifts: [file, from gear, to gear, speed before, speed after].\n\nconst ENGINES := {\n";
+const only = System.programArgs.slice(1);
+const before = only.length ? read("engine_clips.gd") : "";
 for (const [name, own] of Object.entries(ENGINES)) {
+	const made = before.match(new RegExp(`^\\t"${name}": \\{\\n[^]*?^\\t\\},\\n`, "m"));
+	if (only.length && !only.includes(name)) {
+		text += made?.[0] ?? "";
+		continue;
+	}
 	print(name);
 	const base = page.PG.find(e => e.name.startsWith(own.base));
 	const engine = {...base, ...car(name), ...own, sound: {...base.sound, ...own.sound}};

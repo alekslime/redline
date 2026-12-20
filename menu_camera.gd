@@ -60,7 +60,10 @@ func _process(delta: float) -> void:
 	var a := deg_to_rad(_now.angle + _turn + sin(_time * 0.16) * minf(swing, 20.0))
 	var xf := target.global_transform
 	var out := (xf.basis * Vector3(sin(a), 0.0, -cos(a)) * Vector3(1, 0, 1)).normalized()
-	var mid := xf.origin + Vector3.UP * 0.35
+	var tall := 0.0                      # a lorry is looked at higher up
+	for ring in target.spec.body_rings:
+		tall = maxf(tall, (ring.x - 2.0) * 0.5)
+	var mid := xf.origin + Vector3.UP * (0.35 + tall)
 	global_position = mid + out * (_now.dist + target.spec.garage_distance) + Vector3.UP * (_now.height - 0.35)
 	look_at(mid)
 	h_offset = -_now.side

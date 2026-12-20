@@ -134,7 +134,7 @@ func _chase(view: Vector3, back: bool, delta: float) -> void:
 	var dir := -_heading if back else _heading
 	var right := dir.cross(Vector3.UP)
 
-	var dist := lerpf(view.x, view.y, t) - _g.z * g_distance
+	var dist := lerpf(view.x, view.y, t) - _g.z * g_distance + target.spec.chase_back
 	var pos := target.global_position - dir * dist + Vector3.UP * (view.z + target.spec.chase_lift)
 	if not _snap:
 		pos.y = lerpf(global_position.y, pos.y, 1.0 - exp(-height_smooth * delta))

@@ -58,7 +58,7 @@ func _draw() -> void:
 		size_px -= 1
 	draw_string(big, Vector2(18, 34), title, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px)
 	var drive := "four-wheel drive" if _spec.four_wheel_drive else "front-wheel drive" if _spec.front_wheel_drive else "rear-wheel drive"
-	draw_string(UiStyle.font(500), Vector2(19, 62), "%s car      %d kg      %s" % [_spec.race_class.capitalize(),
+	draw_string(UiStyle.font(500), Vector2(19, 62), "%s      %d kg      %s" % ["Heavy vehicle" if _spec.race_class == "heavy" else _spec.race_class.capitalize() + " car",
 			roundi(_spec.car_mass), drive], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiStyle.dim(0.65))
 	var y := 82.0
 	for key: String in _bars:

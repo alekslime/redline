@@ -5,8 +5,8 @@ extends RefCounted
 ## Make one with the car and the circuit, then set `car.driver`. Alone on the track it needs nothing else;
 ## in a race rivals.gd gives it `me` and `field`.
 
-const CAR_LENGTH := 5.6       ## closer than this, two cars are side by side
-const SIDE_GAP := 2.5         ## metres between the middles of two cars side by side
+const CAR_LENGTH := 5.6       ## closer than this, two cars are side by side; more for long ones, see _length_with()
+const SIDE_GAP := 2.5         ## metres between the middles of two cars side by side; more for wide ones
 const RISKY_GAP := 1.75       ## the same during a risky move: that close, they touch
 const RISKY_SPEED := 1.22     ## how much too fast it goes into a corner then
 const WHITE_LINE := 1.2       ## middle of the car stays this far inside the white line
@@ -82,6 +82,15 @@ func drive(delta: float) -> void:
 		throttle = 0.0
 
 
+## Metres between the middles of this car and another at which they are side by side, and from there not yet touching.
+func _length_with(r: Racer) -> float:
+	return maxf(CAR_LENGTH, _car.spec.half_size().y + r.car.spec.half_size().y)
+
+
+func _side_gap(r: Racer) -> float:
+	return maxf(SIDE_GAP, _car.spec.half_size().x + r.car.spec.half_size().x + 0.3)
+
+
 ## Where to drive and how fast, with the other cars in mind.
 func _watch_traffic(v: float, delta: float) -> void:
 	var free := _free_road(v)          # x = furthest left, y = furthest right, beside the racing line
@@ -92,12 +101,13 @@ func _watch_traffic(v: float, delta: float) -> void:
 		if r == me:
 			continue
 		var gap := gap_to(r)
-		if absf(gap) < CAR_LENGTH:
+		if absf(gap) < _length_with(r):
+			var wide := beside_gap + _side_gap(r) - SIDE_GAP
 			if r.beside > me.beside:
-				free.y = minf(free.y, r.beside - beside_gap)
+				free.y = minf(free.y, r.beside - wide)
 			else:
-				free.x = maxf(free.x, r.beside + beside_gap)
-		elif gap > 0.0 and gap < in_way_gap and r.speed < v + 1.5 and absf(r.beside - offset) < SIDE_GAP + 0.3:
+				free.x = maxf(free.x, r.beside + wide)
+		elif gap > 0.0 and gap < in_way_gap and r.speed < v + 1.5 and absf(r.beside - offset) < _side_gap(r) + 0.3:
 			in_way = r
 			in_way_gap = gap
 	_rush = maxf(_rush - delta, 0.0)
@@ -109,16 +119,17 @@ func _watch_traffic(v: float, delta: float) -> void:
 			_next_rush = lerpf(45.0, 8.0, nerve) * randf_range(0.6, 1.5)
 	var goal := 0.0
 	if in_way:
-		var past := [in_way.beside - SIDE_GAP - 0.4, in_way.beside + SIDE_GAP + 0.4]
+		var side_gap := _side_gap(in_way)
+		var past := [in_way.beside - side_gap - 0.4, in_way.beside + side_gap + 0.4]
 		var best := INF
 		for p in past:
 			var cost: float = absf(p - me.beside) + 0.3 * absf(p)
 			if p >= free.x and p <= free.y and cost < best:
 				best = cost
 				goal = p
-		if absf(me.beside - in_way.beside) < SIDE_GAP - 0.4 or best == INF:
+		if absf(me.beside - in_way.beside) < side_gap - 0.4 or best == INF:
 			# Still behind it: no faster than that car, plus what the distance allows
-			var close := lerpf(9.0, 6.0, nerve)
+			var close := lerpf(9.0, 6.0, nerve) + _length_with(in_way) - CAR_LENGTH
 			if _rush <= 0.0:
 				_limit = maxf(in_way.speed + (in_way_gap - close) * 0.7, 3.0)
 	if free.x > free.y:                # squeezed from both sides: the middle of what is left

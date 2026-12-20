@@ -2,6 +2,7 @@ extends SceneTree
 ## Takes the pictures the project shows: the cards in the conditions menu (the circuit's `cards`) and the
 ## screenshots in the README (screenshots/*.jpg). Run it again when the look of the game changes:
 ##   CAP_SCRIPT=res://tools/make_pictures.gd CAP_MSAA=2 CAP_TIMEOUT=200 tools/capture.sh <any folder> [cards|shots]
+## Without Linux: godot --path . -s tools/make_pictures.gd -- shots=cars from=15 (only the cards of the cars from number 15 on)
 ## CAP_TRACK=1 makes the cards and README pictures of Suzuka (the garage card stays Silverstone's).
 
 const CARD := Vector2i(480, 270)
@@ -43,10 +44,13 @@ func _initialize() -> void:
 func _run() -> void:
 	var want := "cards shots"
 	var only := ""
+	var from := 0
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("shots="):
+		if a.begins_with("from="):
+			from = int(a.trim_prefix("from="))
+		elif a.begins_with("shots="):
 			want = a.trim_prefix("shots=")
-			if want != "cards" and want != "shots":
+			if want != "cards" and want != "shots" and want != "cars":
 				only = want
 	change_scene_to_file("res://node_3d.tscn")
 	while current_scene == null or current_scene.get("menu") == null:
@@ -54,6 +58,10 @@ func _run() -> void:
 	_game = current_scene
 	GameSettings.race_length = 0        # no waiting at the start lights
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_MAILBOX)    # see capture.gd
+	if want == "cars":
+		await _car_cards(from)
+		quit()
+		return
 	if "cards" in want:
 		for i in GameSettings.LOOK_NAMES.size():
 			var img := await _take(["", i, 0, -4, 0.0, Vector3(-2.2, 1.5, 6.4), 60.0, false])
@@ -72,14 +80,14 @@ func _run() -> void:
 
 
 ## Every car in every colour on the stage of the showroom, for the cards of the car selection.
-func _car_cards() -> void:
+func _car_cards(from := 0) -> void:
 	DirAccess.make_dir_recursive_absolute("res://ui/cars")
 	_game.menu.show_main()
 	var cam := Camera3D.new()
 	cam.fov = 20.0
 	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_game.add_child(cam)
-	for i in GameSettings.CARS.size():
+	for i in range(from, GameSettings.CARS.size()):
 		_game._show_car(i)
 		var spec: CarSpec = _game.car.spec
 		var paints := GameSettings.colours(spec)
@@ -92,8 +100,16 @@ func _car_cards() -> void:
 				continue
 			_game._show_paint(p)
 			var mid: Vector3 = _game.car.global_position
-			cam.global_position = _game.car.global_transform * Vector3(-4.9, 1.35, -6.4)
-			mid.y = _game.showroom.global_position.y + 0.62
+			var far := maxf(1.0, spec.half_size().y / 2.9)        # a bus or a lorry only fits from further away
+			for ring in spec.body_rings:
+				far = maxf(far, ring.x / 1.45)
+			# Inside the curtain, with a wider lens where that is not far enough
+			var away := Vector3(-4.9, 1.35, -6.4)
+			var room: float = _game.showroom.radius * _game.showroom.global_basis.x.length() - 0.8
+			var back := minf(far, room / away.length())
+			cam.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(10.0)) * far / back))
+			cam.global_position = _game.car.global_transform * (away * back)
+			mid.y = _game.showroom.global_position.y + 0.62 * far
 			cam.look_at(mid)
 			cam.make_current()
 			await _frames(45)

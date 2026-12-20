@@ -26,6 +26,12 @@ const TIMES := {
 		"ford_raptor_r": {dry = 164.4, wet = 182.2, snow = 208.6},
 		"smart_fortwo": {dry = 176.3, wet = 192.2, snow = 216.5},
 		"renault_twingo": {dry = 173.0, wet = 189.2, snow = 212.5},
+		"lamborghini_aventador": {dry = 137.3, wet = 152.3, snow = 175.2},
+		"derby_car": {dry = 161.7, wet = 179.3, snow = 207.9},
+		"mazda_mx5": {dry = 166.4, wet = 181.6, snow = 203.9},
+		"daf_cf": {dry = 187.7, wet = 205.5, snow = 231.8},
+		"lct_3000": {dry = 192.5, wet = 208.8, snow = 232.4},
+		"scania_bus": {dry = 198.4, wet = 216.8, snow = 244.5},
 	},
 	"suzuka": {
 		"maserati_gt3": {dry = 137.5, wet = 154.8, snow = 186.3},
@@ -43,6 +49,12 @@ const TIMES := {
 		"ford_raptor_r": {dry = 165.8, wet = 185.8, snow = 214.7},
 		"smart_fortwo": {dry = 177.3, wet = 196.7, snow = 224.0},
 		"renault_twingo": {dry = 174.8, wet = 190.8, snow = 218.0},
+		"lamborghini_aventador": {dry = 137.8, wet = 156.9, snow = 180.4},
+		"derby_car": {dry = 162.5, wet = 184.2, snow = 214.2},
+		"mazda_mx5": {dry = 168.2, wet = 183.1, snow = 209.2},
+		"daf_cf": {dry = 189.5, wet = 208.3, snow = 240.5},
+		"lct_3000": {dry = 194.7, wet = 211.5, snow = 240.5},
+		"scania_bus": {dry = 201.5, wet = 223.7, snow = 254.7},
 	},
 }
 

@@ -8,6 +8,8 @@ uniform float coat_roughness = 0.05;
 uniform float coat = 0.5;
 uniform float paint_roughness = 0.35;
 
+uniform float size = 1.0;                              // of the car beside a normal one; CarSpec.wrap_scale
+
 const vec3 BOX = vec3(2.2, 1.8, 5.4);                  // metres the picture covers: wide, high, long
 const float LOW = 0.1;                                 // the side views begin this high
 const float SIDE = 684.0 / 2200.0;                     // share of the picture each side view takes
@@ -17,7 +19,7 @@ varying vec3 at;
 varying vec3 out_way;
 
 void vertex() {
-	at = (to_car * vec4(VERTEX, 1.0)).xyz;
+	at = (to_car * vec4(VERTEX, 1.0)).xyz / size;
 	out_way = mat3(to_car) * NORMAL;
 }
 

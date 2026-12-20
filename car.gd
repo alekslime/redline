@@ -171,6 +171,7 @@ var _beams: Array[SpotLight3D] = []
 var _cabin: Array[MeshInstance3D] = []
 var _tail_light: OmniLight3D           ## red light on the road behind the car, only used in the dark
 var _lights_on := false
+var _popup: Node3D                     ## lamps that swing up with the lights, if the model has them
 var _last_velocity := Vector3.ZERO
 var _moved := 2                        ## steps in which a jump in speed means it was put somewhere, not hit
 
@@ -201,6 +202,7 @@ func set_spec(new_spec: CarSpec) -> void:
 	_head_mat = null
 	_paint_mat = null
 	_livery_tex = null
+	_popup = null
 	_build()
 	reset_state()
 	set_headlights(_lights_on)
@@ -235,6 +237,7 @@ func _build() -> void:
 	var m := (load(spec.model_path) as PackedScene).instantiate() as Node3D
 	m.rotation_degrees.y = model_yaw_degrees
 	add_child(m)
+	_popup = m.find_child("Popup_Lamps", true, false) as Node3D
 	_split_ends(m)
 	_apply_finishes(m)
 	_trim_shadows(m)
@@ -524,6 +527,7 @@ func _wrap_for(part: MeshInstance3D) -> ShaderMaterial:
 	m.resource_name = _paint_mat.resource_name
 	m.shader = load("res://car_wrap.gdshader")
 	m.set_shader_parameter("to_car", _painted[part])
+	m.set_shader_parameter("size", spec.wrap_scale)
 	m.set_shader_parameter("wrap", load(design))
 	m.set_shader_parameter("coat", clearcoat)
 	m.set_shader_parameter("coat_roughness", clearcoat_roughness)
@@ -589,6 +593,8 @@ func set_headlights(on: bool) -> void:
 		l.visible = on and not light      # an opponent's lamps glow, but lighting the road nine times over costs 6 ms
 	if _tail_light:
 		_tail_light.visible = on and not light
+	if _popup:
+		_popup.rotation_degrees.x = spec.popup_degrees if on else 0.0
 	if _head_mat:
 		_head_mat.emission_energy_multiplier = headlight_glow if on else 0.0
 
