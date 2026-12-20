@@ -65,4 +65,6 @@ The graphics quality setting (low, medium, high, ultra) started with step 1 (sha
 - [ ] Racing line: measures 6.45 km (the brief said 6.9) against the real 5.9 km, and it runs off the road in places (points 420 and 800)
 - [ ] Lap limit
 - [x] An engine of its own for every car (2026-12-19)
+- [x] Six more vehicles: Aventador, derby car, MX-5, and a lorry, a box van and a bus as a heavy class (2026-12-20)
+- [ ] The Scania bus model has the Sketchfab Standard licence: it must not be in a public repository
 - [ ] Git LFS for *.glb (needs git-lfs installed, see CHANGELOG)

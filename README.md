@@ -42,7 +42,9 @@ Choose one in the garage (up and down switch between cars and paint). Every car 
 | Mercedes S 500 (W140) | rear wheels | 320 hp | 196 km/h on this track |
 | Dodge Challenger (1970) | rear wheels | 380 hp | 212 km/h |
 
-On the race screen opponents drive your car, cars of your class (race or road cars), or all cars.
+Also in the garage: Lamborghini Aventador, Derby Car, Mazda MX-5 NA, and three heavy vehicles: a DAF CF lorry, an LCT 3000 box van and a Scania city bus.
+
+On the race screen opponents drive your car, cars of your class (race cars, road cars or heavy vehicles), or all cars.
 
 To add a car, copy a file in `cars/`, fill in its numbers (explained in `car_spec.gd`, measure `lap_seconds` with a computer lap) and add it to `CARS` in `game_settings.gd`.
 
@@ -89,6 +91,12 @@ Photo mode is in the pause menu: drag the mouse or use the arrows to go round th
 - Car: "2024 Ford F-150 Raptor R" by VTX, https://sketchfab.com/3d-models/2024-ford-f-150-raptor-r-9fbd01c5acfb45e7a7bbdf4c8e2c4aa8, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: size, engine removed, paint colours, lights
 - Car: "mini car low-poly" by Unity (shehab house), https://sketchfab.com/3d-models/mini-car-low-poly-e44fb76110e24a1ea6bfc3ae2298a44f, CC BY 4.0. Changed: size, materials, paint colours
 - Car: "Renault Twingo" by GraveDiggerMonsterTruck, https://sketchfab.com/3d-models/renault-twingo-a96fb412e30f450c864f74e2124ac2de, CC BY 4.0. Changed: size, all materials, new tyres, lamps, plates and small parts (`tools/detail_twingo.py`)
+- Car: "Lamborghini Aventador" by Outlaw Games, https://sketchfab.com/3d-models/lamborghini-aventador-e328d9f5dcfd48bdbe8c73324b52ece3, **CC BY-NC 4.0: not for commercial use**. Changed: size, wheels, lamps and exhaust made separate parts, paint colours (`tools/build_cars.py`)
+- Car: "Derby car. Free" by FelikinRuslan, https://sketchfab.com/3d-models/derby-car-free-30331d8e1355492f8be6ec7bb5b556bc, CC BY 4.0. Changed: size, wheels, lamps and exhaust made separate parts, recoloured bodies (`tools/make_liveries.py`)
+- Car: "Mazda Miata MX-5 NA" by Lexyc16, https://sketchfab.com/3d-models/mazda-miata-mx-5-na-d51fcd44b74f4daf8012c41e0400c041, CC BY 4.0. Changed: size, materials, pop-up lamps that open, paint colours
+- Lorry: "Truck DAF CF 75.310" by Max, https://sketchfab.com/3d-models/truck-daf-cf-75310-2f2ced3e54f24b4f8bee695e3261bd30, CC BY 4.0. Changed: size, the cab's white panels made paintable, lamps, paint colours
+- Van: "LCT 3000 '07- Low poly model" by Daniel Zhabotinsky, https://sketchfab.com/3d-models/lct-3000-07-low-poly-model-3be03b6a43aa41898c9ca806b8787052, CC BY 4.0. Changed: wheels and lamps made separate parts, glass, paint colours
+- Bus: "Brisbane City Scania L94UB Bus (RHD) [Free]" by Jotrain Models, https://sketchfab.com/3d-models/brisbane-city-scania-l94ub-bus-rhd-free-8f41b49ba5344d3a8391a4c0d144d8e8, **Sketchfab Standard licence**: it may be used in a game, but the model itself may not be passed on, so keep it out of a public repository. Changed: size, windows, wheels and lamps made separate parts, recoloured bodies
 - Engine sounds: computed with the engine simulator at https://keir.is/revving by @probabletrain, used with permission (`tools/make_engine_sounds.js`). The exhaust cracks are cut from a recording of it
 - Track: "Silverstone Circuit 2024 layout" by Dave Love SketchFab, https://sketchfab.com/3d-models/silverstone-circuit-2024-layout-bbaf4b12d5244c76998fd44f771fc0b3, CC BY 4.0
 - Track: "Suzuka Circuit 2001 layout" by Dave Bored SketchFab, https://sketchfab.com/3d-models/suzuka-circuit-2001-layout-0b1085d93dfa4e81aab2c83c26bf185b, CC BY 4.0. Changed: holes in the road filled (`tools/fix_suzuka.py`), sponsor boards repainted with the game's name (`tools/suzuka_boards.py`), trees drawn cut out

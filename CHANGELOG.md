@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-20, step 34: six new vehicles, three of them heavy
+- Lamborghini Aventador SVJ, race class, 1650 kg, four-wheel drive, 770 hp.
+- Derby Car, road class, 1550 kg: a rusty muscle car with flames. Five more bodies (Toxic, Ghost, Wasp, Blood, Blue devil) keep its rust.
+- Mazda MX-5 NA, road class, 960 kg, tuned to 135 hp. Its pop-up headlamps open when the lights go on (`popup_degrees` in `car_spec.gd`).
+- A new class, heavy vehicles: DAF CF 75 lorry (6200 kg), LCT 3000 box van (3000 kg) and Scania city bus (9500 kg, right-hand drive, with its windows, seats and destination sign). All three have about twice their real power so a lap does not take for ever.
+- `tools/build_cars.py` (with `tools/model_kit.py`) makes their files: real size, nose forward, and the wheels, lamps, exhaust and glass that shared one material with the body made parts of their own.
+- Race liveries for the Aventador, MX-5, lorry and van (`tools/make_wraps.py`; a wrap can now cover a larger vehicle, `wrap_scale`). Recoloured bodies for the derby car and the bus (`tools/make_liveries.py`).
+- Engines from the simulator: the Aventador's V12 and the MX-5's 1.6 as they are, a worn-out big block for the derby car, and diesels for the lorry (Cat C15), van (Cummins 6.7) and bus (Scania V8). The fifteen engines before are unchanged. `tools/make_engine_sounds.js` can now make only the engines named, and runs on Windows with Node (`tools/gjs_for_node.mjs`).
+- Long and wide vehicles: chase cameras stay further back (`chase_back`), the garage stage grows and the camera rises for them, and computer drivers keep room for each other's length and width. With normal cars alone the gaps are as before.
+- Measured laps, Silverstone, dry / wet / snow: Aventador 137.3 / 152.3 / 175.2, Derby 161.7 / 179.3 / 207.9, MX-5 166.4 / 181.6 / 203.9, DAF 187.7 / 205.5 / 231.8, LCT 192.5 / 208.8 / 232.4, bus 198.4 / 216.8 / 244.5. Suzuka: Aventador 137.8 / 156.9 / 180.4, Derby 162.5 / 184.2 / 214.2, MX-5 168.2 / 183.1 / 209.2, DAF 189.5 / 208.3 / 240.5, LCT 194.7 / 211.5 / 240.5, bus 201.5 / 223.7 / 254.7. Medals exist for all six. None of them leaned past the limit.
+- The computer drove the Aventador into the snow at Suzuka's last chicane and stayed there; it now plans its braking with 3.8 m/s² instead of 4.0. `tools/measure_laps.gd` takes `to=` beside `from=`.
+- A race of the bus against nine heavy vehicles: all on the road and upright after 90 seconds.
+- Online needs the same version on every computer again (more cars).
+
 ## 2026-12-19, step 33: every car has an engine of its own
 - All 15 cars play engines computed with the simulator, unfiltered and with real gear changes up and down through every gear. Before, 15 cars shared three recordings.
 - As the simulator has them, with the car's own gears and redline: Challenger (Shelby Cobra 427), Raptor R (Hellcat 6.2 supercharged), Porsche (911 GT3), Hoonicorn (Mustang 427), C DTM (NASCAR V8).
