@@ -17,6 +17,7 @@
 - **Opponents** on three levels, in your car, your class or all cars.
 - **Championship** over several rounds, **time trial** with medals for every car, track and weather, and a ghost of your best lap.
 - **Split screen** for two on one computer, with keyboard or gamepads, and **online** races over the network.
+- **Sound** beside the engines: tyres on asphalt, kerbs, grass, gravel and snow, wind, spray, turbos and gearboxes, recorded crashes, a crowd in the grandstands, rain, thunder, birds and crickets. Four volume sliders.
 - **Photo mode** in the pause menu.
 - Driver aids (traction control, ABS, stability control), manual or automatic gears, seven cameras including the cockpit.
 
@@ -113,6 +114,7 @@ The tools in `tools/` make what the game loads from the downloaded models and fr
 |---|---|
 | `prepare_cars.py`, `build_cars.py` (with `model_kit.py`) | turn downloaded car models into the game's: real size, nose forward, wheels, lamps and glass as separate parts |
 | `make_wraps.py`, `make_liveries.py` | draw the race liveries and recolour the cars that have painted bodies |
+| `make_sounds.py` | every other sound: tyres on each ground, wind, kerbs, turbo, gearbox, crashes, crowd, weather, menus. Makes some from nothing and cuts the rest from CC0 recordings it downloads (needs scipy and ffmpeg) |
 | `make_engine_sounds.js` | computes every engine's sound with the simulator (with gjs, or Node: `node --import ./tools/gjs_for_node.mjs tools/make_engine_sounds.js`) |
 | `make_line.py`, `make_line_suzuka.py`, `check_line.gd` | the racing lines the computer drivers follow, and a check that they stay on the asphalt |
 | `fix_suzuka.py`, `suzuka_boards.py`, `split_track.gd` | prepare the Suzuka model; cut a circuit into pieces when Godot imports it |
@@ -131,10 +133,10 @@ The tools in `tools/` make what the game loads from the downloaded models and fr
 | Folder | What is in it |
 |---|---|
 | `scripts/car` | the car: physics, specs, driver aids, crashes, ghost car |
-| `scripts/sound` | engines and tyre sounds |
+| `scripts/sound` | engines, tyres and everything else a car sounds like |
 | `scripts/race` | the game itself (`test_track.gd`), races, opponents and their drivers, laps and medals, settings, online, split screen, camera |
 | `scripts/track` | circuits, racing lines and everything at the trackside |
-| `scripts/effects` | weather, looks, smoke, dust, skid marks, motion blur |
+| `scripts/effects` | weather, looks, smoke, dust, skid marks, motion blur, the sound of the crowd and nature |
 | `scripts/ui` | menus, the garage, the race screen |
 | `shaders` | every shader |
 | `models/cars/<car>`, `models/tracks/<track>` | each model with the textures Godot takes out of it |
@@ -172,6 +174,26 @@ The cars and circuits are other people's models from Sketchfab, under their own 
 - Van: "LCT 3000 '07- Low poly model" by Daniel Zhabotinsky, https://sketchfab.com/3d-models/lct-3000-07-low-poly-model-3be03b6a43aa41898c9ca806b8787052, CC BY 4.0. Changed: wheels and lamps made separate parts, glass, paint colours
 - Bus: "Brisbane City Scania L94UB Bus (RHD) [Free]" by Jotrain Models, https://sketchfab.com/3d-models/brisbane-city-scania-l94ub-bus-rhd-free-8f41b49ba5344d3a8391a4c0d144d8e8, **Sketchfab Standard licence**: it may be used in a game, but the model itself may not be passed on, so keep it out of a public repository. Changed: size, windows, wheels and lamps made separate parts, recoloured bodies
 - Engine sounds: computed with the engine simulator at https://keir.is/revving by @probabletrain, used with permission (`tools/make_engine_sounds.js`). The exhaust cracks are cut from a recording of it
+- Sounds beside the engines: made from nothing by `tools/make_sounds.py` (tyre roar, wind, kerbs, spray, grass, gear whine, turbo, shifts, handbrake, air brakes, menus and signals), or cut from these recordings on freesound.org, all **CC0 1.0** (public domain, credit not required but given):
+  - "Car Crash" by squareal, https://freesound.org/s/237375/
+  - "Car Crash (with Glass)" by magnuswaker, https://freesound.org/s/592388/
+  - "Clank Car Crash Collision" by qubodup, https://freesound.org/s/151624/
+  - "Fast Collision" by qubodup, https://freesound.org/s/332056/
+  - "Collision" by qubodup, https://freesound.org/s/332058/
+  - "Hood Impact" by LPA134, https://freesound.org/s/329516/
+  - "Metal Hit 2" by dslrguide, https://freesound.org/s/321482/
+  - "Car_Door_Hit.wav" by mickyman5000, https://freesound.org/s/340539/
+  - "Metal Scraping on Concrete" by deleted_user_7146007, https://freesound.org/s/383794/
+  - "Tires on Gravel Road 2" by OBXJohn, https://freesound.org/s/251662/
+  - "tires_snow_ice_slow.wav" by dunebuggy, https://freesound.org/s/71099/
+  - "College Football Game.wav" by timmyg62, https://freesound.org/s/328623/
+  - "Crowd Cheer" by FoolBoyMedia, https://freesound.org/s/397434/
+  - "Countryside Ambience Spring" by Kinoton, https://freesound.org/s/514550/
+  - "AMBIENCE NIGHT FIELD CRICKET 01.wav" by sengjinn, https://freesound.org/s/175020/
+  - "Thunder Clap OWB KY 441x16.wav" by Dave Welsh, https://freesound.org/s/194364/
+  - "Thunder.ogg" by lennyboy, https://freesound.org/s/244053/
+  - "sfx_thunder blast.wav" by bajko, https://freesound.org/s/399656/
+  - "Rain_06.wav" by Q.K., https://freesound.org/s/56311/
 - Track: "Silverstone Circuit 2024 layout" by Dave Love SketchFab, https://sketchfab.com/3d-models/silverstone-circuit-2024-layout-bbaf4b12d5244c76998fd44f771fc0b3, CC BY 4.0
 - Track: "Suzuka Circuit 2001 layout" by Dave Bored SketchFab, https://sketchfab.com/3d-models/suzuka-circuit-2001-layout-0b1085d93dfa4e81aab2c83c26bf185b, CC BY 4.0. Changed: holes in the road filled (`tools/fix_suzuka.py`), sponsor boards repainted with the game's name (`tools/suzuka_boards.py`), trees drawn cut out
 - Font: Saira, SIL Open Font License (fonts/Saira-OFL.txt)

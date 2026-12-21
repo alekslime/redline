@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-21, step 36: everything beside the engines makes a sound
+- Tyres on each ground, heard wheel by wheel: road roar that grows with speed, a kerb rumble whose knocks come faster the faster you go, grass, gravel and snow. Wind from about 100 km/h, spray in the wet. From the cockpit the wind and spray are muffled and the gearbox is near.
+- Race cars whine with straight-cut gears. Cars with a turbo (Hoonicorn, Raptor, Evoque, Tucson, Smart, DAF, LCT, bus: `turbo` in `car_spec.gd`) whistle with boost and blow off when you lift. Gear changes clunk, the handbrake ratchets, the springs thump on landing, and the lorry and bus hiss when their air brakes let go (`air_brakes`).
+- Crashes are real recordings now, hard, middle or a light bump by how hard the hit is, and the body grinds when it slides along a wall or another car.
+- A crowd in the grandstands, heard where the people really sit, that cheers at lights out and at the flag. Birds by day, crickets at night, both quieter in rain and snow. Rain is a recording too, muffled through the roof in the cockpit, with thunder now and then in heavy rain.
+- Menus tick when you move, click when you choose and go back, and option rows tick when changed. A lap rings a bell, a best lap three, the finish four. The start lights use the same files.
+- Four volume sliders under Audio: engines; tyres, road and crashes; crowd, weather and nature; menus and signals. Each is a sound bus of its own.
+- `tools/make_sounds.py` makes them all into `audio/fx/`: what is mostly physics or a plain tone is made from nothing, the rest is cut from 19 CC0 recordings on freesound.org, which it downloads into `sources/sounds/` (not in the repository). The README lists them.
+
 ## 2026-12-21, step 35: a tidy folder, cinematic pictures and a new README
 - The project folder had 1500 files at the top. Scripts are now in `scripts/` (car, sound, race, track, effects, ui), shaders in `shaders/`, and every model with its textures in `models/cars/<car>/` or `models/tracks/<track>/`. All paths in the game and the tools point to the new places. Two old tyre sounds nothing played are kept in `sources/`.
 - `tools/cinematic.gd` takes pictures of the real game: computer drivers race and a camera rides along, pans from the trackside or waits on the grid, with the game's own motion blur. 33 of them are in `screenshots/cinematic/`, both circuits, all 21 cars and all twelve looks.
