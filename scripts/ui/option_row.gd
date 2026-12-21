@@ -63,6 +63,7 @@ func _step(dir: int) -> void:
 	var next := clampi(index + dir, 0, values.size() - 1) if bar else posmod(index + dir, values.size())
 	if next != index:
 		index = next
+		UiSounds.play("ui_tick")
 		changed.emit(index)
 
 

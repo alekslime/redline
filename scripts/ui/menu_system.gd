@@ -90,6 +90,8 @@ func _ready() -> void:
 	theme.set_color("font_color", "Label", UiStyle.WHITE)
 	_root.theme = theme
 	add_child(_root)
+	add_child(UiSounds.new())
+	get_viewport().gui_focus_changed.connect(_on_focus_moved)
 	_build_background()
 	_build_text()
 	_build_settings()
@@ -506,6 +508,8 @@ func _input(event: InputEvent) -> void:
 			_refresh_keys()
 		return
 	if event.is_action_pressed("ui_cancel"):
+		if screen != View.NONE and screen != View.PHOTO:
+			UiSounds.play("ui_back")
 		match screen:
 			View.NONE:
 				show_pause()
@@ -561,6 +565,26 @@ func _photo() -> void:
 	if f:
 		f.release_focus()
 	view_changed.emit(screen)
+
+
+## Moving between buttons ticks; pressing one is heard through the BaseButton it is.
+func _on_focus_moved(c: Control) -> void:
+	if not _root.visible or not c.is_visible_in_tree():
+		return
+	var b := c as BaseButton
+	if b and not b.pressed.is_connected(_on_any_press):
+		b.pressed.connect(_on_any_press)
+	_tick.call_deferred("ui_car" if c.get_parent() == _car_cards else "ui_move")
+
+
+## Later in the frame: a button that opens a screen moves the focus before its press is heard.
+func _tick(sound: String) -> void:
+	if not UiSounds.just_chose():        # a new screen putting its first button in focus is heard as the choice only
+		UiSounds.play(sound)
+
+
+func _on_any_press() -> void:
+	UiSounds.play("ui_confirm")
 
 
 func _close() -> void:

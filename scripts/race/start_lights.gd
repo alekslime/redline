@@ -27,8 +27,8 @@ func _ready() -> void:
 	offset_bottom = offset_top + BOX.y * scale_factor
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	modulate.a = 0.0
-	_low = _tone(440.0, 0.16)
-	_high = _tone(880.0, 0.5)
+	_low = load("res://audio/fx/light.wav")     # tools/make_sounds.py
+	_high = load("res://audio/fx/go.wav")
 	_player.volume_db = linear_to_db(volume)
 	add_child(_player)
 	race.light_on.connect(_on_light)
@@ -77,20 +77,3 @@ func _draw() -> void:
 func _play(tone: AudioStreamWAV) -> void:
 	_player.stream = tone
 	_player.play()
-
-
-## A plain tone with soft ends, made here so no sound file is needed.
-func _tone(hz: float, seconds: float) -> AudioStreamWAV:
-	var rate := 22050
-	var n := int(rate * seconds)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in n:
-		var t := float(i) / rate
-		var edge := minf(minf(t / 0.008, (seconds - t) / 0.06), 1.0)
-		data.encode_s16(i * 2, int((sin(TAU * hz * t) + 0.25 * sin(TAU * hz * 2.0 * t)) * edge * 16000.0))
-	var s := AudioStreamWAV.new()
-	s.format = AudioStreamWAV.FORMAT_16_BITS
-	s.mix_rate = rate
-	s.data = data
-	return s

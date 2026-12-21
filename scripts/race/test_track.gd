@@ -258,6 +258,8 @@ func _show_goal() -> void:
 
 
 func _on_medal_lap(_number: int, time: float, is_best: bool) -> void:
+	if not (race and race.state != Race.State.OFF and race.laps > 0 and _number >= race.laps):   # the flag has its own sound
+		UiSounds.play("best_lap" if is_best else "lap")
 	if not is_best or _wanted.is_empty():
 		return
 	var before := _medal
@@ -314,6 +316,9 @@ func _online_go(hold: float) -> void:
 
 
 func _on_player_finished(_player: int) -> void:
+	UiSounds.play("finish")
+	if world_sounds:
+		world_sounds.cheer()
 	if _online and rivals.you:
 		if rivals.you.finish_time < 0.0:
 			rivals.you.finish_time = rivals.clock
