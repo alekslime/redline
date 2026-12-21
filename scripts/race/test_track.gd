@@ -605,6 +605,10 @@ func _add_effects(c: Car, film: Camera3D) -> Dictionary:
 	var sq := TireSqueal.new()
 	sq.car = c
 	add_child(sq)
+	var cs := CarSounds.new()
+	cs.car = c
+	cs.cam = film
+	add_child(cs)
 	var sm := TireSmoke.new()
 	sm.car = c
 	add_child(sm)
@@ -614,7 +618,7 @@ func _add_effects(c: Car, film: Camera3D) -> Dictionary:
 	var mk := SkidMarks.new()
 	mk.car = c
 	add_child(mk)
-	return {"engine": engine_sound, "flames": flames, "squeal": sq, "smoke": sm, "dust": du, "marks": mk}
+	return {"engine": engine_sound, "flames": flames, "squeal": sq, "sounds": cs, "smoke": sm, "dust": du, "marks": mk}
 
 
 ## The HUD of one player, in a layer of its own (split screen moves it into that player's half).

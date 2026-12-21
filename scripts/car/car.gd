@@ -139,6 +139,7 @@ var player := 0                               ## whose controls drive it: 0 = pl
 var hands_off := false                        ## a menu is open while the world runs on (online)
 var throttle_in := 0.0
 var brake_in := 0.0
+var hand_in := 0.0                            ## the handbrake, 0 to 1
 var contacts := 0
 var gear := 1
 var rpm := 1000.0
@@ -712,6 +713,7 @@ func _physics_process(delta: float) -> void:
 		brake_in = Input.get_action_strength(GameSettings.action("brake", player))
 		steer_in = Input.get_axis(GameSettings.action("steer_right", player), GameSettings.action("steer_left", player))
 		hand = Input.get_action_strength(GameSettings.action("handbrake", player))
+	hand_in = hand
 
 	for key in ["toggle_tc", "toggle_abs", "toggle_esp"]:
 		if just_pressed(key):
@@ -904,6 +906,10 @@ func wheels() -> Array[VehicleWheel3D]:
 
 func is_on_road(w: VehicleWheel3D) -> bool:
 	return _feel[(_front + _rear).find(w)].get("hard", true)
+
+
+func is_on_kerb(w: VehicleWheel3D) -> bool:
+	return _feel[(_front + _rear).find(w)].get("kerb", false)
 
 
 ## "grass", "sand", or "" on anything hard.

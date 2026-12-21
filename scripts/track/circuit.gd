@@ -34,7 +34,7 @@ const GROUND := {
 ## the whole car; `kind` picks the dust and tracks; `roll` is always there, `plough` is added for every m/s of speed.
 const FEEL := {
 	"asph": {dry = 1.0, wet = 0.74, snow = 0.52, roll = 0.0, plough = 0.0, hard = true},
-	"curb": {dry = 1.0, wet = 0.62, snow = 0.42, roll = 0.0, plough = 0.0, hard = true},
+	"curb": {dry = 1.0, wet = 0.62, snow = 0.42, roll = 0.0, plough = 0.0, hard = true, kerb = true},
 	"grass": {kind = "grass", dry = 0.5, wet = 0.36, snow = 0.3, roll = 0.8, plough = 0.05, hard = false},
 	"top2": {kind = "grass", dry = 0.5, wet = 0.36, snow = 0.3, roll = 0.8, plough = 0.05, hard = false},
 	"sand-bordini": {dry = 1.0, wet = 0.62, snow = 0.42, roll = 0.0, plough = 0.0, hard = true},       # the concrete edge of the road

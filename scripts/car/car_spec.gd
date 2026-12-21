@@ -106,6 +106,8 @@ extends Resource
 @export_group("Sound")
 @export var sound_set := "maserati_gt3"       ## an engine of tools/make_engine_sounds.js
 @export_range(0.0, 1.0) var sound_volume := 1.0
+@export_range(0.0, 1.0) var turbo := 0.0          ## how loud its turbo whistles and blows off; 0 = it has none
+@export var air_brakes := false                   ## a lorry or bus: the brakes hiss when they let go
 @export var crackle := true                   ## exhaust pops on lift-off and shifts
 
 @export_group("Steering")
