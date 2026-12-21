@@ -80,4 +80,5 @@ drag = 1.9
 axle_height = 0.5563
 body_lift = 0.103
 sound_set = "lct_3000"
+turbo = 0.5
 air_damping = 0.0

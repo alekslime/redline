@@ -67,3 +67,4 @@ downforce_rear = 0.2
 drag = 0.85
 air_damping = 0.0
 sound_set = "hoonicorn"
+turbo = 1.0

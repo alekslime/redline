@@ -80,3 +80,4 @@ downforce_rear = 0.05
 drag = 0.6
 air_damping = 0.0
 sound_set = "range_rover_evoque"
+turbo = 0.4

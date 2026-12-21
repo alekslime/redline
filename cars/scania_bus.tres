@@ -80,4 +80,6 @@ drag = 3.2
 axle_height = 0.705
 body_lift = 0.108
 sound_set = "scania_bus"
+turbo = 0.6
+air_brakes = true
 air_damping = 0.0

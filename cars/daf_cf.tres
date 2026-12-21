@@ -80,4 +80,6 @@ drag = 3.0
 axle_height = 0.724
 body_lift = 0.103
 sound_set = "daf_cf"
+turbo = 0.7
+air_brakes = true
 air_damping = 0.0

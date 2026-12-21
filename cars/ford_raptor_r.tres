@@ -74,3 +74,4 @@ downforce_rear = 0.05
 drag = 1.1
 air_damping = 0.0
 sound_set = "ford_raptor_r"
+turbo = 0.6
