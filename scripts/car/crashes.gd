@@ -16,14 +16,18 @@ var cars: Array[Car] = []
 var _sparks: Array[CPUParticles3D] = []
 var _dust: Array[CPUParticles3D] = []
 var _sounds: Array[AudioStreamPlayer3D] = []
-var _crunches: Array[AudioStreamWAV] = []
+var _crunches := {"hard": [], "mid": [], "bump": []}     # recordings (tools/make_sounds.py), by how hard the hit was
 var _next := 0
 var _last := {}                          # car -> when it was last heard, so scraping along a wall is not a drum roll
 
 
 func _ready() -> void:
+	for i in 4:
+		_crunches.hard.append(load("res://audio/fx/crash_hard_%d.ogg" % i))
 	for i in 3:
-		_crunches.append(_make_crunch(i))
+		_crunches.mid.append(load("res://audio/fx/crash_mid_%d.ogg" % i))
+	_crunches.bump.append(load("res://audio/fx/bump_0.ogg"))
+	_crunches.bump.append(load("res://audio/fx/crash_mid_2.ogg"))
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.albedo_color = spark_color * 2.5
@@ -102,41 +106,8 @@ func _on_hit(strength: float, towards: Vector3, car: Car) -> void:
 		_dust[_next].restart()
 	var p := _sounds[_next]
 	p.global_position = at
-	p.stream = _crunches[randi() % _crunches.size()]
-	p.pitch_scale = randf_range(0.85, 1.15) * lerpf(1.2, 0.85, hard)
-	p.volume_db = linear_to_db(volume * lerpf(0.2, 1.0, hard))
+	p.stream = (_crunches.hard if hard > 0.55 else _crunches.mid if hard > 0.28 else _crunches.bump).pick_random()
+	p.pitch_scale = randf_range(0.92, 1.08)
+	p.volume_db = linear_to_db(volume * lerpf(0.35, 1.0, hard))
 	p.play()
 	_next = (_next + 1) % VOICES
-
-
-## A dull thud with bending metal on top, generated so no sound file is needed.
-func _make_crunch(seed_value: int) -> AudioStreamWAV:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 40 + seed_value
-	var rate := 22050
-	var n := int(rate * 0.7)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var low := 0.0
-	var mid := 0.0
-	var grains := PackedFloat32Array()
-	for k in 7:
-		grains.append(rng.randf_range(0.0, 0.3))
-	var tones := [rng.randf_range(310, 420), rng.randf_range(690, 910), rng.randf_range(1350, 1800)]
-	for i in n:
-		var t := float(i) / rate
-		var white := rng.randf_range(-1.0, 1.0)
-		low += (white - low) * 0.05
-		mid += (white - mid) * 0.4
-		var v := sin(TAU * 62.0 * t) * exp(-t * 16.0) * 0.8 + low * 3.0 * exp(-t * 9.0)
-		for g in grains:
-			if t > g:
-				v += mid * exp(-(t - g) * 45.0) * 0.5
-		for f in tones:
-			v += sin(TAU * f * t) * exp(-t * 14.0) * 0.07
-		data.encode_s16(i * 2, int(clampf(v * 0.7, -1.0, 1.0) * 30000.0))
-	var s := AudioStreamWAV.new()
-	s.format = AudioStreamWAV.FORMAT_16_BITS
-	s.mix_rate = rate
-	s.data = data
-	return s
