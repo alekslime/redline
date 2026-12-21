@@ -7,3 +7,6 @@
 
 # Python leaves this when tools/fix_suzuka.py loads tools/suzuka_boards.py
 __pycache__/
+
+# Recordings tools/make_sounds.py downloads from freesound.org; it fetches them again when missing
+/sources/sounds/
