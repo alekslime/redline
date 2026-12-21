@@ -1129,6 +1129,12 @@ func _build_audio(page: Control) -> void:
 	var row := OptionRow.new("Master volume", steps, roundi(GameSettings.master_volume * 20.0), true)
 	row.changed.connect(_on_volume)
 	page.add_child(row)
+	for bus: String in GameSettings.SOUND_BUSES:
+		var label: String = {"Engine": "Engines", "Effects": "Tyres, road and crashes", "World": "Crowd, weather and nature",
+				"Interface": "Menus and signals"}[bus]
+		var r := OptionRow.new(label, steps, roundi(GameSettings.bus_volumes[bus] * 20.0), true)
+		r.changed.connect(_on_bus_volume.bind(bus))
+		page.add_child(r)
 
 
 func _build_video(page: Control) -> void:
@@ -1179,6 +1185,12 @@ func _on_toggle(i: int, key: String) -> void:
 	GameSettings.save_all()
 	GameSettings.apply_video(get_tree())
 	option_changed.emit(key, v)
+
+
+func _on_bus_volume(i: int, bus: String) -> void:
+	GameSettings.bus_volumes[bus] = i * 0.05
+	GameSettings.apply_audio()
+	GameSettings.save_all()
 
 
 func _on_volume(i: int) -> void:

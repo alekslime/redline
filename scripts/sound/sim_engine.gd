@@ -43,6 +43,7 @@ func setup(the_car: Car, which: String) -> void:
 
 func _player(stream: AudioStream) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
+	p.bus = &"Engine"
 	p.stream = stream
 	p.volume_db = -80.0
 	add_child(p)

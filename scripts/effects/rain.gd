@@ -38,6 +38,7 @@ var _cam_vel := Vector3.ZERO
 
 
 func _ready() -> void:
+	_sound.bus = &"World"
 	_mat.shader = load("res://shaders/rain.gdshader")
 	var quad := QuadMesh.new()
 	quad.material = _mat

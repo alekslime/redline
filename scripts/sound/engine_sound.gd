@@ -64,6 +64,7 @@ func _ready() -> void:
 			push_warning("EngineSound: pop_%d.wav not found in %s (crackle disabled for it)" % [i, audio_dir])
 	for i in POP_VOICES:
 		var pp := AudioStreamPlayer.new()
+		pp.bus = &"Engine"
 		add_child(pp)
 		_pop_players.append(pp)
 

@@ -133,6 +133,9 @@ static var use_mph := false
 static var ghost := true        ## show the best lap as a see-through car
 # Audio / video
 static var master_volume := 0.8
+## Each sound goes to one of these channels; its volume is a setting of its own. Bus name -> volume, 0 to 1.
+const SOUND_BUSES := ["Engine", "Effects", "World", "Interface"]
+static var bus_volumes := {"Engine": 1.0, "Effects": 1.0, "World": 1.0, "Interface": 0.8}
 static var fullscreen := false
 static var vsync := true
 static var msaa := 1
@@ -232,6 +235,8 @@ static func load_all() -> void:
 	use_mph = cfg.get_value("driving", "mph", false)
 	ghost = cfg.get_value("driving", "ghost", true)
 	master_volume = clampf(float(cfg.get_value("audio", "master", 0.8)), 0.0, 1.0)
+	for bus: String in SOUND_BUSES:
+		bus_volumes[bus] = clampf(float(cfg.get_value("audio", bus.to_lower(), bus_volumes[bus])), 0.0, 1.0)
 	fullscreen = cfg.get_value("video", "fullscreen", false)
 	vsync = cfg.get_value("video", "vsync", true)
 	msaa = clampi(int(cfg.get_value("video", "msaa", 1)), 0, MSAA_MODES.size() - 1)
@@ -275,6 +280,8 @@ static func save_all() -> void:
 	cfg.set_value("driving", "mph", use_mph)
 	cfg.set_value("driving", "ghost", ghost)
 	cfg.set_value("audio", "master", master_volume)
+	for bus: String in SOUND_BUSES:
+		cfg.set_value("audio", bus.to_lower(), bus_volumes[bus])
 	cfg.set_value("video", "fullscreen", fullscreen)
 	cfg.set_value("video", "vsync", vsync)
 	cfg.set_value("video", "msaa", msaa)
@@ -398,6 +405,16 @@ static func key_label(action: String) -> String:
 static func apply_audio() -> void:
 	AudioServer.set_bus_mute(0, master_volume <= 0.001)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(master_volume, 0.001)))
+	for bus: String in SOUND_BUSES:
+		var i := AudioServer.get_bus_index(bus)
+		if i < 0:                               # made here, so no bus layout file is needed
+			i = AudioServer.bus_count
+			AudioServer.add_bus(i)
+			AudioServer.set_bus_name(i, bus)
+			AudioServer.set_bus_send(i, &"Master")
+		var v: float = bus_volumes[bus]
+		AudioServer.set_bus_mute(i, v <= 0.001)
+		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(v, 0.001)))
 
 
 static func apply_video(tree: SceneTree) -> void:

@@ -59,6 +59,7 @@ func _ready() -> void:
 		add_child(d)
 		_dust.append(d)
 		var p := AudioStreamPlayer3D.new()
+		p.bus = &"Effects"
 		p.unit_size = 12.0
 		p.max_distance = 220.0
 		add_child(p)

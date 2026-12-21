@@ -19,6 +19,7 @@ var _tween: Tween
 
 
 func _ready() -> void:
+	_player.bus = &"Interface"
 	set_anchors_preset(Control.PRESET_CENTER_TOP)
 	offset_left = -BOX.x * 0.5 * scale_factor
 	offset_right = BOX.x * 0.5 * scale_factor

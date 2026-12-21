@@ -412,6 +412,7 @@ func _lend_effects() -> void:
 ## One loop per opponent is enough: your own engine covers the rest.
 func _add_sound(c: Car) -> AudioStreamPlayer3D:
 	var p := AudioStreamPlayer3D.new()
+	p.bus = &"Engine"
 	p.stream = EngineSound.load_loop("res://audio/%s_far.wav" % c.spec.sound_set)
 	p.unit_size = 7.0
 	p.max_distance = 160.0
@@ -420,6 +421,7 @@ func _add_sound(c: Car) -> AudioStreamPlayer3D:
 	c.add_child(p)
 	if c.spec.crackle:
 		var pop := AudioStreamPlayer3D.new()
+		pop.bus = &"Engine"
 		pop.unit_size = 9.0
 		pop.max_distance = 140.0
 		c.add_child(pop)

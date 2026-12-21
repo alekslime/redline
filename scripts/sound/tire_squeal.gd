@@ -31,7 +31,7 @@ extends Node
 @export var lateral_slip_range := 0.35
 @export var brake_lockup := 0.0           ## squeal under very hard braking at high speed (0 = off)
 
-const BUS_NAME := "Master"
+const BUS_NAME := "Effects"
 
 var _front_player: AudioStreamPlayer
 var _rear_player: AudioStreamPlayer
