@@ -33,6 +33,8 @@ var _mat := ShaderMaterial.new()
 var _streaks := MultiMeshInstance3D.new()
 var _spray: Array[CPUParticles3D] = []
 var _sound := AudioStreamPlayer.new()
+var _sound_in := AudioStreamPlayer.new()      # the same rain heard through the roof, in the cockpit
+var _inside := 0.0
 var _last_cam := Vector3.ZERO
 var _cam_vel := Vector3.ZERO
 
@@ -55,6 +57,9 @@ func _ready() -> void:
 	_build_spray()
 	_sound.volume_db = -80.0
 	add_child(_sound)
+	_sound_in.bus = &"World"
+	_sound_in.volume_db = -80.0
+	add_child(_sound_in)
 	set_weather(0.0, 0.0)
 
 
@@ -70,12 +75,15 @@ func set_weather(rain: float, snow: float) -> void:
 	_streaks.multimesh.visible_instance_count = 0 if quiet else int((flakes if snowing else drops) * a)    # the streaks wrap around every camera already
 	var loud := a > 0.0 and not snowing and not quiet          # snow makes no sound
 	if loud and _sound.stream == null:
-		_sound.stream = _make_rain_sound()
-	if loud:
-		_sound.volume_db = linear_to_db(maxf(rain_volume * a, 0.0001))
+		_sound.stream = _loop("res://audio/fx/rain.ogg")
+		_sound_in.stream = _loop("res://audio/fx/rain_inside.ogg")
+	if loud and not _sound.playing:
 		_sound.play()
-	else:
+		_sound_in.play(_sound.get_playback_position())
+	elif not loud:
 		_sound.stop()
+		_sound_in.stop()
+	_set_loudness()
 	if a <= 0.0:
 		for p in _spray:
 			p.emitting = false
@@ -85,6 +93,11 @@ func _process(delta: float) -> void:
 	if amount <= 0.0:
 		return
 	var view := cam if cam else get_viewport().get_camera_3d()
+	var chase := view as ChaseCamera
+	var inside := 1.0 if chase and chase.mode == ChaseCamera.Mode.COCKPIT else 0.0
+	if inside != _inside:
+		_inside = move_toward(_inside, inside, delta * 4.0)
+		_set_loudness()
 	if view:
 		var pos := view.get_global_transform_interpolated().origin
 		var v := (pos - _last_cam) / maxf(delta, 0.001)
@@ -123,32 +136,13 @@ func _build_spray() -> void:
 		_spray.append(p)
 
 
-## A soft, steady hiss, generated here so no sound file is needed.
-func _make_rain_sound() -> AudioStreamWAV:
-	var rate := 22050
-	var n := rate * 3
-	var overlap := rate / 4
-	var raw := PackedFloat32Array()
-	raw.resize(n + overlap)
-	var low := 0.0
-	var mid := 0.0
-	for i in raw.size():
-		var white := randf_range(-1.0, 1.0)
-		low += (white - low) * 0.08
-		mid += (white - mid) * 0.45
-		raw[i] = low * 0.9 + mid * 0.35
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in n:
-		var v := raw[i]
-		if i < overlap:              # blend the tail into the start, so the loop has no click
-			var t := float(i) / overlap
-			v = raw[i] * sqrt(t) + raw[n + i] * sqrt(1.0 - t)
-		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 26000.0))
-	var s := AudioStreamWAV.new()
-	s.format = AudioStreamWAV.FORMAT_16_BITS
-	s.mix_rate = rate
-	s.data = data
-	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	s.loop_end = n
+func _set_loudness() -> void:
+	var loud := rain_volume * amount
+	_sound.volume_db = linear_to_db(maxf(loud * (1.0 - _inside), 0.0001))
+	_sound_in.volume_db = linear_to_db(maxf(loud * 1.3 * _inside, 0.0001))
+
+
+func _loop(path: String) -> AudioStreamOggVorbis:
+	var s := load(path) as AudioStreamOggVorbis
+	s.loop = true
 	return s
