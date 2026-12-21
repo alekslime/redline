@@ -14,6 +14,7 @@ var top_bar: TopBar
 var gauge: Speedometer
 var atmosphere: Atmosphere
 var rain: Rain
+var world_sounds: WorldSounds
 var smoke: TireSmoke
 var dust: GroundDust
 var floodlights: TrackLights
@@ -104,6 +105,9 @@ func _ready() -> void:
 		trackside = Trackside.new()
 		trackside.circuit = circuit
 		add_child(trackside)
+		world_sounds = WorldSounds.new()
+		world_sounds.crowd = trackside.crowd
+		add_child(world_sounds)
 
 	cam = ChaseCamera.new()
 	cam.target = car
@@ -140,6 +144,7 @@ func _ready() -> void:
 		race.set_players([car] as Array[Car], [clock] as Array[LapClock])
 		add_child(race)
 		race.announced.connect(_announce)
+		race.lights_out.connect(world_sounds.cheer)
 		crashes = Crashes.new()
 		add_child(crashes)
 		crashes.watch(car)
@@ -483,6 +488,7 @@ func _apply_look() -> void:
 		circuit.set_window_glow(l.window_glow)
 		floodlights.set_energy(l.floodlights)
 		trackside.set_weather(maxf(l.rain, l.snow), l.wetness, l.snow)
+		world_sounds.set_weather(l)
 
 
 func _process(_delta: float) -> void:

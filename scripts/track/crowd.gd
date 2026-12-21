@@ -26,6 +26,7 @@ const SEATS_PER_STRIP := 25     ## in Silverstone's picture of seats
 const ROW := 0.85               ## metres from row to row where the model only has a slope
 const SEAT := 0.52
 
+var places: Array[Vector4] = []      ## each block of people: where its middle is (xyz) and how many sit there (w)
 var _seats := {}                # place rounded to half a seat -> Transform3D, so double-sided rows count once
 var _roads := {}
 var _groups: Array[MultiMesh] = []
@@ -203,6 +204,7 @@ func _fill() -> void:
 					wear.r * light, wear.g * light, wear.b * light, 1.0, rng.randf(), rng.randf() * rng.randf(), rng.randf(), rng.randf()]
 			for k in 20:
 				data[i * 20 + k] = row[k]
+		places.append(Vector4(middle.x, middle.y, middle.z, people.size()))
 		_draw(close, people.size(), data, middle, 0.0, near)
 		_draw(flat, people.size(), data, middle, near, far)
 
