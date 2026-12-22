@@ -14,6 +14,7 @@ const ROW := 29.0
 
 var _gaps: Array[String] = []
 var _timer := 0.0
+var _shown: Array = []                   # the order that is drawn now; empty = draw it again
 var _place := 0
 var _flash := 0.0                        # right after you win or lose a place
 var _med: Font
@@ -45,7 +46,10 @@ func _process(delta: float) -> void:
 		_gaps.clear()
 		for i in rivals.order.size():
 			_gaps.append("" if i == 0 else "+%.1f" % rivals.seconds_between(rivals.order[0], rivals.order[i]))
-	queue_redraw()
+		_shown = []
+	if _flash > 0.0 or rivals.order != _shown:
+		_shown = [] if _flash > 0.0 else rivals.order.duplicate()      # once more when the flash is over
+		queue_redraw()
 
 
 func _draw() -> void:

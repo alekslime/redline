@@ -1,26 +1,30 @@
 class_name WorldSounds
 extends Node3D
 ## The sound of the place: the crowd in the grandstands (where people really sit, see Crowd.places), their cheer at
-## the start and the flag, birds by day, crickets at night and thunder in the rain. Recordings made by
+## the start and the flag, thunder in the rain, and birds and crickets (nature_sounds.gd). Recordings made by
 ## tools/make_sounds.py. test_track.gd makes one for a circuit and tells it the weather.
 
 @export var crowd_volume := 0.9
 @export var cheer_volume := 0.9
-@export var nature_volume := 0.22
 @export var thunder_volume := 0.8
 @export var spot_radius := 130.0            ## metres; people closer together than this share one sound
 @export var most_spots := 10
 
+@export_range(0.0, 1.0) var crowd_in_wind := 0.45    ## what is left of the crowd at full speed, with the wind in your ears
+
 var crowd: Crowd
+var circuit: Circuit
+var nature := NatureSounds.new()
+var ears: Array[Hearing] = []               ## the players'
 
 var _spots: Array[AudioStreamPlayer3D] = []
 var _cheers: Array[AudioStreamPlayer3D] = []
-var _birds := AudioStreamPlayer.new()
-var _crickets := AudioStreamPlayer.new()
 var _thunder := AudioStreamPlayer.new()
+var _claps: Array[AudioStream] = []
 var _thunder_in := 0.0                     # seconds to the next thunder; 0 = no thunder in this weather
 var _rain := 0.0
 var _crowd_share := 1.0
+var _crowd_now := -1.0
 
 
 func _ready() -> void:
@@ -32,14 +36,13 @@ func _ready() -> void:
 		_spots.append(p)
 		var c := _spot_player(Vector3(spot.x, spot.y, spot.z), spot.w, cheer)
 		_cheers.append(c)
-	for p: AudioStreamPlayer in [_birds, _crickets, _thunder]:
-		p.bus = &"World"
-		p.volume_db = -80.0
-		add_child(p)
-	_birds.stream = _loop("res://audio/fx/birds.ogg")
-	_crickets.stream = _loop("res://audio/fx/crickets.ogg")
-	_birds.play()
-	_crickets.play()
+	for i in 3:
+		_claps.append(load("res://audio/fx/thunder_%d.ogg" % i))
+	_thunder.bus = &"World"
+	add_child(_thunder)
+	nature.circuit = circuit
+	nature.ears = ears
+	add_child(nature)
 
 
 ## People closer than spot_radius are heard from one place, as loud as there are many of them.
@@ -78,11 +81,9 @@ func set_weather(look: LookPreset) -> void:
 	var night := look.floodlights > 0.0          # the lamps are on only at night
 	_rain = look.rain
 	_crowd_share = lerpf(1.0, 0.6, look.rain)
-	for p in _spots:
-		p.volume_db = linear_to_db(crowd_volume * _crowd_share)
+	_crowd_now = -1.0
 	var quiet := 1.0 - maxf(look.rain * 0.8, look.snow * 0.9)
-	_birds.volume_db = linear_to_db(maxf(nature_volume * quiet * (0.0 if night else 1.0), 0.0001))
-	_crickets.volume_db = linear_to_db(maxf(nature_volume * quiet * (1.0 if night else 0.0), 0.0001))
+	nature.set_weather(night, quiet)
 	_thunder_in = randf_range(8.0, 25.0) if look.rain > 0.5 else 0.0
 
 
@@ -95,11 +96,20 @@ func cheer() -> void:
 
 
 func _process(delta: float) -> void:
+	var wind := 0.0
+	for e in ears:
+		if is_instance_valid(e):
+			wind = maxf(wind, e.wind)
+	var crowd_loud := crowd_volume * _crowd_share * lerpf(1.0, crowd_in_wind, wind)
+	if absf(crowd_loud - _crowd_now) > 0.01:
+		_crowd_now = crowd_loud
+		for p in _spots:
+			p.volume_db = linear_to_db(crowd_loud)
 	if _thunder_in <= 0.0:
 		return
 	_thunder_in -= delta
 	if _thunder_in <= 0.0:
-		_thunder.stream = load("res://audio/fx/thunder_%d.ogg" % (randi() % 3))
+		_thunder.stream = _claps.pick_random()
 		_thunder.volume_db = linear_to_db(thunder_volume * randf_range(0.5, 1.0) * _rain)
 		_thunder.pitch_scale = randf_range(0.9, 1.05)
 		_thunder.play()

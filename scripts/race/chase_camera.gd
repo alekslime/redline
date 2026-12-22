@@ -3,15 +3,15 @@ extends Camera3D
 ## All driving cameras. Press C to cycle, hold B to look back. The choice is saved.
 ## - Chase views swing toward the direction you travel, so drifts look dramatic
 ## - They fall back under power, close in under braking, and lean a little into corners
-## - Trackside films the car from fixed spots along the circuit, like television
+## - Cinematic films the car like television, from beside the road, the air and other cars (film_director.gd)
 
 signal view_changed(label: String)
 
-enum Mode { CHASE, CLOSE, FAR, ROOF, BONNET, COCKPIT, TRACKSIDE }
-const NAMES: Array[String] = ["Chase", "Close", "Far", "Roof", "Bonnet", "Cockpit", "Trackside"]
+enum Mode { CHASE, CLOSE, FAR, ROOF, BONNET, COCKPIT, CINEMATIC }
+const NAMES: Array[String] = ["Chase", "Close", "Far", "Roof", "Bonnet", "Cockpit", "Cinematic"]
 
 @export var target: Car
-@export var circuit: Circuit                   ## needed for Trackside; without it that view is skipped
+@export var circuit: Circuit                   ## needed for Cinematic; without it that view is skipped
 @export var mode: Mode = Mode.CHASE
 
 @export_group("Chase")
@@ -40,22 +40,16 @@ const NAMES: Array[String] = ["Chase", "Close", "Far", "Roof", "Bonnet", "Cockpi
 ## Where these cameras sit belongs to the car: see car_spec.gd.
 @export var cockpit_fov := 64.0
 
-@export_group("Trackside")
-@export var tv_ahead := 75.0                  ## metres in front of the car where the next camera stands
-@export var tv_side := 8.5                   ## metres from the racing line
-@export var tv_height := 5.0
-@export var tv_leave := 85.0                  ## metres past the camera before it cuts to the next
-@export var tv_framing := 6.5                 ## metres of scene around the car; smaller = tighter zoom
+var travel := Vector3.ZERO        ## how fast the camera itself moves, for what is heard from it (hearing.gd)
+var cuts := 0                     ## goes up whenever the picture jumps to another place
 
 var _heading := Vector3.FORWARD
 var _snap := true
 var _speed_was := Vector3.ZERO
 var _g := Vector3.ZERO            # smoothed acceleration: x right, z forward (m/s²)
 var _time := 0.0
-var _tv_pos := Vector3.ZERO
-var _tv_ready := false
-var _tv_hidden := 0.0             # seconds the car has been out of sight
-var _tv_side_sign := 1.0
+var _film := FilmDirector.new(self)
+var _was := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -66,11 +60,16 @@ func _ready() -> void:
 		_heading = _flat_forward()
 
 
+## The director went to another camera.
+func jump() -> void:
+	_snap = true
+
+
 func set_mode(m: int) -> void:
 	mode = clampi(m, 0, Mode.size() - 1) as Mode
-	if mode == Mode.TRACKSIDE and circuit == null:
+	if mode == Mode.CINEMATIC and circuit == null:
 		mode = Mode.CHASE
-	_tv_ready = false
+	_film.cut()
 	_snap = true
 
 
@@ -82,13 +81,15 @@ func _physics_process(delta: float) -> void:
 		view_changed.emit(NAMES[mode])
 	if Input.is_action_just_pressed(_look_back()) or Input.is_action_just_released(_look_back()):
 		_snap = true
+		if mode == Mode.CINEMATIC and Input.is_action_just_pressed(_look_back()):
+			_film.cut()                  # there is no looking back here: the key asks for another shot
 	_time += delta
 	_feel_weight(delta)
 
 	var back := Input.is_action_pressed(_look_back())
 	match mode:
-		Mode.TRACKSIDE:
-			_film_trackside(delta)
+		Mode.CINEMATIC:
+			_film.film(delta)
 		Mode.ROOF:
 			_ride(target.spec.roof_offset, 0.0, 70.0, back)
 		Mode.BONNET:
@@ -101,7 +102,7 @@ func _physics_process(delta: float) -> void:
 			_chase(far_back, back, delta)
 		_:
 			_chase(chase, back, delta)
-	_land()
+	_land(delta)
 	target.set_cabin_detail(mode in [Mode.ROOF, Mode.BONNET, Mode.COCKPIT])
 
 
@@ -138,7 +139,7 @@ func _chase(view: Vector3, back: bool, delta: float) -> void:
 	var pos := target.global_position - dir * dist + Vector3.UP * (view.z + target.spec.chase_lift)
 	if not _snap:
 		pos.y = lerpf(global_position.y, pos.y, 1.0 - exp(-height_smooth * delta))
-	pos = _keep_clear(target.global_position + Vector3.UP * 0.9, pos)
+	pos = keep_clear(target.global_position + Vector3.UP * 0.9, pos)
 	var tremble := shake * t * t
 	pos += right * sin(_time * 47.0) * tremble * 0.6 + Vector3.UP * sin(_time * 61.0 + sin(_time * 23.0)) * tremble
 	global_position = pos
@@ -149,7 +150,7 @@ func _chase(view: Vector3, back: bool, delta: float) -> void:
 
 
 ## A wall between car and camera would fill the screen, so the camera moves in front of it.
-func _keep_clear(from: Vector3, to: Vector3) -> Vector3:
+func keep_clear(from: Vector3, to: Vector3) -> Vector3:
 	var q := PhysicsRayQueryParameters3D.create(from, to)
 	q.exclude = [target.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
@@ -163,47 +164,24 @@ func _ride(offset: Vector3, tilt: float, view_fov: float, back: bool) -> void:
 	global_transform = target.global_transform * target.motion.lean * Transform3D(turn, offset)     # fixed to the body, which leans
 
 
-func _film_trackside(delta: float) -> void:
-	var aim := target.global_position + Vector3.UP * 0.6
-	var away := aim - _tv_pos
-	var leaving := away.dot(target.linear_velocity) > 0.0 and away.length() > tv_leave
-	_tv_hidden = 0.0 if _tv_ready and _sees(_tv_pos, aim) else _tv_hidden + delta
-	if not _tv_ready or leaving or _tv_hidden > 0.5 or away.length() > tv_ahead * 2.5:
-		_place_tv(aim)
-		_snap = true
-		away = aim - _tv_pos
-	global_position = _tv_pos
-	var gap := away.length()
-	look_at(aim + target.linear_velocity * 0.04)
-	# Zooms with distance, so the car keeps about the same size
-	var want := clampf(rad_to_deg(2.0 * atan(tv_framing * 0.5 / maxf(gap, 1.0))), 7.0, 62.0)
-	fov = want if _snap else lerpf(fov, want, 1.0 - exp(-5.0 * delta))
-
-
-## Tries a few spots beside the road ahead and takes the first that can see the car.
-func _place_tv(aim: Vector3) -> void:
-	_tv_ready = true
-	_tv_hidden = 0.0
-	_tv_side_sign = -_tv_side_sign
-	for ahead in [tv_ahead, tv_ahead * 0.6, tv_ahead * 0.3]:
-		for side in [_tv_side_sign, -_tv_side_sign]:
-			for out in [1.0, 0.6]:
-				_tv_pos = circuit.beside_road(target.global_position, ahead, side * tv_side * out) + Vector3.UP * tv_height
-				if _sees(_tv_pos, aim):
-					return
-	_tv_pos = target.global_position + Vector3(6.0, 4.0, 6.0)
-
-
-func _sees(from: Vector3, to: Vector3) -> bool:
+func sees(from: Vector3, to: Vector3) -> bool:
 	var q := PhysicsRayQueryParameters3D.create(from, to)
 	q.exclude = [target.get_rid()]
 	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 ## After a jump (new view, car put back) the engine must not glide the camera to the new place.
-func _land() -> void:
-	if _snap:
+func _land(delta: float) -> void:
+	if _snap or delta <= 0.0:
 		reset_physics_interpolation()
+		cuts += 1
+		travel = Vector3.ZERO
+		# Off and on again makes it forget where it was, or the jump would count as speed
+		doppler_tracking = Camera3D.DOPPLER_TRACKING_DISABLED
+		doppler_tracking = Camera3D.DOPPLER_TRACKING_PHYSICS_STEP
+	else:
+		travel = (global_position - _was) / delta
+	_was = global_position
 	_snap = false
 
 
@@ -211,7 +189,7 @@ func _land() -> void:
 ## before the first physics frame, which would leave the camera at the world origin, under the road.
 func snap_to_target() -> void:
 	_snap = true
-	_tv_ready = false
+	_film.cut()
 	_physics_process(0.0)
 
 

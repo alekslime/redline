@@ -19,12 +19,15 @@ extends Node3D
 
 const CELL := 4.0
 const NOTHING: PackedInt32Array = []
+const A_FRAME := 25              ## blocks added in one frame: all 900 at once stopped the picture for a moment
 const BLOCK := 16.0             ## metres; tufts this close together are drawn as one
 
 var _blocks: Array[MultiMeshInstance3D] = []
 var _materials := {}            # the ground's material -> the blades' one
 var _found := {}                # block and material -> places, filled by the worker
 var _ready_blocks := {}         # block and material -> [middle, numbers for its MultiMesh]
+var _keys := []                 # of _ready_blocks, those that still have to be added
+var _tuft_mesh: ArrayMesh
 var _work := -1
 var _stop := false              # the circuit is being left: the worker gives up
 
@@ -45,9 +48,16 @@ func _process(_delta: float) -> void:
 	if _work >= 0 and WorkerThreadPool.is_task_completed(_work):
 		WorkerThreadPool.wait_for_task_completion(_work)
 		_work = -1
+		_keys = _ready_blocks.keys()
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 22
+		_tuft_mesh = _tuft(rng)
+	if _tuft_mesh:
 		_build()
-		set_quality(GameSettings.quality)
-		set_process(false)
+		if _keys.is_empty():
+			_ready_blocks.clear()
+			set_quality(GameSettings.quality)
+			set_process(false)
 
 
 func _exit_tree() -> void:
@@ -166,15 +176,14 @@ func _places(spots: PackedVector3Array) -> Dictionary:
 	return out
 
 
+## The next few blocks.
 func _build() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 22
-	var tuft := _tuft(rng)
-	for key: Array in _ready_blocks:
+	for i in mini(A_FRAME, _keys.size()):
+		var key: Array = _keys.pop_back()
 		var block: Array = _ready_blocks[key]
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = tuft
+		mm.mesh = _tuft_mesh
 		mm.instance_count = block[1].size() / 12
 		mm.buffer = block[1]
 		var mmi := MultiMeshInstance3D.new()
@@ -183,9 +192,9 @@ func _build() -> void:
 		mmi.material_override = _material_for(key[0])
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		mmi.visibility_range_end = sight[GameSettings.quality] + BLOCK * 0.5
 		add_child(mmi)
 		_blocks.append(mmi)
-	_ready_blocks.clear()
 
 
 ## Turns the places of each block into what a MultiMesh wants: its middle and twelve numbers per tuft.
@@ -230,6 +239,7 @@ func _material_for(ground: ShaderMaterial) -> ShaderMaterial:
 			if value != null:
 				m.set_shader_parameter(p, value)
 		_materials[ground] = m
+	_materials[ground].set_shader_parameter("sight", sight[GameSettings.quality])
 	return _materials[ground]
 
 

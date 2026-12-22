@@ -6,7 +6,7 @@ signal popped(strength: float, big: bool)   # exhaust_flames.gd listens to this
 ## at the limiter. The cracks are real ones (pop_*.wav).
 
 @export var car: Car
-var cam: Camera3D                ## the camera filming this car; null = the one of the view it is in
+var ears: Hearing                ## what the camera hears of this car (test_track.gd sets it)
 @export var audio_dir := "res://audio/"
 ## Pitch, loudness and muffling also depend on the car: see "Sound" in car_spec.gd.
 
@@ -46,7 +46,6 @@ var _cluster_left := 0       # pops still to fire in the current quick group
 var _bag: Array[int] = []    # small-pop order, reshuffled so none repeats back to back
 var _last_pop := -1
 var _lim_phase := 0.0
-var _inside := 0.0           # 1 in the cockpit, eased so a camera change does not jump
 var _lim_gain := 1.0
 var _lim_was_cut := false
 
@@ -64,7 +63,7 @@ func _ready() -> void:
 			push_warning("EngineSound: pop_%d.wav not found in %s (crackle disabled for it)" % [i, audio_dir])
 	for i in POP_VOICES:
 		var pp := AudioStreamPlayer.new()
-		pp.bus = &"Engine"
+		pp.bus = ears.bus_name("Engine")
 		add_child(pp)
 		_pop_players.append(pp)
 
@@ -77,7 +76,7 @@ func _load_set() -> void:
 		_sim.queue_free()
 	_sim = SimEngine.new()
 	add_child(_sim)
-	_sim.setup(car, car.spec.sound_set)
+	_sim.setup(car, car.spec.sound_set, ears.bus_name("Engine"))
 
 
 func _process(delta: float) -> void:
@@ -89,18 +88,8 @@ func _process(delta: float) -> void:
 	var slow := clampf(1.0 - car.speed_kmh() / 15.0, 0.0, 1.0)
 	r = lerpf(r, maxf(r, lerpf(car.idle_rpm, 4500.0, car.throttle_in)), slow)
 	_update_limiter(delta)
-	_listen(delta)
-	_sim.drive(delta, r, _lim_gain * lerpf(1.0, inside_volume, _inside) * car.spec.sound_volume)
+	_sim.drive(delta, r, _lim_gain * lerpf(1.0, inside_volume, ears.inside) * car.spec.sound_volume, ears.doppler)
 	_update_crackle(delta, r, clampf((r - car.idle_rpm) / (car.redline_rpm - car.idle_rpm), 0.0, 1.0))
-
-
-## Where the camera is: 1 in the cockpit.
-func _listen(delta: float) -> void:
-	var view := (cam if cam else get_viewport().get_camera_3d()) as ChaseCamera
-	var inside := 0.0
-	if view:
-		inside = 1.0 if view.mode == ChaseCamera.Mode.COCKPIT else 0.5 if view.mode == ChaseCamera.Mode.BONNET else 0.0
-	_inside = move_toward(_inside, inside, delta * 4.0)
 
 
 ## Rev limiter: at redline with the throttle down, the engine cuts on and off, with a pop on each cut.
@@ -182,8 +171,8 @@ func _play_pop(strength: float, big: bool) -> void:
 	_pop_next = (_pop_next + 1) % _pop_players.size()
 	var idx := randi_range(_pops.size() - BIG_POPS, _pops.size() - 1) if big and _pops.size() > BIG_POPS else _small_pop_index()
 	p.stream = _pops[idx]
-	p.pitch_scale = randf_range(1.0 - pop_pitch_spread, 1.0 + pop_pitch_spread)
-	p.volume_db = linear_to_db(clampf(strength * crackle_volume * lerpf(1.0, inside_pops, _inside), 0.01, 2.0))
+	p.pitch_scale = randf_range(1.0 - pop_pitch_spread, 1.0 + pop_pitch_spread) * ears.doppler
+	p.volume_db = linear_to_db(clampf(strength * crackle_volume * lerpf(1.0, inside_pops, ears.inside), 0.01, 2.0))
 	p.play()
 
 

@@ -15,6 +15,7 @@ var gauge: Speedometer
 var atmosphere: Atmosphere
 var rain: Rain
 var world_sounds: WorldSounds
+var ears: Array[Hearing] = []    ## what each player's camera hears of their car
 var smoke: TireSmoke
 var dust: GroundDust
 var floodlights: TrackLights
@@ -88,7 +89,9 @@ func _ready() -> void:
 		clock = circuit.add_clock(car)
 		clock.spawn()
 
-	var fx := _add_effects(car, null)
+	ears.append(Hearing.new(car, null))
+	add_child(ears[0])
+	var fx := _add_effects(car, ears[0])
 	squeal = fx.squeal
 	smoke = fx.smoke
 	dust = fx.dust
@@ -107,6 +110,8 @@ func _ready() -> void:
 		add_child(trackside)
 		world_sounds = WorldSounds.new()
 		world_sounds.crowd = trackside.crowd
+		world_sounds.circuit = circuit
+		world_sounds.ears = ears
 		add_child(world_sounds)
 
 	cam = ChaseCamera.new()
@@ -604,10 +609,10 @@ func _hold(on: bool) -> void:
 
 
 ## Engine sound, exhaust flames, tyre squeal, smoke, dust and skid marks of one car.
-func _add_effects(c: Car, film: Camera3D) -> Dictionary:
+func _add_effects(c: Car, hears: Hearing) -> Dictionary:
 	var engine_sound := EngineSound.new()
 	engine_sound.car = c
-	engine_sound.cam = film
+	engine_sound.ears = hears
 	add_child(engine_sound)
 	var flames := ExhaustFlames.new()
 	flames.car = c
@@ -615,10 +620,11 @@ func _add_effects(c: Car, film: Camera3D) -> Dictionary:
 	add_child(flames)
 	var sq := TireSqueal.new()
 	sq.car = c
+	sq.ears = hears
 	add_child(sq)
 	var cs := CarSounds.new()
 	cs.car = c
-	cs.cam = film
+	cs.ears = hears
 	add_child(cs)
 	var sm := TireSmoke.new()
 	sm.car = c
@@ -693,7 +699,9 @@ func _add_player_two() -> void:
 	film.circuit = circuit
 	add_child(film)
 	film.set_mode(GameSettings.camera)
-	var fx := _add_effects(c, film)
+	ears.append(Hearing.new(c, film))
+	add_child(ears[1])
+	var fx := _add_effects(c, ears[1])
 	var wet := Rain.new()
 	wet.car = c
 	wet.cam = film
@@ -732,7 +740,7 @@ func _drop_player_two() -> void:
 	rivals.cameras = [cam] as Array[Camera3D]
 	circuit.clocks.erase(two.clock)
 	_standings.rows = 0
-	for n: Node in [two.car, two.clock, two.cam, two.rain, two.hud] + (two.fx as Dictionary).values():
+	for n: Node in [ears.pop_back(), two.car, two.clock, two.cam, two.rain, two.hud] + (two.fx as Dictionary).values():
 		n.queue_free()
 	two = {}
 

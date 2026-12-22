@@ -115,9 +115,9 @@ func _car_cards(from := 0) -> void:
 			await _frames(45)
 			var img := root.get_texture().get_image()
 			img.resize(CARD.x, CARD.y, Image.INTERPOLATE_LANCZOS)
-			img.save_webp(MenuSystem.car_picture(i, p), true, 0.9)
+			img.save_webp(GaragePanel.picture_path(i, p), true, 0.9)
 			if p == last:
-				img.save_webp(MenuSystem.car_picture(i), true, 0.9)
+				img.save_webp(GaragePanel.picture_path(i), true, 0.9)
 			print("CARD ", i, " ", p)
 	_game._enter_showroom(false)
 	cam.queue_free()

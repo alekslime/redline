@@ -19,7 +19,7 @@
 - **Split screen** for two on one computer, with keyboard or gamepads, and **online** races over the network.
 - **Sound** beside the engines: tyres on asphalt, kerbs, grass, gravel and snow, wind, spray, turbos and gearboxes, recorded crashes, a crowd in the grandstands, rain, thunder, birds and crickets. Four volume sliders.
 - **Photo mode** in the pause menu.
-- Driver aids (traction control, ABS, stability control), manual or automatic gears, seven cameras including the cockpit.
+- Driver aids (traction control, ABS, stability control), manual or automatic gears, seven cameras including the cockpit and a **cinematic** one that films you like television: from beside the road, a crane, a helicopter, a car alongside.
 
 ## Pictures
 | | | |
@@ -39,7 +39,7 @@ More in [`screenshots/cinematic`](screenshots/cinematic). They are made in the g
 |---|---|
 | ![Main menu](screenshots/menu_main.jpg) | ![Car selection](screenshots/menu_garage.jpg) |
 | ![Championship](screenshots/menu_championship.jpg) | ![Time and weather](screenshots/menu_weather.jpg) |
-| ![Cockpit](screenshots/cockpit.jpg) | ![Trackside camera](screenshots/trackside.jpg) |
+| ![Cockpit](screenshots/cockpit.jpg) | ![Cinematic camera](screenshots/trackside.jpg) |
 | ![Golden hour](screenshots/golden_hour.jpg) | ![Snow at night](screenshots/snow_night.jpg) |
 
 </details>
@@ -61,8 +61,8 @@ All keys can be changed in Settings > Controls.
 | Q / E | shift down / up (manual gearbox) |
 | M | automatic / manual |
 | 1 / 2 / 3 | traction control / ABS / stability control |
-| C | next camera (chase, close, far, roof, bonnet, cockpit, trackside) |
-| B | look back (hold) |
+| C | next camera (chase, close, far, roof, bonnet, cockpit, cinematic) |
+| B | look back (hold); in the cinematic camera: another shot |
 | T / R | back to the track / flip the car |
 | F3 | test numbers |
 | Esc | pause |

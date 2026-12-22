@@ -1,6 +1,7 @@
 class_name MenuSystem
 extends CanvasLayer
-## Main menu, conditions, garage, pause menu and settings, built in code like the rest of the HUD.
+## The menus: which screen is open, how to get from one to the next, and what they share (background, title, list).
+## The larger screens are race_setup.gd, weather_picker.gd, garage_panel.gd, season_panel.gd, online_panel.gd and settings_panel.gd.
 ## test_track.gd creates it, calls show_main() (or start_game()) and listens to the signals.
 ## It pauses the game tree while a menu is open. Esc = pause / back.
 ## Sizes are for the 1152x648 base window; the project's canvas_items stretch scales them.
@@ -19,15 +20,16 @@ signal car_previewed(index: int)            ## index into GameSettings.CARS
 
 enum View { NONE, MAIN, CONDITIONS, GARAGE, PAUSE, SETTINGS, RESULTS, PHOTO, ONLINE, LOBBY, WEATHER, CHAMPIONSHIP }
 
-@export var car: Car
+@export var car: Car:
+	set(value):
+		car = value
+		_settings.car = value
 var net: Net                  ## the online connection (test_track.gd sets it)
 var world_runs := false       ## an online race: the menus do not stop it
 var rivals: Rivals            ## the opponents, for the results
 @export var subtitle := ""
 
-const MARGIN := 64.0
-const MOST_PAINTS := 8          ## a car has at most this many, its livery included
-const PANEL_X := 400.0          ## left edge of the settings panel
+const MARGIN := MenuCard.MARGIN
 
 var screen := View.NONE
 
@@ -44,37 +46,16 @@ var _title: Label
 var _sub: Label
 var _hint: Label
 var _list: MenuList
-var _panel: PanelContainer
-var _race_cards: HBoxContainer    # the car, the time and weather, and the start
-var _time_cards: HBoxContainer
-var _weather_cards: HBoxContainer
-var _track_loaded := GameSettings.track      # the circuit this menu was built with
-var _medals: MedalPanel
-var _round_cards: HBoxContainer   # the races of the championship
-var _season: VBoxContainer        # its options, before it begins
-var _time := 0                   # shown on the weather screen; chosen once you leave it with Enter
-var _weather := 0
-var _home := View.MAIN           # where the car selection goes back to
-var _lap_cards: HBoxContainer
-var _rival_cards: HBoxContainer
-var _rival_buttons: Array[MenuCard] = []
 var _table: ResultTable
-var _paint_cards: HBoxContainer
-var _field_cards: HBoxContainer
-var _track_cards: HBoxContainer
-var _p2_row: OptionRow           # player two's car, on the race screen in split screen
-var _car_cards: HBoxContainer
-var _car_strip: ScrollContainer  # the cards are wider than the screen
-var _facts: CarFacts
-var _car_shown := 0             # in the garage; chosen once Enter is pressed
-var _pages: Array[Control] = []
-var _online_box: PanelContainer # your name and the address, or who is in the lobby
-var _fields: VBoxContainer
-var _people: GridContainer
-var _status: Label
-var _toggles := {}              # option key -> OptionRow
-var _key_rows := {}             # action -> OptionRow
-var _capturing := ""
+# The screens that are more than a list, each in a file of its own
+var _settings := SettingsPanel.new()
+var _setup := RaceSetup.new()
+var _weather := WeatherPicker.new()
+var _garage := GaragePanel.new()
+var _season := SeasonPanel.new()
+var _online := OnlinePanel.new()
+var _track_loaded := GameSettings.track      # the circuit this menu was built with
+var _home := View.MAIN           # where the car selection goes back to
 var _tween: Tween
 var _cover_tween: Tween
 
@@ -94,9 +75,7 @@ func _ready() -> void:
 	get_viewport().gui_focus_changed.connect(_on_focus_moved)
 	_build_background()
 	_build_text()
-	_build_settings()
-	_build_cards()
-	_build_online()
+	_build_screens()
 	_build_cover()
 	_root.visible = false
 
@@ -168,14 +147,7 @@ func show_championship() -> void:
 		entries = [["RACE", _call_round], ["GIVE UP", _ask_give_up], ["MAIN MENU", show_main]]
 	_table.show_points(Championship.table())
 	_open(View.CHAMPIONSHIP, head, sub, entries)
-	for n in _round_cards.get_child_count():
-		var c := _round_cards.get_child(n) as MenuCard
-		var driven := Championship.running and n < Championship.places.size()
-		c.caption = "%d  %s" % [n + 1, (load(GameSettings.TRACKS[Championship.ROUNDS[n][0]]) as TrackSpec).label]
-		if driven:
-			c.caption += "   P%d" % Championship.places[n]
-		c.lit = not Championship.running or n == Championship.round
-		c.marked = Championship.running and n == Championship.round
+	_season.refresh()
 
 
 func _start_season() -> void:
@@ -203,7 +175,7 @@ static func nth(place: int) -> String:
 
 ## Host or join. `why` tells what went wrong the last time.
 func show_online(why := "") -> void:
-	_status.text = why
+	_online.say(why)
 	_open(View.ONLINE, "ONLINE", "", [
 		["HOST A RACE", _host],
 		["JOIN", _join],
@@ -220,7 +192,7 @@ func _leave_online() -> void:
 func _host() -> void:
 	var wrong := net.host()
 	if wrong != "":
-		_status.text = wrong
+		_online.say(wrong)
 	else:
 		show_lobby()
 
@@ -228,7 +200,7 @@ func _host() -> void:
 func _join() -> void:
 	GameSettings.save_all()
 	var wrong := net.join(GameSettings.last_address)
-	_status.text = wrong if wrong != "" else "Connecting ..."
+	_online.say(wrong if wrong != "" else "Connecting ...")
 
 
 ## Everybody who is connected. The host goes on to the race screen from here.
@@ -237,8 +209,8 @@ func show_lobby() -> void:
 	var entries := [["GARAGE", show_garage], ["LEAVE", net.leave]]
 	if net.hosting():
 		entries.push_front(["SET UP RACE", show_conditions])
-	_status.text = "Others join with this address:  %s" % "   or   ".join(Net.addresses()) if net.hosting() \
-			else "The host chooses the race and starts it"
+	_online.say("Others join with this address:  %s" % "   or   ".join(Net.addresses()) if net.hosting()
+			else "The host chooses the race and starts it")
 	_open(View.LOBBY, "LOBBY", "", entries)
 	net.tell_me()
 	refresh_people()
@@ -248,16 +220,7 @@ func refresh_people() -> void:
 	if screen == View.ONLINE and net.people.size() > 0 and not net.hosting():
 		show_lobby()
 		return
-	for c in _people.get_children():
-		c.queue_free()
-	for id in net.people:
-		var who: Dictionary = net.people[id]
-		for text: String in [who.name, (load(GameSettings.CARS[who.car]) as CarSpec).label, "Host" if id == 1 else ""]:
-			var l := Label.new()
-			l.text = text
-			l.custom_minimum_size.x = 190.0 if text != "" else 0.0
-			l.add_theme_color_override("font_color", UiStyle.WHITE if id == net.my_id() else UiStyle.dim(0.7))
-			_people.add_child(l)
+	_online.list_people(net)
 
 
 ## Online the others may still be driving when you have finished.
@@ -267,55 +230,6 @@ func refresh_results() -> void:
 		_list.position.y = _table.position.y + _table.size.y + 18.0
 
 
-func _build_online() -> void:
-	_online_box = PanelContainer.new()
-	var s := StyleBoxFlat.new()
-	s.bg_color = UiStyle.slab(0.9)
-	s.set_content_margin_all(22.0)
-	_online_box.add_theme_stylebox_override("panel", s)
-	_online_box.position = Vector2(PANEL_X, 178.0)
-	_online_box.custom_minimum_size = Vector2(560.0, 0.0)
-	_root.add_child(_online_box)
-	var all := VBoxContainer.new()
-	all.add_theme_constant_override("separation", 14)
-	_online_box.add_child(all)
-	_fields = VBoxContainer.new()
-	_fields.add_theme_constant_override("separation", 8)
-	all.add_child(_fields)
-	_add_field("Your name", GameSettings.player_name, Net.NAME_LENGTH, func(t: String) -> void: GameSettings.player_name = t)
-	_add_field("Address of the host (only to join)", GameSettings.last_address, 60, func(t: String) -> void: GameSettings.last_address = t)
-	_people = GridContainer.new()
-	_people.columns = 3
-	all.add_child(_people)
-	_status = Label.new()
-	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status.add_theme_font_size_override("font_size", 16)
-	_status.add_theme_color_override("font_color", UiStyle.dim(0.6))
-	all.add_child(_status)
-
-
-func _add_field(text: String, value: String, most: int, changed: Callable) -> void:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", 15)
-	l.add_theme_color_override("font_color", UiStyle.dim(0.6))
-	_fields.add_child(l)
-	var e := LineEdit.new()
-	e.text = value
-	e.max_length = most
-	e.custom_minimum_size.y = 40.0
-	for state in ["normal", "focus"]:
-		var b := StyleBoxFlat.new()
-		b.bg_color = UiStyle.dim(0.06 if state == "normal" else 0.12)
-		b.content_margin_left = 14.0
-		b.content_margin_right = 14.0
-		b.border_width_left = 0 if state == "normal" else 4
-		b.border_color = UiStyle.RED_LIT
-		e.add_theme_stylebox_override(state, b)
-	e.text_changed.connect(changed)
-	_fields.add_child(e)
-
-
 ## Two players on one screen: the same race screen, with a choice of car for player two.
 func _split_screen() -> void:
 	GameSettings.players = 2
@@ -323,95 +237,34 @@ func _split_screen() -> void:
 	show_conditions()
 
 
+func show_conditions(focus := RaceSetup.Focus.START) -> void:
+	_open(View.CONDITIONS, "ONLINE RACE" if _is_online() else "SPLIT SCREEN" if GameSettings.players == 2 else "TIME TRIAL" if _is_trial() else "RACE", subtitle, [])
+	_home = View.CONDITIONS
+	_setup.open(focus, _is_online())
+
+
 func _is_trial() -> bool:
 	return GameSettings.mode == GameSettings.Mode.TRIAL
 
 
-## `focus`: 0 = the car, 1 = time and weather, 2 = start.
-func show_conditions(focus := 2) -> void:
-	_open(View.CONDITIONS, "ONLINE RACE" if _is_online() else "SPLIT SCREEN" if GameSettings.players == 2 else "TIME TRIAL" if _is_trial() else "RACE", subtitle, [])
-	for c in _track_cards.get_children():       # up from the circuits reaches player two's car
-		(c as Control).focus_neighbor_top = c.get_path_to(_p2_row) if GameSettings.players == 2 else NodePath("")
-	_home = View.CONDITIONS
-	_mark_laps()
-	if _is_trial():
-		var look: LookPreset = load(Atmosphere.LOOKS[GameSettings.look])
-		_medals.show_for(load(GameSettings.TRACKS[GameSettings.track]), GameSettings.CARS[GameSettings.car], look.road())
-	_fill_race_cards()
-	_race_cards.get_child(focus).grab_focus()
-
-
 ## Every time of day in every weather. The track behind the cards shows it at once.
 func show_weather() -> void:
-	var now := GameSettings.time_and_weather(GameSettings.look)
-	_time = now[0]
-	_weather = now[1]
 	_open(View.WEATHER, "TIME AND WEATHER", "", [])
-	_fill_weather()
-	(_weather_cards.get_child(_weather) as Control).grab_focus()
+	_weather.open()
 
 
-func _fill_weather() -> void:
-	for n in _time_cards.get_child_count():
-		var c := _time_cards.get_child(n) as MenuCard
-		c.marked = n == _time
-		c.picture = _look_picture(GameSettings.LOOK_OF[n][_weather])
-		c.focus_neighbor_bottom = c.get_path_to(_weather_cards.get_child(_weather))
-	for n in _weather_cards.get_child_count():
-		var c := _weather_cards.get_child(n) as MenuCard
-		c.marked = n == _weather
-		c.picture = _look_picture(GameSettings.LOOK_OF[_time][n])
-		c.focus_neighbor_top = c.get_path_to(_time_cards.get_child(_time))
-
-
-## Walking with the keys chooses; the mouse has to click, as it crosses the cards on its way.
-func _on_weather_focus(time: int, weather: int) -> void:
-	if Input.is_action_pressed("ui_left") or Input.is_action_pressed("ui_right"):
-		_set_weather(time, weather)
-
-
-## -1 = as it is.
-func _set_weather(time: int, weather: int) -> void:
-	_time = time if time >= 0 else _time
-	_weather = weather if weather >= 0 else _weather
-	_fill_weather()
-	var want: int = GameSettings.LOOK_OF[_time][_weather]
-	await get_tree().create_timer(0.18).timeout          # running along the cards does not relight the track at every one
-	if screen == View.WEATHER and want == GameSettings.LOOK_OF[_time][_weather]:
-		look_previewed.emit(want)
-
-
-func _keep_weather() -> void:
-	GameSettings.look = GameSettings.LOOK_OF[_time][_weather]
+func _keep_weather(look: int) -> void:
+	GameSettings.look = look
 	GameSettings.save_all()
-	option_changed.emit("look", GameSettings.look)
-	show_conditions(1)
-
-
-func _look_picture(i: int) -> Texture2D:
-	var path := (load(GameSettings.TRACKS[GameSettings.track]) as TrackSpec).cards % i
-	return load(path) if ResourceLoader.exists(path) else null
-
-
-func _fill_race_cards() -> void:
-	var car_card := _race_cards.get_child(0) as MenuCard
-	var spec := load(GameSettings.CARS[GameSettings.car]) as CarSpec
-	car_card.caption = "Car:  " + spec.label
-	car_card.picture = _picture_of(GameSettings.car)
-	var sky := _race_cards.get_child(1) as MenuCard
-	sky.caption = "Conditions:  " + GameSettings.LOOK_NAMES[GameSettings.look]
-	sky.picture = _look_picture(GameSettings.look)
+	option_changed.emit("look", look)
+	show_conditions(RaceSetup.Focus.WEATHER)
 
 
 ## `from`: the screen it goes back to.
 func show_garage(from := View.MAIN) -> void:
 	_home = from
 	_open(View.GARAGE, "CAR SELECTION", "", [])
-	_mark_car(GameSettings.car)
-	_focus_car()
-	# Loading the big model takes seconds, so it starts before anybody asks for it
-	for path in GameSettings.CARS:
-		ResourceLoader.load_threaded_request((load(path) as CarSpec).model_path)
+	_garage.open()
 
 
 ## The race is over. `lap_times` in order, `total` from the start lights to the flag.
@@ -459,8 +312,13 @@ func show_settings() -> void:
 		["VIDEO", _show_page.bind(3, true)],
 		["BACK", _close_settings],
 	])
-	_sync_toggles()
+	_settings.sync()
 	_show_page(0, false)
+
+
+func _show_page(i: int, enter: bool) -> void:
+	_list.marked = i
+	_settings.show_page(i, enter)
 
 
 ## Closes any menu and unpauses.
@@ -496,16 +354,9 @@ func fade_cover(seconds := 0.6) -> void:
 func _input(event: InputEvent) -> void:
 	if _cover.visible and _cover.modulate.a > 0.9:
 		return
-	if _capturing != "":
-		var k := event as InputEventKey
-		if k and k.pressed and not k.echo:
+	if _settings.is_capturing():
+		if _settings.capture(event):
 			get_viewport().set_input_as_handled()
-			if k.physical_keycode != KEY_ESCAPE:
-				GameSettings.bind(_capturing, int(k.physical_keycode))
-				GameSettings.setup_inputs()
-				GameSettings.save_all()
-			_capturing = ""
-			_refresh_keys()
 		return
 	if event.is_action_pressed("ui_cancel"):
 		if screen != View.NONE and screen != View.PHOTO:
@@ -523,7 +374,7 @@ func _input(event: InputEvent) -> void:
 				show_main()
 			View.WEATHER:
 				look_previewed.emit(GameSettings.look)     # nothing was chosen
-				show_conditions(1)
+				show_conditions(RaceSetup.Focus.WEATHER)
 			View.CHAMPIONSHIP:
 				show_main()
 			View.RESULTS:
@@ -574,7 +425,7 @@ func _on_focus_moved(c: Control) -> void:
 	var b := c as BaseButton
 	if b and not b.pressed.is_connected(_on_any_press):
 		b.pressed.connect(_on_any_press)
-	_tick.call_deferred("ui_car" if c.get_parent() == _car_cards else "ui_move")
+	_tick.call_deferred("ui_car" if _garage.is_car_card(c) else "ui_move")
 
 
 ## Later in the frame: a button that opens a screen moves the focus before its press is heard.
@@ -589,7 +440,7 @@ func _on_any_press() -> void:
 
 func _close() -> void:
 	screen = View.NONE
-	_capturing = ""
+	_settings.stop_capture()
 	_root.visible = false
 	var f := get_viewport().gui_get_focus_owner()
 	if f:
@@ -615,24 +466,13 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 		_list.position.y = _table.position.y + _table.size.y + 18.0
 	_table.visible = view == View.RESULTS or (view == View.CHAMPIONSHIP and Championship.running)
 	_table.position = Vector2(430.0, 160.0) if view == View.CHAMPIONSHIP else Vector2(MARGIN, 160.0)
-	_season.visible = view == View.CHAMPIONSHIP and not Championship.running
-	_round_cards.visible = view == View.CHAMPIONSHIP
-	_medals.visible = view == View.CONDITIONS and _is_trial()
-	_panel.visible = view == View.SETTINGS
-	_race_cards.visible = view == View.CONDITIONS
-	_time_cards.visible = view == View.WEATHER
-	_weather_cards.visible = view == View.WEATHER
-	_lap_cards.visible = view == View.CONDITIONS and not _is_trial()
-	_rival_cards.visible = _lap_cards.visible and not _is_online()     # no computer opponents online
-	_field_cards.visible = _rival_cards.visible
-	_online_box.visible = view == View.ONLINE or view == View.LOBBY
-	_fields.visible = view == View.ONLINE
-	_people.visible = view == View.LOBBY
-	_track_cards.visible = view == View.CONDITIONS
-	_p2_row.visible = view == View.CONDITIONS and GameSettings.players == 2
-	_paint_cards.visible = view == View.GARAGE
-	_car_strip.visible = view == View.GARAGE
-	_facts.visible = view == View.GARAGE
+	_season.visible = view == View.CHAMPIONSHIP
+	_settings.visible = view == View.SETTINGS
+	_setup.visible = view == View.CONDITIONS
+	_weather.visible = view == View.WEATHER
+	_garage.visible = view == View.GARAGE
+	_online.visible = view == View.ONLINE or view == View.LOBBY
+	_online.show_lobby(view == View.LOBBY)
 	_foot.visible = view in [View.CONDITIONS, View.GARAGE, View.WEATHER, View.CHAMPIONSHIP]
 	_head.visible = _foot.visible
 	_shade.visible = not _foot.visible
@@ -657,125 +497,11 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 ## Out of the car selection, to the screen it was opened from.
 func _leave_garage() -> void:
 	if _home == View.CONDITIONS:
-		show_conditions(0)
+		show_conditions(RaceSetup.Focus.CAR)
 	elif _home == View.CHAMPIONSHIP:
 		show_championship()
 	else:
 		show_main()
-
-
-func _choose_laps(i: int) -> void:
-	GameSettings.race_length = i
-	GameSettings.save_all()
-	_mark_laps()
-
-
-## Walking along the row with the keys chooses; the mouse has to click, as it crosses this row on its way down.
-func _on_lap_focus(i: int) -> void:
-	if Input.is_action_pressed("ui_left") or Input.is_action_pressed("ui_right"):
-		_choose_laps(i)
-
-
-## The first cards are how many opponents, the others how good they are.
-func _choose_rivals(i: int) -> void:
-	if i < GameSettings.RIVAL_NAMES.size():
-		GameSettings.rivals = i
-	else:
-		GameSettings.level = i - GameSettings.RIVAL_NAMES.size()
-	GameSettings.save_all()
-	_mark_laps()
-
-
-func _choose_track(i: int) -> void:
-	if i == GameSettings.track:
-		return
-	GameSettings.track = i
-	GameSettings.save_all()
-	track_chosen.emit()
-
-
-func _choose_field(i: int) -> void:
-	GameSettings.opponents = i
-	GameSettings.save_all()
-	_mark_laps()
-
-
-func _mark_laps() -> void:
-	for n in _track_cards.get_child_count():
-		(_track_cards.get_child(n) as MenuCard).marked = n == GameSettings.track
-	for n in _field_cards.get_child_count():
-		var c := _field_cards.get_child(n) as MenuCard
-		c.marked = n == GameSettings.opponents
-		c.modulate.a = 1.0 if GameSettings.rival_count() > 0 else 0.4
-	for n in _rival_buttons.size():
-		var count := GameSettings.RIVAL_NAMES.size()
-		_rival_buttons[n].marked = n == GameSettings.rivals or n - count == GameSettings.level
-		# Practice has no opponents
-		_rival_buttons[n].modulate.a = 1.0 if GameSettings.race_length > 0 else 0.4
-	for n in _lap_cards.get_child_count():
-		(_lap_cards.get_child(n) as MenuCard).marked = n == GameSettings.race_length
-	for c: Control in _race_cards.get_children():
-		c.focus_neighbor_top = c.get_path_to(_track_cards.get_child(GameSettings.track) if _is_trial() else _lap_cards.get_child(GameSettings.race_length))
-	for c: Control in _track_cards.get_children():
-		c.focus_neighbor_bottom = c.get_path_to(_race_cards.get_child(2)) if _is_trial() else NodePath("")
-	for c: Control in _lap_cards.get_children() + _field_cards.get_children():
-		c.focus_neighbor_bottom = c.get_path_to(_race_cards.get_child(2))
-
-
-func _choose_paint(i: int) -> void:
-	GameSettings.car = _car_shown
-	GameSettings.paints[_car_shown] = i
-	GameSettings.save_all()
-	paint_previewed.emit(i)
-	_leave_garage()
-
-
-func _focus_paint() -> void:
-	(_paint_cards.get_child(GameSettings.paints[_car_shown]) as Control).grab_focus()
-
-
-func _focus_car() -> void:
-	(_car_cards.get_child(_car_shown) as Control).grab_focus()
-
-
-func _choose_car(i: int) -> void:
-	GameSettings.car = i
-	GameSettings.save_all()
-	_mark_car(i)
-	car_previewed.emit(i)
-	_leave_garage()
-
-
-## Waits a moment, so running along the names does not build every car on the way.
-func _preview_car(i: int) -> void:
-	await get_tree().create_timer(0.18).timeout
-	if screen == View.GARAGE and i != _car_shown and (_car_cards.get_child(i) as Control).has_focus():
-		_mark_car(i)
-		car_previewed.emit(i)
-
-
-## Shows which car the colours below belong to, and where up and down lead.
-func _mark_car(i: int) -> void:
-	_car_shown = i
-	var spec := load(GameSettings.CARS[i]) as CarSpec
-	var colours := GameSettings.colours(spec)
-	for n in _paint_cards.get_child_count():
-		var c := _paint_cards.get_child(n) as MenuCard
-		var livery := n == GameSettings.LIVERY and spec.own_paints.is_empty()
-		c.visible = n < colours.size() and (not livery or spec.has_livery)
-		if c.visible:
-			c.caption = colours[n][0]
-			c.swatch = colours[n][1]
-			var path := car_picture(i, n)
-			c.picture = load(path) if GameSettings.design(spec, n) != "" and ResourceLoader.exists(path) else null
-	for n in _car_cards.get_child_count():
-		var c := _car_cards.get_child(n) as MenuCard
-		c.marked = n == i
-		c.picture = _picture_of(n)
-		c.focus_neighbor_top = c.get_path_to(_paint_cards.get_child(GameSettings.paints[i]))
-	for p in _paint_cards.get_children():
-		(p as Control).focus_neighbor_bottom = p.get_path_to(_car_cards.get_child(i))
-	_facts.show_car(spec)
 
 
 ## Esc goes from the options to the page names first, then out.
@@ -788,7 +514,7 @@ func _back_in_settings() -> void:
 
 
 func _close_settings() -> void:
-	_capturing = ""
+	_settings.stop_capture()
 	if _return_to == View.PAUSE:
 		show_pause()
 	else:
@@ -910,387 +636,19 @@ func _refresh_hint() -> void:
 			_hint.text = "Up / down  choose      Enter  select"
 
 
-func _build_cards() -> void:
-	_race_cards = _card_row(172.0)
-	for entry: Array in [["", show_garage.bind(View.CONDITIONS)], ["", show_weather], ["START", start_game]]:
-		var c := MenuCard.new(entry[0], Vector2(150, 172))
-		c.pressed.connect(entry[1])
-		_race_cards.add_child(c)
-	(_race_cards.get_child(2) as MenuCard).go = true
-	_time_cards = _card_row(150.0)
-	_time_cards.offset_top -= 174.0
-	_time_cards.offset_bottom -= 174.0
-	for i in GameSettings.TIME_NAMES.size():
-		var c := MenuCard.new(GameSettings.TIME_NAMES[i], Vector2(150, 150))
-		c.focus_entered.connect(_on_weather_focus.bind(i, -1))
-		c.pressed.connect(func() -> void:
-			_set_weather(i, -1)
-			(_weather_cards.get_child(_weather) as Control).grab_focus())
-		_time_cards.add_child(c)
-	_weather_cards = _card_row(150.0)
-	for i in GameSettings.WEATHER_NAMES.size():
-		var c := MenuCard.new(GameSettings.WEATHER_NAMES[i], Vector2(150, 150))
-		c.focus_entered.connect(_on_weather_focus.bind(-1, i))
-		c.pressed.connect(func() -> void:
-			_weather = i
-			_keep_weather())
-		_weather_cards.add_child(c)
-	_lap_cards = _card_row(44.0)
-	_lap_cards.offset_top -= 184.0
-	_lap_cards.offset_bottom -= 184.0
-	for i in GameSettings.LAP_NAMES.size():
-		var c := MenuCard.new(GameSettings.LAP_NAMES[i], Vector2(120, 44))
-		c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		c.focus_entered.connect(_on_lap_focus.bind(i))
-		c.pressed.connect(func() -> void:
-			_choose_laps(i)
-			(_race_cards.get_child(2) as Control).grab_focus())
-		_lap_cards.add_child(c)
-	_rival_cards = _card_row(44.0)
-	_rival_cards.offset_top -= 236.0
-	_rival_cards.offset_bottom -= 236.0
-	for i in GameSettings.RIVAL_NAMES.size() + GameSettings.LEVEL_NAMES.size():
-		var count := GameSettings.RIVAL_NAMES.size()
-		if i == count:
-			var space := Control.new()
-			space.custom_minimum_size.x = 24.0
-			_rival_cards.add_child(space)
-		var c := MenuCard.new(GameSettings.RIVAL_NAMES[i] if i < count else GameSettings.LEVEL_NAMES[i - count], Vector2(120 if i < count else 100, 44))
-		c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		c.pressed.connect(_choose_rivals.bind(i))
-		_rival_buttons.append(c)
-		_rival_cards.add_child(c)
-	_field_cards = _card_row(44.0)
-	_field_cards.offset_top -= 184.0             # to the right of the laps
-	_field_cards.offset_bottom -= 184.0
-	_field_cards.offset_left += GameSettings.LAP_NAMES.size() * 132.0 + 24.0
-	for i in GameSettings.FIELD_NAMES.size():
-		var c := MenuCard.new(GameSettings.FIELD_NAMES[i], Vector2(100, 44))
-		c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		c.pressed.connect(_choose_field.bind(i))
-		_field_cards.add_child(c)
-	_track_cards = _card_row(44.0)
-	_track_cards.offset_top -= 288.0             # above the opponents: the circuit is the first thing to choose
-	_track_cards.offset_bottom -= 288.0
-	for i in GameSettings.TRACKS.size():
-		var c := MenuCard.new((load(GameSettings.TRACKS[i]) as TrackSpec).label, Vector2(120, 44))
-		c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		c.pressed.connect(_choose_track.bind(i))
-		_track_cards.add_child(c)
-	_medals = MedalPanel.new()
-	var above := _card_row(MedalPanel.H)           # where the opponents and laps are in a race
-	above.offset_top -= 186.0
-	above.offset_bottom -= 186.0
-	above.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	above.add_child(_medals)
-	_round_cards = _card_row(116.0)
-	for r: Array in Championship.ROUNDS:
-		var c := MenuCard.new("", Vector2(150, 116))
-		c.focus_mode = Control.FOCUS_NONE          # only to look at
-		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var path := (load(GameSettings.TRACKS[r[0]]) as TrackSpec).cards % r[1]
-		c.picture = load(path) if ResourceLoader.exists(path) else null
-		_round_cards.add_child(c)
-	_season = VBoxContainer.new()
-	_season.add_theme_constant_override("separation", 6)
-	_season.position = Vector2(430.0, 184.0)
-	_season.custom_minimum_size.x = 540.0
-	_root.add_child(_season)
-	for o: Array in [["Difficulty", GameSettings.LEVEL_NAMES, Championship.level, func(i: int) -> void: Championship.level = i],
-			["Opponents drive", GameSettings.FIELD_NAMES, Championship.opponents, func(i: int) -> void: Championship.opponents = i],
-			["Race length", GameSettings.LAP_NAMES.slice(1), Championship.length - 1, func(i: int) -> void: Championship.length = i + 1]]:
-		var row := OptionRow.new(o[0], o[1], o[2])
-		row.slab = true
-		row.changed.connect(o[3])
-		row.changed.connect(func(_i: int) -> void: Championship.save())
-		_season.add_child(row)
-	_p2_row = OptionRow.new("Player two drives", GameSettings.CARS.map(func(p: String) -> String: return (load(p) as CarSpec).label),
-			GameSettings.car2)
-	_p2_row.slab = true
-	_p2_row.anchor_top = 1.0
-	_p2_row.anchor_bottom = 1.0
-	_p2_row.offset_left = MARGIN
-	_p2_row.offset_right = MARGIN + 560.0
-	_p2_row.offset_top = -72.0 - 340.0 - 40.0       # above the circuits
-	_p2_row.offset_bottom = -72.0 - 340.0
-	_p2_row.changed.connect(func(i: int) -> void:
-		GameSettings.car2 = i
-		GameSettings.save_all())
-	_root.add_child(_p2_row)
-	_p2_row.focus_neighbor_bottom = _p2_row.get_path_to(_track_cards.get_child(0))
+func _build_screens() -> void:
 	_table = ResultTable.new()
 	_table.position = Vector2(MARGIN, 160.0)
-	_table.visible = false
-	_root.add_child(_table)
-	_paint_cards = _card_row(74.0)
-	_paint_cards.offset_top -= 138.0            # above the cars
-	_paint_cards.offset_bottom -= 138.0
-	for i in MOST_PAINTS:
-		var c := MenuCard.new("", Vector2(100, 74))
-		c.focus_entered.connect(paint_previewed.emit.bind(i))
-		c.pressed.connect(_choose_paint.bind(i))
-		_paint_cards.add_child(c)
-	var place := _card_row(126.0)
-	_car_strip = ScrollContainer.new()
-	_car_strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_car_strip.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_car_strip.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	_car_strip.follow_focus = true
-	place.add_child(_car_strip)
-	_car_cards = HBoxContainer.new()
-	_car_cards.add_theme_constant_override("separation", 12)
-	_car_strip.add_child(_car_cards)
-	for i in GameSettings.CARS.size():
-		var c := MenuCard.new((load(GameSettings.CARS[i]) as CarSpec).label, Vector2(162, 126))
-		c.picture = _picture_of(i)
-		c.focus_entered.connect(_preview_car.bind(i))
-		c.pressed.connect(_choose_car.bind(i))
-		_car_cards.add_child(c)
-	_facts = CarFacts.new()
-	_facts.position = Vector2(MARGIN, 138.0)
-	_root.add_child(_facts)
-
-
-## A car in the colour you chose for it.
-func _picture_of(i: int) -> Texture2D:
-	for path: String in [car_picture(i, GameSettings.paints[i]), car_picture(i)]:
-		if ResourceLoader.exists(path):
-			return load(path)
-	return null
-
-
-## The picture on a car's card, made by tools/make_pictures.gd.
-static func car_picture(i: int, paint := -1) -> String:
-	var name := GameSettings.CARS[i].get_file().get_basename()
-	return "res://ui/cars/%s%s.webp" % [name, "" if paint < 0 else "_%d" % paint]
-
-
-func _card_row(height: float) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	row.anchor_top = 1.0
-	row.anchor_bottom = 1.0
-	row.anchor_right = 1.0
-	row.offset_left = MARGIN
-	row.offset_right = -MARGIN
-	row.offset_top = -72.0 - height
-	row.offset_bottom = -72.0
-	_root.add_child(row)
-	return row
-
-
-func _build_settings() -> void:
-	_panel = PanelContainer.new()
-	var s := StyleBoxFlat.new()
-	s.bg_color = UiStyle.slab(0.9)
-	s.set_content_margin_all(22.0)
-	_panel.add_theme_stylebox_override("panel", s)
-	_panel.anchor_right = 1.0
-	_panel.anchor_bottom = 1.0
-	_panel.offset_left = PANEL_X
-	_panel.offset_right = -MARGIN
-	_panel.offset_top = 62.0
-	_panel.offset_bottom = -62.0
-	_root.add_child(_panel)
-	for i in 4:
-		var page := VBoxContainer.new()
-		page.add_theme_constant_override("separation", 6)
-		_panel.add_child(page)
-		_pages.append(page)
-	_build_driving(_pages[0])
-	_build_controls(_pages[1])
-	_build_audio(_pages[2])
-	_build_video(_pages[3])
-
-
-func _build_driving(page: Control) -> void:
-	_add_toggle(page, "Traction control (TC)", "tc")
-	_add_toggle(page, "Anti-lock brakes (ABS)", "abs")
-	_add_toggle(page, "Stability control (ESP)", "esp")
-	_toggles["manual"] = _add_choice(page, "Gearbox", ["Automatic", "Manual"], 0, _on_toggle.bind("manual"))
-	_toggles["mph"] = _add_choice(page, "Speed", ["km/h", "mph"], 0, _on_toggle.bind("mph"))
-	_add_toggle(page, "Ghost of your best lap", "ghost")
-	_add_note(page, "Keys 1, 2 and 3 switch the driver aids during a race. What you set here is how every race starts.")
-
-
-func _build_controls(page: Control) -> void:
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.follow_focus = true
-	page.add_child(scroll)
-	var list := VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 4)
-	scroll.add_child(list)
-	for a in GameSettings.ACTIONS:
-		var row := OptionRow.new(a[1], ["-"])
-		row.custom_minimum_size.y = 34.0
-		row.pressed.connect(_begin_capture.bind(a[0]))
-		list.add_child(row)
-		_key_rows[a[0]] = row
-	_add_note(list, "PLAYER TWO, IN SPLIT SCREEN")
-	var labels := {}
-	for a in GameSettings.ACTIONS:
-		labels[a[0]] = a[1]
-	for n in GameSettings.P2_ACTIONS:
-		var row := OptionRow.new(labels[n], ["-"])
-		row.custom_minimum_size.y = 34.0
-		row.pressed.connect(_begin_capture.bind(GameSettings.action(n, 1)))
-		list.add_child(row)
-		_key_rows[GameSettings.action(n, 1)] = row
-	var reset := OptionRow.new("Reset to defaults", [""])
-	reset.pressed.connect(_reset_keys)
-	list.add_child(reset)
-	_add_note(page, "Select a line, then press the new key. Esc cancels. A key already in use is swapped. "
-			+ "Gamepads work too: triggers to drive, A handbrake, bumpers to shift, Y camera, X flip, Start pause.")
-
-
-func _build_audio(page: Control) -> void:
-	var steps := []
-	for i in 21:
-		steps.append("%d%%" % (i * 5))
-	var row := OptionRow.new("Master volume", steps, roundi(GameSettings.master_volume * 20.0), true)
-	row.changed.connect(_on_volume)
-	page.add_child(row)
-	for bus: String in GameSettings.SOUND_BUSES:
-		var label: String = {"Engine": "Engines", "Effects": "Tyres, road and crashes", "World": "Crowd, weather and nature",
-				"Interface": "Menus and signals"}[bus]
-		var r := OptionRow.new(label, steps, roundi(GameSettings.bus_volumes[bus] * 20.0), true)
-		r.changed.connect(_on_bus_volume.bind(bus))
-		page.add_child(r)
-
-
-func _build_video(page: Control) -> void:
-	_toggles["time"] = _add_choice(page, "Time of day", GameSettings.TIME_NAMES, 0, _on_choice.bind("time"))
-	_toggles["weather"] = _add_choice(page, "Weather", GameSettings.WEATHER_NAMES, 0, _on_choice.bind("weather"))
-	_add_choice(page, "Graphics quality", GameSettings.QUALITY_NAMES, GameSettings.quality, _on_choice.bind("quality"))
-	_add_choice(page, "Resolution", GameSettings.RESOLUTIONS.map(func(p: int) -> String: return "%d %%" % p),
-			GameSettings.RESOLUTIONS.find(GameSettings.resolution), _on_choice.bind("resolution"))
-	_add_choice(page, "Anti-aliasing", GameSettings.MSAA_NAMES, GameSettings.msaa, _on_msaa)
-	_add_choice(page, "Motion blur", GameSettings.BLUR_NAMES, GameSettings.motion_blur, _on_choice.bind("blur"))
-	_add_toggle(page, "Fullscreen", "fullscreen")
-	_add_toggle(page, "VSync", "vsync")
-	_add_note(page, "If the game does not feel smooth, try Resolution 80 % first, then quality Medium.")
-
-
-# ------------------------------------------------------------------ settings logic
-
-func _value_of(key: String) -> bool:
-	match key:
-		"tc": return car.tc_on if car else GameSettings.tc
-		"abs": return car.abs_on if car else GameSettings.abs_aid
-		"esp": return car.esp_on if car else GameSettings.esp
-		"manual": return car.manual if car else GameSettings.manual
-		"mph": return GameSettings.use_mph
-		"ghost": return GameSettings.ghost
-		"fullscreen": return GameSettings.fullscreen
-		"vsync": return GameSettings.vsync
-	return false
-
-
-func _sync_toggles() -> void:
-	var sky := GameSettings.time_and_weather(GameSettings.look)
-	for key in _toggles:
-		(_toggles[key] as OptionRow).index = sky[0] if key == "time" else sky[1] if key == "weather" else int(_value_of(key))
-
-
-func _on_toggle(i: int, key: String) -> void:
-	var v := i == 1
-	match key:
-		"tc": GameSettings.tc = v
-		"abs": GameSettings.abs_aid = v
-		"esp": GameSettings.esp = v
-		"manual": GameSettings.manual = v
-		"mph": GameSettings.use_mph = v
-		"ghost": GameSettings.ghost = v
-		"fullscreen": GameSettings.fullscreen = v
-		"vsync": GameSettings.vsync = v
-	GameSettings.save_all()
-	GameSettings.apply_video(get_tree())
-	option_changed.emit(key, v)
-
-
-func _on_bus_volume(i: int, bus: String) -> void:
-	GameSettings.bus_volumes[bus] = i * 0.05
-	GameSettings.apply_audio()
-	GameSettings.save_all()
-
-
-func _on_volume(i: int) -> void:
-	GameSettings.master_volume = i * 0.05
-	GameSettings.apply_audio()
-	GameSettings.save_all()
-
-
-func _on_choice(i: int, key: String) -> void:
-	match key:
-		"time", "weather":
-			var sky := GameSettings.time_and_weather(GameSettings.look)
-			GameSettings.look = GameSettings.LOOK_OF[i if key == "time" else sky[0]][i if key == "weather" else sky[1]]
-			i = GameSettings.look
-			key = "look"
-		"quality": GameSettings.quality = i
-		"blur": GameSettings.motion_blur = i
-		"resolution": GameSettings.resolution = GameSettings.RESOLUTIONS[i]
-	GameSettings.save_all()
-	option_changed.emit(key, i)
-
-
-func _on_msaa(i: int) -> void:
-	GameSettings.msaa = i
-	GameSettings.apply_video(get_tree())
-	GameSettings.save_all()
-
-
-func _begin_capture(action: String) -> void:
-	_capturing = action
-	_refresh_keys()
-
-
-func _reset_keys() -> void:
-	GameSettings.reset_keys()
-	GameSettings.setup_inputs()
-	GameSettings.save_all()
-	_capturing = ""
-	_refresh_keys()
-
-
-func _refresh_keys() -> void:
-	for action in _key_rows:
-		(_key_rows[action] as OptionRow).show_value("press a key..." if action == _capturing else GameSettings.key_label(action))
-
-
-func _show_page(i: int, enter: bool) -> void:
-	for n in _pages.size():
-		_pages[n].visible = n == i
-	_list.marked = i
-	_capturing = ""
-	_refresh_keys()
-	if enter:
-		var first: Control = _key_rows[GameSettings.ACTIONS[0][0]] if i == 1 else _pages[i].get_child(0) as Control
-		if first:
-			first.grab_focus()
-
-
-# ------------------------------------------------------------------ small builders
-
-func _add_toggle(page: Control, text: String, key: String) -> void:
-	_toggles[key] = _add_choice(page, text, ["Off", "On"], 0, _on_toggle.bind(key))
-
-
-func _add_choice(page: Control, text: String, names: Array, current: int, action: Callable) -> OptionRow:
-	var row := OptionRow.new(text, names, current)
-	row.changed.connect(action)
-	page.add_child(row)
-	return row
-
-
-func _add_note(page: Control, text: String) -> void:
-	var l := Label.new()
-	l.text = text
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size", 15)
-	l.add_theme_constant_override("line_spacing", -4)
-	l.add_theme_color_override("font_color", UiStyle.dim(0.5))
-	page.add_child(l)
+	for part: Control in [_settings, _setup, _weather, _season, _table, _garage, _online]:
+		part.visible = false
+		_root.add_child(part)
+	_settings.option_changed.connect(option_changed.emit)
+	_setup.car_wanted.connect(show_garage.bind(View.CONDITIONS))
+	_setup.weather_wanted.connect(show_weather)
+	_setup.start_wanted.connect(start_game)
+	_setup.track_chosen.connect(track_chosen.emit)
+	_weather.previewed.connect(look_previewed.emit)
+	_weather.chosen.connect(_keep_weather)
+	_garage.car_previewed.connect(car_previewed.emit)
+	_garage.paint_previewed.connect(paint_previewed.emit)
+	_garage.chosen.connect(_leave_garage)

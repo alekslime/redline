@@ -41,10 +41,25 @@ func _build() -> void:
 	_min = lo
 	for p in pts3:
 		_pts.append(_map(Vector3(p.x, 0.0, p.z)))
+	var road := Control.new()
+	road.show_behind_parent = true
+	road.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	road.draw.connect(_draw_road.bind(road))
+	add_child(road)
 
 
 func _map(p: Vector3) -> Vector2:
 	return (Vector2(p.x, p.z) - _min) * _k + _off
+
+
+## The road never changes, so it is drawn once, on a layer below the cars.
+func _draw_road(on: Control) -> void:
+	on.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * scale_factor)
+	var loop := _pts.duplicate()
+	loop.append(_pts[0])
+	on.draw_polyline(loop, UiStyle.slab(0.6), 9.0, true)
+	on.draw_polyline(loop, UiStyle.dim(0.95), 4.0, true)
+	on.draw_circle(_pts[0], 5.0, Color.WHITE)
 
 
 func _process(_delta: float) -> void:
@@ -55,11 +70,6 @@ func _draw() -> void:
 	if car == null or _pts.size() < 2:
 		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * scale_factor)
-	var loop := _pts.duplicate()
-	loop.append(_pts[0])
-	draw_polyline(loop, UiStyle.slab(0.6), 9.0, true)
-	draw_polyline(loop, UiStyle.dim(0.95), 4.0, true)
-	draw_circle(_pts[0], 5.0, Color.WHITE)
 	if rivals:
 		for r in rivals.field:
 			if r.car != car:                  # in split screen the other player is a dot too

@@ -9,6 +9,7 @@ const CAR_LENGTH := 5.6       ## closer than this, two cars are side by side; mo
 const SIDE_GAP := 2.5         ## metres between the middles of two cars side by side; more for wide ones
 const RISKY_GAP := 1.75       ## the same during a risky move: that close, they touch
 const RISKY_SPEED := 1.22     ## how much too fast it goes into a corner then
+const FAR_POINTS := 24        ## a car more points of the line away than this (118 m) does not matter yet
 const WHITE_LINE := 1.2       ## middle of the car stays this far inside the white line
 
 var skill := 1.0              ## 1 = uses all the grip there is; 0.9 = brakes earlier and corners slower
@@ -98,7 +99,7 @@ func _watch_traffic(v: float, delta: float) -> void:
 	var in_way: Racer = null
 	var in_way_gap := clampf(14.0 + v * 0.9, 15.0, 75.0)
 	for r in field:
-		if r == me:
+		if r == me or absi(wrapi(r.index - index, -_line.size() / 2, _line.size() / 2)) > FAR_POINTS:
 			continue
 		var gap := gap_to(r)
 		if absf(gap) < _length_with(r):

@@ -12,7 +12,10 @@ var car: Car
 var engine := ""
 var _loops: Array = []
 var _shifts: Array = []
+var _clips := {}                      # their recordings, kept: loading one takes longer than a frame
 var _players: Array[AudioStreamPlayer] = []
+var _bus := &"Engine"
+var _heard := PackedByteArray()      # which loops can be heard now
 var _banks := [[], [], []]            # numbers in _loops: idle, with throttle, without; slow to fast
 var _shift: AudioStreamPlayer
 var _rpm := 1000.0
@@ -25,9 +28,10 @@ var _from := 1.0                      # its pitch at the start and at the end
 var _clip: Array = []
 
 
-func setup(the_car: Car, which: String) -> void:
+func setup(the_car: Car, which: String, bus: StringName) -> void:
 	car = the_car
 	engine = which
+	_bus = bus
 	_loops = EngineClips.ENGINES[engine].loops
 	_shifts = EngineClips.ENGINES[engine].shifts
 	for i in _loops.size():
@@ -36,14 +40,17 @@ func setup(the_car: Car, which: String) -> void:
 		_banks[_loops[i][2]].append(i)
 	for bank in [1, 2]:
 		_banks[bank].push_front(_banks[0][0])
+	for s: Array in _shifts:
+		_clips[s[0]] = load("res://audio/%s.wav" % s[0])
 	_shift = _player(null)
+	_heard.resize(_loops.size())
 	_gear = car.gear
 	_start_loops()
 
 
 func _player(stream: AudioStream) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
-	p.bus = &"Engine"
+	p.bus = _bus
 	p.stream = stream
 	p.volume_db = -80.0
 	add_child(p)
@@ -56,18 +63,19 @@ func _start_loops() -> void:
 		p.play()
 
 
-## `rpm` is where the engine should be heard, `quiet` what else turns it down (the limiter, the cockpit).
-func drive(delta: float, rpm: float, quiet: float) -> void:
+## `rpm` is where the engine should be heard, `quiet` what else turns it down (the limiter, the cockpit),
+## `doppler` what its movement does to the pitch.
+func drive(delta: float, rpm: float, quiet: float, doppler := 1.0) -> void:
 	_load = lerpf(_load, car.throttle_in, 1.0 - exp(-settle * delta))
 	if car.gear != _gear:
 		if car.gear > 0 and _gear > 0 and car.speed_kmh() > 5.0:
 			_start_shift(_gear, car.gear, _rpm)
 		_gear = car.gear
 	if _left > 0.0:
-		_left -= delta
+		_left -= delta * doppler
 		_rpm = rpm
 		# Its speeds were not exactly these: it starts where the engine was and ends where the engine is now
-		_shift.pitch_scale = clampf(lerpf(rpm / float(_clip[4]), _from, clampf(_left / _long, 0.0, 1.0)), 0.5, 2.0)
+		_shift.pitch_scale = clampf(lerpf(rpm / float(_clip[4]), _from, clampf(_left / _long, 0.0, 1.0)), 0.5, 2.0) * doppler
 	else:
 		_rpm = lerpf(_rpm, rpm, 1.0 - exp(-16.0 * delta))
 	_in_shift = move_toward(_in_shift, 1.0 if _left > loop_fade else 0.0, delta / loop_fade)
@@ -79,8 +87,11 @@ func drive(delta: float, rpm: float, quiet: float) -> void:
 	_weigh(_banks[1], _load, w)
 	_weigh(_banks[2], 1.0 - _load, w)
 	for i in _loops.size():
-		_players[i].pitch_scale = clampf(_rpm / float(_loops[i][1]), 0.1, 8.0)      # all of them, or they fall out of step
-		_players[i].volume_db = linear_to_db(maxf(w[i] * loud, 0.0001))
+		_players[i].pitch_scale = clampf(_rpm / float(_loops[i][1]), 0.1, 8.0) * doppler      # all of them, or they fall out of step
+		var heard := 1 if w[i] * loud > 0.0001 else 0
+		if heard or _heard[i]:                        # most of them are silent and stay so
+			_players[i].volume_db = linear_to_db(maxf(w[i] * loud, 0.0001))
+		_heard[i] = heard
 
 
 func _start_shift(from: int, to: int, rpm: float) -> void:
@@ -93,7 +104,7 @@ func _start_shift(from: int, to: int, rpm: float) -> void:
 			_clip = s
 	if _clip.is_empty():
 		return
-	_shift.stream = load("res://audio/%s.wav" % _clip[0])
+	_shift.stream = _clips[_clip[0]]
 	_from = clampf(rpm / float(_clip[3]), 0.5, 2.0)
 	_shift.pitch_scale = _from
 	_long = _shift.stream.get_length() / _from

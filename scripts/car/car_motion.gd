@@ -50,6 +50,7 @@ var _push := Vector3.ZERO
 var _glow: Array[ShaderMaterial] = [null, null, null, null]
 var _smear_mat: StandardMaterial3D
 var _smear: Array[MeshInstance3D] = []
+var _shown := Vector3(-1.0, -1.0, -1.0)     # heat front and rear, and blur, as last sent to the materials
 var _spokes: Array[MeshInstance3D] = []     # the sharp rims, gone while the smear is there
 
 
@@ -72,7 +73,7 @@ func _heat_disc(i: int, wheel: VehicleWheel3D) -> void:
 		return
 	for node in wheel.get_children():
 		var piece := node as MeshInstance3D
-		if piece == null or not _car._is(_car.spec.disc_material, piece.mesh.surface_get_material(0).resource_name):
+		if piece == null or not CarParts.matches(_car.spec.disc_material, piece.mesh.surface_get_material(0).resource_name):
 			continue
 		var box := piece.transform * piece.get_aabb()
 		var g := ShaderMaterial.new()
@@ -94,6 +95,10 @@ func _warm(delta: float, speed: float) -> void:
 	var loss := cool_still + cool_moving * speed
 	heat.x = clampf(heat.x + (power - heat.x * loss) * delta, 0.0, 1.0)
 	heat.y = clampf(heat.y + (power * rear_share - heat.y * loss) * delta, 0.0, 1.0)
+	if absf(heat.x - _shown.x) < 0.002 and absf(heat.y - _shown.y) < 0.002:
+		return
+	_shown.x = heat.x
+	_shown.y = heat.y
 	for i in 4:
 		if _glow[i]:
 			var h := clampf(inverse_lerp(glow_from, 1.0, heat.x if i < 2 else heat.y), 0.0, 1.0)
@@ -234,7 +239,7 @@ func _measure(wheel: VehicleWheel3D, side: float) -> ArrayMesh:
 
 func _is_rim(p: MeshInstance3D) -> bool:
 	var n := p.mesh.surface_get_material(0).resource_name
-	return not _car._is(_car.tyre_material, n) and (_car.spec.disc_material == "" or not _car._is(_car.spec.disc_material, n))
+	return not CarParts.matches(_car.spec.tyre_material, n) and (_car.spec.disc_material == "" or not CarParts.matches(_car.spec.disc_material, n))
 
 
 # ------------------------------------------------------------------ every step
@@ -247,7 +252,8 @@ func _physics_process(delta: float) -> void:
 	var speed := v.length()
 	_warm(delta, speed)
 	var fade := smoothstep(blur_from, blur_full, absf(v.dot(b.z)))
-	if _smear_mat:
+	if _smear_mat and fade != _shown.z:            # above 90 km/h it is always 1
+		_shown.z = fade
 		_smear_mat.albedo_color.a = fade
 		for m in _smear:
 			m.visible = fade > 0.01

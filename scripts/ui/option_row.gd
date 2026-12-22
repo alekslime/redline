@@ -68,6 +68,8 @@ func _step(dir: int) -> void:
 
 
 func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
 	_glow = move_toward(_glow, 1.0 if has_focus() else 0.0, delta * 9.0)
 	queue_redraw()
 

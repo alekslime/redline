@@ -9,6 +9,8 @@ var go := false              ## the one that starts the race: all red, with an a
 var lit := false             ## shown bright without the focus
 var marked := false          ## the current choice of a row that does not have the focus
 
+const MARGIN := 64.0          ## of every menu, to the edges of the screen
+
 var _glow := 0.0
 
 
@@ -21,7 +23,31 @@ func _init(text_caption: String, box: Vector2) -> void:
 	mouse_entered.connect(grab_focus)
 
 
+## A row of cards along the bottom of `parent`, `up` pixels above the lowest place.
+static func row(parent: Control, height: float, up := 0.0) -> HBoxContainer:
+	var box := HBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	box.anchor_top = 1.0
+	box.anchor_bottom = 1.0
+	box.anchor_right = 1.0
+	box.offset_left = MARGIN
+	box.offset_right = -MARGIN
+	box.offset_top = -72.0 - height - up
+	box.offset_bottom = -72.0 - up
+	parent.add_child(box)
+	return box
+
+
+## One that keeps its own width instead of sharing the row.
+static func small(text: String, width: float) -> MenuCard:
+	var c := MenuCard.new(text, Vector2(width, 44))
+	c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	return c
+
+
 func _process(delta: float) -> void:
+	if not is_visible_in_tree():          # most cards are on screens that are closed, all through the race
+		return
 	_glow = lerpf(_glow, 1.0 if has_focus() else 0.0, 1.0 - exp(-14.0 * delta))
 	queue_redraw()
 

@@ -133,9 +133,12 @@ extends Resource
 @export var air_damping := 0.1                ## grows with the speed itself; this is what limits the Maserati's top speed
 
 
+var _half := Vector2.ZERO
+
+
 ## Half the width and half the length of the body, in metres.
 func half_size() -> Vector2:
-	var out := Vector2.ZERO
-	for ring in body_rings:
-		out = out.max(Vector2(ring.y, ring.z))
-	return out
+	if _half == Vector2.ZERO:             # asked hundreds of times a step by the computer drivers
+		for ring in body_rings:
+			_half = _half.max(Vector2(ring.y, ring.z))
+	return _half

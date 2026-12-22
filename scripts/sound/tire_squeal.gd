@@ -7,6 +7,7 @@ extends Node
 ## Needs res://audio/tire_squeal.wav and res://audio/tire_scrub.wav. Set `car` (test_track.gd does).
 
 @export var car: Car
+var ears: Hearing                ## what the camera hears of this car (test_track.gd sets it)
 @export var squeal_path := "res://audio/tire_squeal.wav"
 @export var scrub_path := "res://audio/tire_scrub.wav"
 
@@ -31,8 +32,6 @@ extends Node
 @export var lateral_slip_range := 0.35
 @export var brake_lockup := 0.0           ## squeal under very hard braking at high speed (0 = off)
 
-const BUS_NAME := "Effects"
-
 var _front_player: AudioStreamPlayer
 var _rear_player: AudioStreamPlayer
 var _scrub_player: AudioStreamPlayer
@@ -42,8 +41,8 @@ var cornering_g := 0.0        ## sideways g right now (shown on the test track H
 
 
 func _ready() -> void:
-	var squeal := _load_loop(squeal_path)
-	var scrub := _load_loop(scrub_path)
+	var squeal := EngineSound.load_loop(squeal_path)
+	var scrub := EngineSound.load_loop(scrub_path)
 	_front_player = _make_player(squeal)
 	_rear_player = _make_player(squeal)
 	_scrub_player = _make_player(scrub)
@@ -115,34 +114,21 @@ func _process(delta: float) -> void:
 	# Scrub: gravelly texture under moderate and heavy slip
 	var scrub := smoothstep(0.3, 0.8, maxf(_front, _rear))
 	_scrub_player.volume_db = linear_to_db(maxf(scrub * scrub_volume, 0.0001))
-	_scrub_player.pitch_scale = 1.0
+	_scrub_player.pitch_scale = ears.doppler
 
 
 func _set_voice(p: AudioStreamPlayer, slip: float, pitch: float, vol: float) -> void:
 	var a := smoothstep(squeal_start, squeal_full, slip)
 	p.volume_db = linear_to_db(maxf(a * a * vol, 0.0001))
-	p.pitch_scale = maxf(pitch, 0.1)
+	p.pitch_scale = maxf(pitch, 0.1) * ears.doppler
 
 
 func _make_player(stream: AudioStream) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
 	p.stream = stream
-	p.bus = BUS_NAME
+	p.bus = ears.bus_name("Effects")
 	p.volume_db = -80.0
 	add_child(p)
 	if stream:
 		p.play()
 	return p
-
-
-@warning_ignore("integer_division")
-func _load_loop(path: String) -> AudioStreamWAV:
-	var s := load(path) as AudioStreamWAV
-	if s == null:
-		push_error("TireSqueal: could not load %s (is it in res://audio/ ?)" % path)
-		return null
-	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	s.loop_begin = 0
-	var bytes_per_frame := (2 if s.format == AudioStreamWAV.FORMAT_16_BITS else 1) * (2 if s.stereo else 1)
-	s.loop_end = s.data.size() / bytes_per_frame
-	return s

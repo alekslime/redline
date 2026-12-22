@@ -6,15 +6,15 @@ extends Node
 ## One for each player's car (test_track.gd adds it beside the engine).
 
 @export var car: Car
-var cam: Camera3D                ## the camera filming this car; null = the one of the view it is in
+var ears: Hearing                ## what the camera hears of this car (test_track.gd sets it)
 
 const DIR := "res://audio/fx/"
-const BUS := &"Effects"
 const KERB_SPEED := 100.0 / 3.6     ## the speed kerb.wav was made at
 
 ## loop -> loudness at full strength
 const LOOPS := {"road": 0.5, "wind": 0.55, "kerb": 0.75, "wet": 0.45, "grass": 0.55, "gravel": 0.6, "snow": 0.5,
 		"whine": 0.16, "turbo": 0.22, "scrape": 0.8}
+const ONCE := ["blowoff_0", "blowoff_1", "shift_0", "shift_1", "shift_2", "handbrake", "airbrake", "thump_0", "thump_1"]
 ## How each loop sounds from the cockpit, beside the cameras outside: the wind and spray are muffled, the
 ## gearbox and turbo are right there.
 const INSIDE := {"road": 0.85, "wind": 0.45, "kerb": 1.0, "wet": 0.5, "grass": 0.9, "gravel": 0.9, "snow": 0.9,
@@ -23,6 +23,7 @@ const INSIDE := {"road": 0.85, "wind": 0.45, "kerb": 1.0, "wet": 0.5, "grass": 0
 var _players := {}
 var _level := {}                # eased loudness of each loop, 0 to 1
 var _shots: Array[AudioStreamPlayer] = []
+var _clips := {}                # what they play, kept, so nothing is loaded in the middle of a race
 var _next := 0
 var _boost := 0.0
 var _gear := 1
@@ -31,21 +32,19 @@ var _hand := 0.0
 var _braked := 0.0              # seconds the brake has been held, for the air brakes
 var _vy := 0.0
 var _thump_wait := 0.0
-var _inside := 0.0
 
 
 func _ready() -> void:
 	for name: String in LOOPS:
-		var s := load(DIR + name + (".ogg" if name in ["scrape", "gravel", "snow"] else ".wav")) as AudioStream
-		if s is AudioStreamWAV:
-			var w := s as AudioStreamWAV
-			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
-			w.loop_end = w.data.size() / 2
-		elif s is AudioStreamOggVorbis:
+		var s: AudioStream
+		if name in ["scrape", "gravel", "snow"]:
+			s = load(DIR + name + ".ogg")
 			(s as AudioStreamOggVorbis).loop = true
+		else:
+			s = EngineSound.load_loop(DIR + name + ".wav")
 		var p := AudioStreamPlayer.new()
 		p.stream = s
-		p.bus = BUS
+		p.bus = ears.bus_name("Effects")
 		p.volume_db = -80.0
 		add_child(p)
 		p.play(randf() * s.get_length())        # different places, so two cars are not one doubled sound
@@ -53,9 +52,11 @@ func _ready() -> void:
 		_level[name] = 0.0
 	for i in 4:
 		var p := AudioStreamPlayer.new()
-		p.bus = BUS
+		p.bus = ears.bus_name("Effects")
 		add_child(p)
 		_shots.append(p)
+	for name: String in ONCE:
+		_clips[name] = load(DIR + name + ".wav")
 	if car:
 		car.contact_monitor = true            # to hear the body rubbing along a wall
 		car.max_contacts_reported = 4
@@ -65,7 +66,6 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if car == null or not car.is_inside_tree():
 		return
-	_listen(delta)
 	var v := car.linear_velocity
 	var speed := v.length()
 	var want := {}
@@ -129,7 +129,7 @@ func _process(delta: float) -> void:
 	for name: String in LOOPS:
 		var rate := 12.0 if name == "scrape" or name == "kerb" else 5.0
 		_level[name] = move_toward(_level[name], want[name], delta * rate)
-		var loud: float = _level[name] * LOOPS[name] * lerpf(1.0, INSIDE[name], _inside)
+		var loud: float = _level[name] * LOOPS[name] * lerpf(1.0, INSIDE[name], ears.inside)
 		(_players[name] as AudioStreamPlayer).volume_db = linear_to_db(maxf(loud, 0.0001))
 
 	_one_shots(delta, speed)
@@ -140,10 +140,10 @@ func _one_shots(delta: float, speed: float) -> void:
 	# A gear change clunks; louder from the cockpit
 	if car.gear != _gear:
 		if car.gear != 0 and _gear != 0:
-			_shot("shift_%d" % (randi() % 3), lerpf(0.25, 0.6, _inside), randf_range(0.9, 1.1))
+			_shot("shift_%d" % (randi() % 3), lerpf(0.25, 0.6, ears.inside), randf_range(0.9, 1.1))
 		_gear = car.gear
 	if car.hand_in > 0.5 and _hand <= 0.5:
-		_shot("handbrake", lerpf(0.3, 0.7, _inside))
+		_shot("handbrake", lerpf(0.3, 0.7, ears.inside))
 	# Air brakes hiss when they let go after a real stop
 	if car.spec.air_brakes:
 		if car.brake_in > 0.4:
@@ -164,22 +164,13 @@ func _one_shots(delta: float, speed: float) -> void:
 
 
 func _pitch(name: String, p: float) -> void:
-	(_players[name] as AudioStreamPlayer).pitch_scale = p
+	(_players[name] as AudioStreamPlayer).pitch_scale = p * ears.doppler
 
 
 func _shot(name: String, loud: float, pitch := 1.0) -> void:
 	var p := _shots[_next]
 	_next = (_next + 1) % _shots.size()
-	p.stream = load(DIR + name + ".wav")
+	p.stream = _clips[name]
 	p.volume_db = linear_to_db(maxf(loud, 0.0001))
-	p.pitch_scale = pitch
+	p.pitch_scale = pitch * ears.doppler
 	p.play()
-
-
-## Where the camera is: 1 in the cockpit, a half on the bonnet (as EngineSound does).
-func _listen(delta: float) -> void:
-	var view := (cam if cam else get_viewport().get_camera_3d()) as ChaseCamera
-	var inside := 0.0
-	if view:
-		inside = 1.0 if view.mode == ChaseCamera.Mode.COCKPIT else 0.5 if view.mode == ChaseCamera.Mode.BONNET else 0.0
-	_inside = move_toward(_inside, inside, delta * 4.0)
