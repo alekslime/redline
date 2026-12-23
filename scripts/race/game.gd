@@ -50,6 +50,10 @@ var _car_shown := 0         # index into GameSettings.CARS; the garage can show 
 func _ready() -> void:
 	GameSettings.load_all()
 	Championship.load_all()
+	# Building a car the first time takes up to 3.5 s; do that for every car while the menus are open
+	CarParts.warm_up(GameSettings.opponent_cars(load(GameSettings.CARS[GameSettings.car])))
+	if not get_window().window_input.is_connected(_on_window_input):
+		get_window().window_input.connect(_on_window_input)
 	if GameSettings.mode == GameSettings.Mode.CHAMPIONSHIP:
 		Championship.prepare()             # the saved settings just came back
 	elif GameSettings.mode == GameSettings.Mode.TRIAL:
@@ -501,7 +505,17 @@ func _apply_look() -> void:
 		world_sounds.set_weather(l)
 
 
+## Somebody is using the menus: the cars being prepared in the background wait a moment (car_parts.gd).
+## From the window, as the menus take their keys before this node would see them.
+func _on_window_input(event: InputEvent) -> void:
+	if event.is_pressed() and not event.is_echo() and (event is InputEventKey or event is InputEventJoypadButton
+			or event is InputEventMouseButton):
+		CarParts.hold()
+
+
 func _process(_delta: float) -> void:
+	if menu and menu.screen == MenuSystem.View.NONE:
+		CarParts.hold(2.0)            # driving or loading (slow frames): cars waiting to be prepared wait for the menus
 	if car:
 		atmosphere.follow_car(car, rivals.nearest() if rivals and rivals.active() else ghost)
 

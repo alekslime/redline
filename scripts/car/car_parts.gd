@@ -6,6 +6,85 @@ extends RefCounted
 const BODY := 4                                ## "corner" of parts that are not on a wheel
 
 static var _cut := {}          # name -> finished mesh, so ten cars of one kind share their wheels
+# What the slow loops over every triangle found, per kind of car, so they run once and not for every car built:
+static var _ends := {}         # spec + node path -> {"_Front": mesh, "_Rear": mesh}
+static var _hung := {}         # spec -> {"tyres": the four tyre boxes, "pieces": node path -> a mesh or null per corner}
+static var _lock := Mutex.new()            # prepare() fills these on another thread
+static var _models: Array[PackedScene] = []    # kept loaded once prepared, so a race does not load them again
+static var _warming := false
+static var _quiet_from := 0                     # msec: prepare() waits until then (see hold())
+
+
+## Asks prepare() on its thread to wait `seconds`: reading a model's meshes back can hold up a frame, which is
+## only noticed while somebody uses the menus. game.gd calls it on every key, button and click.
+static func hold(seconds := 1.5) -> void:
+	_quiet_from = Time.get_ticks_msec() + int(seconds * 1000.0)
+
+
+static func _wait_for_quiet() -> void:
+	while Time.get_ticks_msec() < _quiet_from:
+		OS.delay_msec(50)
+
+
+static func _cached(cache: Dictionary, key: String) -> Variant:
+	_lock.lock()
+	var v: Variant = cache.get(key)
+	_lock.unlock()
+	return v
+
+
+static func _keep(cache: Dictionary, key: String, v: Variant) -> void:
+	_lock.lock()
+	cache[key] = v
+	_lock.unlock()
+
+
+## Does the slow part of building a car of this kind (loading its model, the first copy of it, cutting its wheels
+## and lamps apart) without a car, so it can run on another thread while the menu is open. Building one afterwards
+## only puts the pieces together. A model stays loaded once it was prepared.
+static func prepare(spec: CarSpec) -> void:
+	_wait_for_quiet()
+	var scene := load(spec.model_path) as PackedScene
+	_lock.lock()
+	_models.append(scene)
+	_lock.unlock()
+	# The same chain of nodes as in a car: car, CarBody, model turned by model_yaw_degrees
+	var root := Node3D.new()
+	var body := Node3D.new()
+	root.add_child(body)
+	var m := scene.instantiate() as Node3D
+	m.rotation_degrees.y = spec.model_yaw_degrees
+	body.add_child(m)
+	for node in m.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		var mat := mi.get_active_material(0)
+		if mat == null or not mat.resource_name in spec.split_ends:
+			continue
+		var key := "%s %s" % [spec.resource_path, m.get_path_to(mi)]
+		if _cached(_ends, key) == null:
+			_wait_for_quiet()
+			_keep(_ends, key, _halves(root, mi, mat))
+	_wait_for_quiet()
+	_wheels_known(spec, root, m)
+	root.free()
+
+
+## Prepares every car that is installed, one after the other on another thread. Once per run of the game.
+static func warm_up(first: Array[int] = []) -> void:
+	if _warming:
+		return
+	_warming = true
+	var order: Array[int] = first.duplicate()
+	for i in GameSettings.CARS.size():
+		if not i in order:
+			order.append(i)
+	var specs: Array[CarSpec] = []
+	for i in order:
+		if GameSettings.installed(i):
+			specs.append(load(GameSettings.CARS[i]))
+	WorkerThreadPool.add_task(func() -> void:
+		for spec in specs:
+			prepare(spec), false, "prepare cars")
 
 
 ## Whether a material name from the car's file means this material.
@@ -20,7 +99,8 @@ static func any_in(parts: Array[String], text: String) -> bool:
 	return false
 
 
-static func to_car(node: Node3D, car: Car) -> Transform3D:
+## Where `node` is in the car: `car` is the car, or the stand-in root prepare() builds.
+static func to_car(node: Node3D, car: Node) -> Transform3D:
 	var xf := node.transform
 	var p := node.get_parent() as Node3D
 	while p != car:
@@ -30,38 +110,53 @@ static func to_car(node: Node3D, car: Car) -> Transform3D:
 
 
 ## Materials used at both ends of the car become two, named "..._Front" and "..._Rear".
+## The halves are made once for each kind of car and shared: what one car changes on its lamps goes into
+## override materials (car_body.gd), never into these.
 static func split_at_both_ends(car: Car, model: Node3D) -> void:
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		var mat := mi.get_active_material(0)
 		if mat == null or not mat.resource_name in car.spec.split_ends:
 			continue
-		var xf := to_car(mi, car)
-		var arrays := mi.mesh.surface_get_arrays(0)
-		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-		var halves := {"_Front": PackedInt32Array(), "_Rear": PackedInt32Array()}
-		for i in range(0, indices.size(), 3):
-			var end := "_Front" if (xf * verts[indices[i]]).z < 0.0 else "_Rear"
-			for k in 3:
-				halves[end].append(indices[i + k])
-		for end in halves:
-			if halves[end].is_empty():
-				continue
+		var key := "%s %s" % [car.spec.resource_path, model.get_path_to(mi)]
+		var halves: Variant = _cached(_ends, key)
+		if halves == null:
+			halves = _halves(car, mi, mat)
+			_keep(_ends, key, halves)
+		for end: String in halves:
 			var half := MeshInstance3D.new()
-			var named := mat.duplicate()
-			named.resource_name = mat.resource_name + end
-			half.mesh = _sub_mesh(arrays, halves[end], named)
+			half.mesh = halves[end]
 			half.transform = mi.transform
 			mi.add_sibling(half)
 		mi.get_parent().remove_child(mi)
 		mi.queue_free()
 
 
+static func _halves(car: Node, mi: MeshInstance3D, mat: Material) -> Dictionary:
+	var xf := to_car(mi, car)
+	var arrays := mi.mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var halves := {"_Front": PackedInt32Array(), "_Rear": PackedInt32Array()}
+	for i in range(0, indices.size(), 3):
+		var end := "_Front" if (xf * verts[indices[i]]).z < 0.0 else "_Rear"
+		for k in 3:
+			halves[end].append(indices[i + k])
+	var out := {}
+	for end: String in halves:
+		if halves[end].is_empty():
+			continue
+		var named := mat.duplicate()
+		named.resource_name = mat.resource_name + end
+		out[end] = _sub_mesh(arrays, halves[end], named)
+	return out
+
+
 ## A new mesh from some of the triangles of another. With a name it is made once, with simpler versions for further away.
 static func _sub_mesh(arrays: Array, indices: PackedInt32Array, mat: Material, called := "") -> ArrayMesh:
-	if _cut.has(called):
-		return _cut[called]
+	var made: Variant = _cached(_cut, called) if called != "" else null
+	if made != null:
+		return made
 	arrays[Mesh.ARRAY_INDEX] = indices
 	arrays[Mesh.ARRAY_CUSTOM0] = null    # unused extra UVs on the Maserati's rim
 	var tmp := ArrayMesh.new()
@@ -77,17 +172,18 @@ static func _sub_mesh(arrays: Array, indices: PackedInt32Array, mat: Material, c
 	var detailed := ImporterMesh.new()
 	detailed.add_surface(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays(), [], {}, mat, mat.resource_name)
 	detailed.generate_lods(60.0, 0.0, [])
-	_cut[called] = detailed.get_mesh()
-	return _cut[called]
+	var mesh := detailed.get_mesh()
+	_keep(_cut, called, mesh)
+	return mesh
 
 
 ## The box around each of the four tyres, in car space.
-static func _tyre_boxes(car: Car, model: Node3D) -> Array[AABB]:
+static func _tyre_boxes(spec: CarSpec, car: Node, model: Node3D) -> Array[AABB]:
 	var boxes: Array = [null, null, null, null]
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		var mat := mi.get_active_material(0)
-		if mat == null or not matches(car.spec.tyre_material, mat.resource_name):
+		if mat == null or not matches(spec.tyre_material, mat.resource_name):
 			continue
 		var xf := to_car(mi, car)
 		for v: Vector3 in mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
@@ -103,45 +199,81 @@ static func _tyre_boxes(car: Car, model: Node3D) -> Array[AABB]:
 ## Split them by corner and move each piece under its physics wheel, so it rolls,
 ## steers and follows the suspension.
 static func hang_wheels(car: Car, model: Node3D) -> void:
+	var known := _wheels_known(car.spec, car, model)
 	var parts: Array = []        # [source node, corner, mesh, transform]
-	var tyres := _tyre_boxes(car, model)
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
-		var mat := mi.get_active_material(0)
-		if mat == null:
-			continue
-		var n := mat.resource_name
-		if not any_in(car.spec.wheel_materials, n):
-			continue
-		var xf := to_car(mi, car)
-		var arrays := mi.mesh.surface_get_arrays(0)
-		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-		var split: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
-		for i in range(0, indices.size(), 3):
-			var c := xf * ((verts[indices[i]] + verts[indices[i + 1]] + verts[indices[i + 2]]) / 3.0)
-			var corner := (1 if c.x > 0.0 else 0) + (2 if c.z > 0.0 else 0)
-			# A badge or trim that only shares the rims' material stays on the body
-			var off := c - tyres[corner].get_center()
-			if Vector2(off.y, off.z).length() > tyres[corner].size.y * 0.55:
-				corner = BODY
-			for k in 3:
-				split[corner].append(indices[i + k])
-		if split[BODY].size() == indices.size():
-			continue          # nothing of it belongs to a wheel
-		for corner in 5:
-			if split[corner].is_empty():
+		var path := str(model.get_path_to(mi))
+		if not known.pieces.has(path):
+			# Not seen by prepare(): a lamp half split_at_both_ends made whose name also reads as a wheel material
+			var mat := mi.get_active_material(0)
+			if mat == null or not any_in(car.spec.wheel_materials, mat.resource_name):
 				continue
-			var mesh := _sub_mesh(arrays, split[corner], mat, "%s %s %d" % [car.spec.model_path, mi.name, corner])
+			var tyre_boxes: Array[AABB] = []
+			tyre_boxes.assign(known.tyres)
+			var made := _wheel_pieces(car.spec, mi, mat, to_car(mi, car), tyre_boxes)
+			_lock.lock()
+			known.pieces[path] = made
+			_lock.unlock()
+		var pieces: Array = known.pieces[path]
+		for corner in pieces.size():
+			if pieces[corner] == null:
+				continue
 			if corner == BODY:
 				var rest := MeshInstance3D.new()
-				rest.mesh = mesh
+				rest.mesh = pieces[corner]
 				rest.transform = mi.transform
 				rest.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				mi.add_sibling(rest)
 			else:
-				parts.append([mi, corner, mesh, xf])
+				parts.append([mi, corner, pieces[corner], to_car(mi, car)])
+	var tyres: Array[AABB] = []
+	tyres.assign(known.tyres)
+	_hang(car, model, parts, tyres)
 
+
+## Which triangles of the wheel materials go to which corner, worked out once for each kind of car.
+static func _wheels_known(spec: CarSpec, car: Node, model: Node3D) -> Dictionary:
+	var known: Variant = _cached(_hung, spec.resource_path)
+	if known != null:
+		return known
+	var tyres := _tyre_boxes(spec, car, model)
+	var pieces := {}
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		var mat := mi.get_active_material(0)
+		if mat != null and any_in(spec.wheel_materials, mat.resource_name):
+			pieces[str(model.get_path_to(mi))] = _wheel_pieces(spec, mi, mat, to_car(mi, car), tyres)
+	known = {"tyres": tyres, "pieces": pieces}
+	_keep(_hung, spec.resource_path, known)
+	return known
+
+
+## One mesh for each corner and one for the body (null where nothing of it is), or [] when none of it is a wheel.
+static func _wheel_pieces(spec: CarSpec, mi: MeshInstance3D, mat: Material, xf: Transform3D, tyres: Array[AABB]) -> Array:
+	var arrays := mi.mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var split: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	for i in range(0, indices.size(), 3):
+		var c := xf * ((verts[indices[i]] + verts[indices[i + 1]] + verts[indices[i + 2]]) / 3.0)
+		var corner := (1 if c.x > 0.0 else 0) + (2 if c.z > 0.0 else 0)
+		# A badge or trim that only shares the rims' material stays on the body
+		var off := c - tyres[corner].get_center()
+		if Vector2(off.y, off.z).length() > tyres[corner].size.y * 0.55:
+			corner = BODY
+		for k in 3:
+			split[corner].append(indices[i + k])
+	if split[BODY].size() == indices.size():
+		return []         # nothing of it belongs to a wheel
+	var pieces: Array = [null, null, null, null, null]
+	for corner in 5:
+		if not split[corner].is_empty():
+			pieces[corner] = _sub_mesh(arrays, split[corner], mat, "%s %s %d" % [spec.model_path, mi.name, corner])
+	return pieces
+
+
+static func _hang(car: Car, model: Node3D, parts: Array, tyres: Array[AABB]) -> void:
 	var all := car.wheels()
 	var mid := Vector3.ZERO
 	for box in tyres:
