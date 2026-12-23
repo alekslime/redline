@@ -73,7 +73,7 @@ All keys can be changed in Settings > Controls.
 
 **Split screen** (main menu): player one drives with W A S D, player two with the arrows and Enter for the handbrake. With one gamepad player two has it, with two each player has one.
 
-**Online** (main menu): one player hosts and gives the others the address shown in the lobby. It uses UDP port 24680, which the host has to forward on the router to play over the internet. Cars do not touch each other online.
+**Online** (main menu): one player hosts and gives the others the address shown in the lobby. It uses UDP port 24680. At home nothing needs setting up. Over the internet the host's game asks the router to open that port by itself (UPnP), and the lobby then shows the address on the internet. When the router does not do that, the host forwards the port by hand, or everybody joins a free virtual LAN such as Tailscale or ZeroTier and uses the address it gives. Online cars touch softly: they push each other apart like rubber, without the hard hits two computers could never agree on.
 
 **Photo mode** (pause menu): drag the mouse or use the arrows to go round the car, W / S to come closer or go further, Z / X for the lens, Enter to save the picture in the game's user folder (`photos/`), H to hide the help line.
 

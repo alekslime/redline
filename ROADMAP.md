@@ -69,4 +69,4 @@ The graphics quality setting (low, medium, high, ultra) started with step 1 (sha
 - [x] The Scania bus model has the Sketchfab Standard licence: removed from the repository and its history (2026-12-23)
 - [x] Git LFS for models, pictures, sounds and fonts (2026-12-23)
 - [x] Qualifying, track limits, replays, gamepad vibration, checks before a commit (2026-12-23)
-- [ ] Online: soft contact between cars, and joining without opening a port
+- [x] Online: soft contact between cars, and joining without opening a port by hand (UPnP; a virtual LAN when the router refuses) (2026-12-23)

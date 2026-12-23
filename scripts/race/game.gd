@@ -233,6 +233,7 @@ func _ready() -> void:
 	net.car = car
 	menu.net = net
 	net.people_changed.connect(menu.refresh_people)
+	net.router_answered.connect(menu.refresh_join_text)
 	net.race_called.connect(_start_online)
 	net.everybody_ready.connect(_online_go)
 	net.person_left.connect(_on_person_left)

@@ -24,6 +24,10 @@ var limits: TrackLimits                  ## penalties of the people driving, add
 @export var pop_min_rpm := 4500.0        ## opponents crackle on lift-off and upshifts above this
 @export var pop_volume_db := -2.0
 
+@export_group("Online contact")
+@export var contact_spring := 90.0       ## 1/s²: how hard two online cars that overlap are pushed apart, per metre
+@export var contact_damping := 5.0       ## 1/s: how quickly the speed towards each other is taken away while they touch
+
 @export_group("Getting back on the road")
 @export var lost_after := 7.0            ## seconds an opponent may be stuck before it is put back
 @export var clear_road := 18.0           ## only where no other car is nearer than this
@@ -120,6 +124,41 @@ func line_up(count: int, level: int, you_at := -1) -> void:
 	you = field[count]
 	clock = 0.0
 	_started = false
+
+
+## Online cars don't collide: two computers never agree on who hit whom, and a car pulled to where another computer
+## says it is would hit like a wall. Instead each computer pushes only its own car out of the others, softly, as
+## if the bodies were rubber. Both see the same overlap, so both cars move apart. A car is a capsule: a line
+## along its length, as thick as its width.
+func _soft_contact(delta: float) -> void:
+	if not is_instance_valid(car) or car.held:
+		return
+	var mine := _capsule(car)
+	for other: Car in _online.values():
+		if not is_instance_valid(other) or not other.is_inside_tree():
+			continue
+		var theirs := _capsule(other)
+		if mine[0].distance_to(theirs[0]) > (mine[1] - mine[0]).length() + (theirs[1] - theirs[0]).length() + 6.0:
+			continue
+		var near := Geometry3D.get_closest_points_between_segments(mine[0], mine[1], theirs[0], theirs[1])
+		var away: Vector3 = near[0] - near[1]
+		away.y = 0.0
+		var depth: float = mine[2] + theirs[2] - away.length()
+		if depth <= 0.0:
+			continue
+		var n := away.normalized() if away.length() > 0.01 else (car.global_position - other.global_position).slide(Vector3.UP).normalized()
+		var closing := minf((car.linear_velocity - other.linear_velocity).dot(n), 0.0)
+		# Each computer does half the work, its own car's half
+		car.linear_velocity += n * (contact_spring * minf(depth, 1.0) * delta - closing * (1.0 - exp(-contact_damping * delta)) * 0.5)
+
+
+## The middle line of a car, flat, and half its width: [front end, back end, radius].
+func _capsule(c: Car) -> Array:
+	var half := c.spec.half_size()
+	var along := -c.global_basis.z.slide(Vector3.UP).normalized() * maxf(half.y - half.x, 0.0)
+	var mid := c.global_position
+	mid.y = 0.0
+	return [mid + along, mid - along, half.x]
 
 
 ## Online: the cars of the other players and yours on the grid, in the order of `net.grid`.
@@ -331,6 +370,8 @@ func seconds_between(ahead: Racer, behind: Racer) -> float:
 func _physics_process(delta: float) -> void:
 	if field.is_empty():
 		return
+	if not _online.is_empty():
+		_soft_contact(delta)
 	_started = _started or race.state == Race.State.RUNNING
 	if _started:
 		clock += delta

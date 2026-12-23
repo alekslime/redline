@@ -11,8 +11,9 @@ signal everybody_ready(hold: float)       ## all have loaded; `hold` = seconds a
 signal person_left(id: int, who: String)
 signal finish_told(id: int, time: float)
 signal ended(why: String)                 ## no longer connected
+signal router_answered                    ## `public_address` is known, or the router said no (hosting)
 
-const PORT := 24680                       ## UDP; to play over the internet the host opens it on the router
+const PORT := 24680                       ## UDP; hosting asks the router to open it (UPnP), or the host opens it by hand
 const MOST := 8                           ## players, the host included
 const VERSION := 4                        ## raise it when what is sent changes: different versions can't play together
 const NAME_LENGTH := 12
@@ -28,7 +29,12 @@ var racing := false
 var car: Car                              ## what is sent; set by game.gd
 var drivers := {}                         ## peer id -> RemoteDriver, for this race
 
+var public_address := ""                  ## hosting: the address on the internet, when the router opened the port
+var router_said := ""                     ## hosting: "" while asking, then "open" or why it did not work
+
 var _ready_ids := {}
+var _upnp: UPNP
+var _asking: Thread
 var _patience := -1.0
 var _step := 0
 
@@ -75,7 +81,58 @@ func host() -> String:
 	multiplayer.multiplayer_peer = p
 	people = {1: _clean(_me())}
 	people_changed.emit()
+	_open_router()
 	return ""
+
+
+## Asks the router to send the port to this computer, so friends on the internet can join without anybody setting
+## up the router (UPnP; most home routers do it). Takes a few seconds, so on another thread.
+func _open_router() -> void:
+	public_address = ""
+	router_said = ""
+	if _asking:
+		_asking.wait_to_finish()
+	_asking = Thread.new()
+	_asking.start(_ask_router)
+
+
+func _ask_router() -> void:
+	var u := UPNP.new()
+	var said := ""
+	var found := u.discover(2000, 2)
+	if found != UPNP.UPNP_RESULT_SUCCESS or u.get_gateway() == null or not u.get_gateway().is_valid_gateway():
+		said = "no router that opens ports by itself was found"
+	elif u.add_port_mapping(PORT, PORT, "REDLINE", "UDP") != UPNP.UPNP_RESULT_SUCCESS:
+		said = "the router would not open the port"
+	_answer.call_deferred(u, said, u.query_external_address() if said == "" else "")
+
+
+func _answer(u: UPNP, said: String, address: String) -> void:
+	if _asking:
+		_asking.wait_to_finish()
+		_asking = null
+	if not hosting():                 # left meanwhile
+		if said == "":
+			u.delete_port_mapping(PORT, "UDP")
+		return
+	_upnp = u if said == "" else null
+	router_said = said if said != "" else "open"
+	public_address = address
+	router_answered.emit()
+
+
+func _close_router() -> void:
+	if _upnp:
+		_upnp.delete_port_mapping(PORT, "UDP")
+		_upnp = null
+	public_address = ""
+	router_said = ""
+
+
+func _exit_tree() -> void:
+	_close_router()
+	if _asking:
+		_asking.wait_to_finish()
 
 
 ## Joins the race at `address`. The answer comes later: people_changed, or ended.
@@ -96,6 +153,7 @@ func leave(why := "") -> void:
 		return
 	multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	_close_router()
 	people = {}
 	grid = []
 	drivers = {}

@@ -206,14 +206,31 @@ func _join() -> void:
 	_online.say(wrong if wrong != "" else "Connecting ...")
 
 
+## Where others can join a race this computer hosts: here at home, and over the internet when the router opened
+## the port (net.gd asks it, which takes a few seconds; router_answered brings the answer).
+func _join_text() -> String:
+	var home := "At home:  %s" % "   or   ".join(Net.addresses())
+	match net.router_said:
+		"":
+			return home + "      Internet:  asking the router ..."
+		"open":
+			return home + "      Internet:  %s" % (net.public_address if net.public_address != "" else "the port is open, see your public address")
+		_:
+			return home + "      Internet: %s; open UDP port %d by hand, or use a virtual LAN (see README)" % [net.router_said, Net.PORT]
+
+
+func refresh_join_text() -> void:
+	if screen == View.LOBBY and net.hosting():
+		_online.say(_join_text())
+
+
 ## Everybody who is connected. The host goes on to the race screen from here.
 func show_lobby() -> void:
 	GameSettings.save_all()
 	var entries := [["GARAGE", show_garage], ["LEAVE", net.leave]]
 	if net.hosting():
 		entries.push_front(["SET UP RACE", show_conditions])
-	_online.say("Others join with this address:  %s" % "   or   ".join(Net.addresses()) if net.hosting()
-			else "The host chooses the race and starts it")
+	_online.say(_join_text() if net.hosting() else "The host chooses the race and starts it")
 	_open(View.LOBBY, "LOBBY", "", entries)
 	net.tell_me()
 	refresh_people()
