@@ -15,7 +15,7 @@ signal router_answered                    ## `public_address` is known, or the r
 
 const PORT := 24680                       ## UDP; hosting asks the router to open it (UPnP), or the host opens it by hand
 const MOST := 8                           ## players, the host included
-const VERSION := 4                        ## raise it when what is sent changes: different versions can't play together
+const VERSION := 5                        ## raise it when what is sent changes: different versions can't play together
 const NAME_LENGTH := 12
 const STATE_SIZE := 17                    ## numbers in one state: time, place 3, turn 4, speed 3, spin 3, pedals 2, steering
 const SEND_EVERY := 2                     ## physics steps between two states
