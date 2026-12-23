@@ -97,6 +97,7 @@ func _build_driving(page: Control) -> void:
 	_toggles["manual"] = _add_choice(page, "Gearbox", ["Automatic", "Manual"], 0, _on_toggle.bind("manual"))
 	_toggles["mph"] = _add_choice(page, "Speed", ["km/h", "mph"], 0, _on_toggle.bind("mph"))
 	_add_toggle(page, "Ghost of your best lap", "ghost")
+	_add_toggle(page, "Gamepad vibration", "vibration")
 	_add_note(page, "Keys 1, 2 and 3 switch the driver aids during a race. What you set here is how every race starts.")
 
 
@@ -192,6 +193,7 @@ func _value_of(key: String) -> bool:
 		"manual": return car.manual if car else GameSettings.manual
 		"mph": return GameSettings.use_mph
 		"ghost": return GameSettings.ghost
+		"vibration": return GameSettings.vibration
 		"fullscreen": return GameSettings.fullscreen
 		"vsync": return GameSettings.vsync
 	return false
@@ -212,6 +214,7 @@ func _on_toggle(i: int, key: String) -> void:
 		"manual": GameSettings.manual = v
 		"mph": GameSettings.use_mph = v
 		"ghost": GameSettings.ghost = v
+		"vibration": GameSettings.vibration = v
 		"fullscreen": GameSettings.fullscreen = v
 		"vsync": GameSettings.vsync = v
 	GameSettings.save_all()

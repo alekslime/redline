@@ -131,6 +131,9 @@ static var esp := false
 static var manual := false
 static var use_mph := false
 static var ghost := true        ## show the best lap as a see-through car
+static var vibration := true    ## gamepads shake in crashes, on kerbs and off the road (rumble.gd)
+## The gamepad of each player, set by setup_inputs(): -1 = every gamepad, -2 = none
+static var pad_of: Array[int] = [-1, -2]
 # Audio / video
 static var master_volume := 0.8
 ## Each sound goes to one of these channels; its volume is a setting of its own. Bus name -> volume, 0 to 1.
@@ -302,6 +305,7 @@ static func load_all() -> void:
 	manual = cfg.get_value("driving", "manual", false)
 	use_mph = cfg.get_value("driving", "mph", false)
 	ghost = cfg.get_value("driving", "ghost", true)
+	vibration = cfg.get_value("driving", "vibration", true)
 	master_volume = clampf(float(cfg.get_value("audio", "master", 0.8)), 0.0, 1.0)
 	for bus: String in SOUND_BUSES:
 		bus_volumes[bus] = clampf(float(cfg.get_value("audio", bus.to_lower(), bus_volumes[bus])), 0.0, 1.0)
@@ -347,6 +351,7 @@ static func save_all() -> void:
 	cfg.set_value("driving", "manual", manual)
 	cfg.set_value("driving", "mph", use_mph)
 	cfg.set_value("driving", "ghost", ghost)
+	cfg.set_value("driving", "vibration", vibration)
 	cfg.set_value("audio", "master", master_volume)
 	for bus: String in SOUND_BUSES:
 		cfg.set_value("audio", bus.to_lower(), bus_volumes[bus])
@@ -383,9 +388,9 @@ static func setup_inputs() -> void:
 	if keys.is_empty():
 		load_all()
 	var pads := Input.get_connected_joypads()
-	var pad_of := [-1, -2]           # -1 = every gamepad, -2 = none
+	pad_of = [-1, -2]
 	if players == 2:
-		pad_of = [pads[0], pads[1]] if pads.size() >= 2 else ([-2, pads[0]] if pads.size() == 1 else [-2, -2])
+		pad_of.assign([pads[0], pads[1]] if pads.size() >= 2 else ([-2, pads[0]] if pads.size() == 1 else [-2, -2]))
 	var taken := {}
 	if players == 2:
 		for n in P2_ACTIONS:

@@ -635,7 +635,11 @@ func _add_effects(c: Car, hears: Hearing) -> Dictionary:
 	var mk := SkidMarks.new()
 	mk.car = c
 	add_child(mk)
-	return {"engine": engine_sound, "flames": flames, "squeal": sq, "sounds": cs, "smoke": sm, "dust": du, "marks": mk}
+	var rumble := Rumble.new()
+	rumble.car = c
+	add_child(rumble)
+	return {"engine": engine_sound, "flames": flames, "squeal": sq, "sounds": cs, "smoke": sm, "dust": du, "marks": mk,
+			"rumble": rumble}
 
 
 ## The HUD of one player, in a layer of its own (split screen moves it into that player's half).
