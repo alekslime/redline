@@ -27,6 +27,7 @@ enum View { NONE, MAIN, CONDITIONS, GARAGE, PAUSE, SETTINGS, RESULTS, PHOTO, ONL
 var net: Net                  ## the online connection (game.gd sets it)
 var world_runs := false       ## an online race: the menus do not stop it
 var rivals: Rivals            ## the opponents, for the results
+var limits: TrackLimits       ## penalties, for the results
 @export var subtitle := ""
 
 const MARGIN := MenuCard.MARGIN
@@ -271,14 +272,14 @@ func show_garage(from := View.MAIN) -> void:
 func show_results(lap_times: Array[float], total: float) -> void:
 	var head := "FINISHED"
 	if rivals and rivals.active() and rivals.players.size() > 1:
-		_table.show_order(rivals)
+		_table.show_order(rivals, limits)
 		var ahead := 0 if rivals.place(0) < rivals.place(1) else 1
 		head = "PLAYER %d WINS" % (ahead + 1) if rivals.place(ahead) == 1 else "PLAYER %d AHEAD" % (ahead + 1)
 	elif rivals and rivals.active():
-		_table.show_order(rivals)
+		_table.show_order(rivals, limits)
 		head = "YOU WIN" if rivals.place() == 1 else "YOU FINISHED %s" % nth(rivals.place())
 	else:
-		_table.show_times(lap_times, total)
+		_table.show_times(lap_times, total, limits.penalty_of(car) if limits else 0.0)
 	_open(View.RESULTS, head, "%s      %s      %s" % [subtitle, car.spec.label.to_upper(), GameSettings.LOOK_NAMES[GameSettings.look].to_upper()],
 			[["LOBBY", _to_main]] if world_runs else
 			[["CONTINUE", _to_main]] if GameSettings.mode == GameSettings.Mode.CHAMPIONSHIP else [["RACE AGAIN", _restart], ["MAIN MENU", _to_main]])

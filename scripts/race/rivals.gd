@@ -11,6 +11,7 @@ var players: Array[Car] = []             ## every car a person drives here: your
 var cameras: Array[Camera3D] = []        ## the players' cameras (game.gd sets them)
 @export var circuit: Circuit
 @export var race: Race
+var limits: TrackLimits                  ## penalties of the people driving, added at the finish (game.gd sets it)
 
 @export_group("Levels (easy, normal, hard)")
 @export var skills: Array[float] = [0.8, 0.9, 0.99]
@@ -351,7 +352,7 @@ func _track(r: Racer) -> void:
 	if was > n * 0.75 and r.index < n * 0.25:
 		r.lap += 1
 		if r.finish_time < 0.0 and not r.remote and race.laps > 0 and r.lap >= race.laps:
-			r.finish_time = clock
+			r.finish_time = clock + (limits.penalty_of(r.car) if limits and r.is_you() else 0.0)
 	elif was < n * 0.25 and r.index > n * 0.75:
 		r.lap -= 1
 	_measure(r)

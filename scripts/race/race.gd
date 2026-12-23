@@ -12,6 +12,7 @@ signal finished(lap_times: Array[float], total: float)
 enum State { OFF, LIGHTS, RUNNING, DONE }
 
 var cars: Array[Car] = []        ## the players' (two in split screen); set_players() fills these
+var limits: TrackLimits          ## its penalties go on the time at the finish (game.gd sets it)
 var clocks: Array[LapClock] = []
 
 @export_group("Start lights")
@@ -103,7 +104,7 @@ func _physics_process(delta: float) -> void:
 			_timer -= delta
 			if _timer <= 0.0:
 				state = State.OFF
-				finished.emit(_times, _to_line + _sum(_times))
+				finished.emit(_times, _to_line + _sum(_times) + (limits.penalty_of(cars[0]) if limits else 0.0))
 
 
 func _on_lap(number: int, time: float, _is_best: bool, k: LapClock) -> void:

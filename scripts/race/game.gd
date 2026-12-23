@@ -28,6 +28,7 @@ var notice: Notice
 var photo: PhotoMode
 var ghost: GhostCar             ## only on the circuit
 var race: Race                  ## only on the circuit
+var limits: TrackLimits         ## only on the circuit
 var start_lights: StartLights
 var _lap_panel: LapPanel
 var rivals: Rivals
@@ -154,6 +155,11 @@ func _ready() -> void:
 		add_child(race)
 		race.announced.connect(_announce)
 		race.lights_out.connect(world_sounds.cheer)
+		limits = TrackLimits.new()
+		limits.race = race
+		add_child(limits)
+		limits.watch(car, clock)
+		race.limits = limits
 		crashes = Crashes.new()
 		add_child(crashes)
 		crashes.watch(car)
@@ -163,10 +169,12 @@ func _ready() -> void:
 		rivals.cameras = [cam] as Array[Camera3D]
 		rivals.circuit = circuit
 		rivals.race = race
+		rivals.limits = limits
 		add_child(rivals)
 		rivals.joined.connect(crashes.watch)
 		_map.rivals = rivals
 		m.rivals = rivals
+		m.limits = limits
 		_standings = parts.standings
 		_standings.rivals = rivals
 		start_lights.race = race
@@ -542,6 +550,7 @@ func _to_grid() -> void:
 func _begin() -> void:
 	_show_goal()
 	if race:
+		limits.reset()
 		race.start(GameSettings.LAP_CHOICES[GameSettings.race_length])
 		start_lights.reset()
 		if not two.is_empty():
@@ -743,6 +752,7 @@ func _add_player_two() -> void:
 	_standings.rows = SPLIT_ROWS      # half the height: a full list would cover the map
 	(parts.standings as StandingsPanel).rows = SPLIT_ROWS
 	race.set_players([car, c] as Array[Car], [clock, k] as Array[LapClock])
+	limits.watch(c, k)
 	rivals.players = [car, c] as Array[Car]
 	rivals.cameras = [cam, film] as Array[Camera3D]
 	_apply_look()
@@ -757,6 +767,7 @@ func _drop_player_two() -> void:
 	rivals.players = [car] as Array[Car]
 	rivals.cameras = [cam] as Array[Camera3D]
 	circuit.clocks.erase(two.clock)
+	limits.forget(two.car)
 	_standings.rows = 0
 	for n: Node in [ears.pop_back(), two.car, two.clock, two.cam, two.rain, two.hud] + (two.fx as Dictionary).values():
 		n.queue_free()

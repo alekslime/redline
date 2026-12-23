@@ -9,20 +9,22 @@ const W_CARS := 540.0            ## with a column for the cars, when they are no
 
 var _times: Array[float] = []
 var _total := 0.0
+var _penalty := 0.0              # seconds for track limits, already in _total
 var _mixed := false
 var _plate := false              # dark behind the rows, where the screen is not dark itself
 var _order: Array = []           # [name, time or gap, is it you, car]
 
 
-func show_times(lap_times: Array[float], total: float) -> void:
+func show_times(lap_times: Array[float], total: float, penalty := 0.0) -> void:
 	_order = []
 	_times = lap_times
 	_total = total
-	size = Vector2(W, (_times.size() + 1) * ROW + 10.0)
+	_penalty = penalty
+	size = Vector2(W, (_times.size() + (2 if penalty > 0.0 else 1)) * ROW + 10.0)
 	queue_redraw()
 
 
-func show_order(rivals: Rivals) -> void:
+func show_order(rivals: Rivals, limits: TrackLimits = null) -> void:
 	_order = []
 	_plate = false
 	var first := rivals.order[0]
@@ -30,7 +32,10 @@ func show_order(rivals: Rivals) -> void:
 		var t := Circuit.format_time(r.finish_time)
 		if r != first:
 			t = "+%.2f" % rivals.seconds_between(first, r)
-		_order.append([r.name, t, r.is_you(), r.car.spec.label])
+		var name := r.name
+		if limits and r.is_you() and limits.penalty_of(r.car) > 0.0:
+			name += "  +%d s" % roundi(limits.penalty_of(r.car))       # already in the time
+		_order.append([name, t, r.is_you(), r.car.spec.label])
 	_mixed = _order.any(func(row: Array) -> bool: return row[3] != _order[0][3])
 	size = Vector2(W_CARS if _mixed else W, _order.size() * ROW + 4.0)
 	queue_redraw()
@@ -64,6 +69,11 @@ func _draw() -> void:
 		_line(i * ROW, "LAP %d" % (i + 1), _times[i], UiStyle.RED if fast else UiStyle.dim(0.05 if i % 2 == 0 else 0.0), UiStyle.font(500, true))
 	var y := _times.size() * ROW + 6.0
 	draw_line(Vector2(0, y - 3.0), Vector2(W, y - 3.0), UiStyle.dim(0.35), 1.0)
+	if _penalty > 0.0:
+		draw_rect(Rect2(0, y, W, ROW - 1.0), UiStyle.dim(0.0))
+		draw_string(UiStyle.font(500, true), Vector2(12, y + 19), "TRACK LIMITS", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiStyle.dim(0.8))
+		draw_string(UiStyle.font(500, true), Vector2(120, y + 19), "+%d s" % roundi(_penalty), HORIZONTAL_ALIGNMENT_RIGHT, W - 134.0, 17)
+		y += ROW
 	_line(y, "TOTAL", _total, UiStyle.dim(0.0), UiStyle.font(700, true))
 
 
