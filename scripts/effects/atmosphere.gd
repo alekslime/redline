@@ -31,11 +31,13 @@ const LOOKS: Array[String] = ["res://looks/midday.tres", "res://looks/golden_hou
 @export var glow_intensity := 0.5
 @export var glow_threshold := 1.6       ## above sunlit white, so only lamps and flames bloom
 
+## Ultra takes medium too: with its real soft edges the high filter cost 9 ms more a frame (ten cars, 1080p,
+## Quadro M3000M, 43.8 against 35.1 ms) and looked the same (tools/profile_shadows.gd).
 const _FILTERS := [
 	RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
 	RenderingServer.SHADOW_QUALITY_SOFT_LOW,
 	RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM,
-	RenderingServer.SHADOW_QUALITY_SOFT_HIGH,
+	RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM,
 ]
 
 static var _clouds: ImageTexture      ## made once and kept, so a restart does not wait for it again
