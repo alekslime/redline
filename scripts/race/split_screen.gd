@@ -3,7 +3,7 @@ extends CanvasLayer
 ## Two players on one screen: the top half films player one, the bottom half player two. Each half is a
 ## SubViewport of the same world with that player's camera and HUD moved into it. While it is open the main
 ## view draws no 3D (the halves cover it), so the graphics card draws two half-height pictures instead of one.
-## test_track.gd opens it when a split-screen race starts and closes it on the main menu.
+## game.gd opens it when a split-screen race starts and closes it on the main menu.
 
 @export_group("Layout")
 @export_range(0.5, 1.0) var hud_scale := 0.78     ## HUD size in a half, against the full screen; a little smaller, as half the height is left

@@ -1,7 +1,7 @@
 class_name GroundDust
 extends Node3D
 ## What the wheels throw up beside the road: a cloud of dust, and bits of turf or gravel.
-## In the rain there is no dust, only heavier, darker bits. Set `car` (test_track.gd does).
+## In the rain there is no dust, only heavier, darker bits. Set `car` (game.gd does).
 
 @export var car: Car
 @export var start_kmh := 12.0

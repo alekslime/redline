@@ -1,6 +1,6 @@
 class_name TopBar
 extends Control
-## Numbers for testing, along the top left. Hidden until F3 is pressed. Set `car` and `squeal` (test_track.gd does).
+## Numbers for testing, along the top left. Hidden until F3 is pressed. Set `car` and `squeal` (game.gd does).
 ## Drawing numbers are pixels of the 1672x941 design, scaled to fit the game window.
 
 @export var car: Car

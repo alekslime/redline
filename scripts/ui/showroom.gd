@@ -1,7 +1,7 @@
 class_name Showroom
 extends Node3D
 ## The dark stage of the garage: a black curtain all round and a polished tile floor. It is set up around the car where it stands, and the world outside is
-## hidden, so the car never moves and nothing has to load. test_track.gd opens and closes it.
+## hidden, so the car never moves and nothing has to load. game.gd opens and closes it.
 
 @export_group("Stage")
 @export var radius := 9.5                        ## metres from the car to the curtain

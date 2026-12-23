@@ -52,7 +52,7 @@ func _run() -> void:
 			want = a.trim_prefix("shots=")
 			if want != "cards" and want != "shots" and want != "cars":
 				only = want
-	change_scene_to_file("res://node_3d.tscn")
+	change_scene_to_file("res://game.tscn")
 	while current_scene == null or current_scene.get("menu") == null:
 		await process_frame
 	_game = current_scene

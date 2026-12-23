@@ -1,7 +1,7 @@
 class_name Rain
 extends Node3D
 ## Falling rain or snow around the camera, the spray or powder behind the wheels, and the sound of the rain.
-## Set `car` (test_track.gd does). `amount` comes from the look preset: 0 = dry.
+## Set `car` (game.gd does). `amount` comes from the look preset: 0 = dry.
 
 @export var car: Car
 var cam: Camera3D                ## the camera that looks at this rain; null = the one of the view it is in

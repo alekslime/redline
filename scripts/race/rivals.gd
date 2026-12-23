@@ -2,13 +2,13 @@ class_name Rivals
 extends Node3D
 ## The computer opponents and the order of the race. They drive the same car as you in other colours, cars of
 ## your class, or any car (GameSettings.opponents).
-## test_track.gd calls line_up() before a race and leave() after it.
+## game.gd calls line_up() before a race and leave() after it.
 
 signal joined(car: Car)                  ## a new car was built (crashes.gd listens to it)
 
 @export var car: Car                     ## yours (player one's)
 var players: Array[Car] = []             ## every car a person drives here: yours, and player two's in split screen
-var cameras: Array[Camera3D] = []        ## the players' cameras (test_track.gd sets them)
+var cameras: Array[Camera3D] = []        ## the players' cameras (game.gd sets them)
 @export var circuit: Circuit
 @export var race: Race
 

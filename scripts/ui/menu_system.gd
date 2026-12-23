@@ -2,7 +2,7 @@ class_name MenuSystem
 extends CanvasLayer
 ## The menus: which screen is open, how to get from one to the next, and what they share (background, title, list).
 ## The larger screens are race_setup.gd, weather_picker.gd, garage_panel.gd, season_panel.gd, online_panel.gd and settings_panel.gd.
-## test_track.gd creates it, calls show_main() (or start_game()) and listens to the signals.
+## game.gd creates it, calls show_main() (or start_game()) and listens to the signals.
 ## It pauses the game tree while a menu is open. Esc = pause / back.
 ## Sizes are for the 1152x648 base window; the project's canvas_items stretch scales them.
 
@@ -24,7 +24,7 @@ enum View { NONE, MAIN, CONDITIONS, GARAGE, PAUSE, SETTINGS, RESULTS, PHOTO, ONL
 	set(value):
 		car = value
 		_settings.car = value
-var net: Net                  ## the online connection (test_track.gd sets it)
+var net: Net                  ## the online connection (game.gd sets it)
 var world_runs := false       ## an online race: the menus do not stop it
 var rivals: Rivals            ## the opponents, for the results
 @export var subtitle := ""
@@ -408,7 +408,7 @@ func _quit() -> void:
 	get_tree().quit()
 
 
-## The menu steps aside while the game stays paused; test_track.gd opens photo_mode.gd. Esc comes back here.
+## The menu steps aside while the game stays paused; game.gd opens photo_mode.gd. Esc comes back here.
 func _photo() -> void:
 	screen = View.PHOTO
 	_root.visible = false

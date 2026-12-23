@@ -1,7 +1,7 @@
 class_name ExhaustFlames
 extends Node3D
 ## Flames from the two exhaust tips, fired by the same pops you hear.
-## Set `car` and `engine` (test_track.gd does).
+## Set `car` and `engine` (game.gd does).
 
 @export var car: Car
 @export var engine: EngineSound

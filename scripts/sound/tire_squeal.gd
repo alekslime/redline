@@ -4,10 +4,10 @@ extends Node
 ## squeal builds while you hold a fast turn and fades when you straighten out, like real life.
 ## Wheel skid info and sideways sliding also add to it.
 ## Cornering squeal only plays at high speed (see squeal_start_speed_kmh); drifts squeal from lower down. Front and rear tires have separate voices.
-## Needs res://audio/tire_squeal.wav and res://audio/tire_scrub.wav. Set `car` (test_track.gd does).
+## Needs res://audio/tire_squeal.wav and res://audio/tire_scrub.wav. Set `car` (game.gd does).
 
 @export var car: Car
-var ears: Hearing                ## what the camera hears of this car (test_track.gd sets it)
+var ears: Hearing                ## what the camera hears of this car (game.gd sets it)
 @export var squeal_path := "res://audio/tire_squeal.wav"
 @export var scrub_path := "res://audio/tire_scrub.wav"
 

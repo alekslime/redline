@@ -6,7 +6,7 @@ signal popped(strength: float, big: bool)   # exhaust_flames.gd listens to this
 ## at the limiter. The cracks are real ones (pop_*.wav).
 
 @export var car: Car
-var ears: Hearing                ## what the camera hears of this car (test_track.gd sets it)
+var ears: Hearing                ## what the camera hears of this car (game.gd sets it)
 @export var audio_dir := "res://audio/"
 ## Pitch, loudness and muffling also depend on the car: see "Sound" in car_spec.gd.
 

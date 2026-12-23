@@ -119,7 +119,7 @@ var _rear: Array[VehicleWheel3D] = []
 var _wheels: Array[VehicleWheel3D] = []       # both pairs, front first, left before right
 var _handbrake_amount := 0.0
 var snow := 0.0                               ## 1 = the ground is covered in it
-var wetness := 0.0                            ## 0 dry, 1 wet road (test_track.gd sets it with the weather)
+var wetness := 0.0                            ## 0 dry, 1 wet road (game.gd sets it with the weather)
 var road_share := 1.0                         ## how many of the wheels are on asphalt or kerb, 0 to 1
 var _grip := PackedFloat32Array([1.0, 1.0, 1.0, 1.0])     # share of the normal grip per wheel, front pair first
 var _feel: Array[Dictionary] = [{}, {}, {}, {}]           # the surface under each wheel

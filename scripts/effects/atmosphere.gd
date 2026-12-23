@@ -1,6 +1,6 @@
 class_name Atmosphere
 extends Node3D
-## Sky, sun, shadows, ambient light and haze. test_track.gd creates it.
+## Sky, sun, shadows, ambient light and haze. game.gd creates it.
 ## What each time of day looks like is in looks/*.tres; how much the machine spends on it is the
 ## quality setting (GameSettings.quality: low, medium, high, ultra).
 
@@ -149,7 +149,7 @@ func set_motion_blur(level: int) -> void:
 	_compositor.compositor_effects = effects
 
 
-## The blur needs to know where the car is, to keep it sharp. test_track.gd calls this every frame.
+## The blur needs to know where the car is, to keep it sharp. game.gd calls this every frame.
 ## `other` is a second car that stays sharp: the ghost, or the opponent nearest to you.
 func follow_car(car: Car, other: Node3D = null) -> void:
 	if _blur:

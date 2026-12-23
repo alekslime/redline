@@ -261,7 +261,39 @@ static func _mine(key: String, now: Variant) -> Variant:
 	return _kept.get(key, now)
 
 
+## The game was called "racing" in project.godot before, and Godot names the user folder after it. Its saves are
+## copied once into the new folder; the old one is left as it was.
+const OLD_NAME := "racing"
+const KEPT_FOLDERS := ["best_laps", "photos"]
+const KEPT_FILES := ["settings.cfg", "championship.cfg"]
+
+
+static func _bring_old_saves() -> void:
+	if FileAccess.file_exists(PATH):
+		return
+	var old := OS.get_user_data_dir().get_base_dir().path_join(OLD_NAME)
+	if old == OS.get_user_data_dir() or not DirAccess.dir_exists_absolute(old):
+		return
+	for f: String in KEPT_FILES:
+		if FileAccess.file_exists(old.path_join(f)):
+			DirAccess.copy_absolute(old.path_join(f), "user://" + f)
+	for folder: String in KEPT_FOLDERS:
+		_copy_folder(old.path_join(folder), "user://" + folder)
+	print("Saves copied from ", old)
+
+
+static func _copy_folder(from: String, to: String) -> void:
+	if not DirAccess.dir_exists_absolute(from):
+		return
+	DirAccess.make_dir_recursive_absolute(to)
+	for f in DirAccess.get_files_at(from):
+		DirAccess.copy_absolute(from.path_join(f), to.path_join(f))
+	for d in DirAccess.get_directories_at(from):
+		_copy_folder(from.path_join(d), to.path_join(d))
+
+
 static func load_all() -> void:
+	_bring_old_saves()
 	var cfg := ConfigFile.new()
 	cfg.load(PATH)    # a missing file just leaves the defaults
 	tc = cfg.get_value("driving", "tc", false)

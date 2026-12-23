@@ -133,7 +133,7 @@ func _run() -> void:
 	GameSettings.resolution = 100
 	GameSettings.vsync = false
 	GameSettings.save_all()
-	change_scene_to_file("res://node_3d.tscn")
+	change_scene_to_file("res://game.tscn")
 	while current_scene == null or current_scene.get("net") == null or current_scene.net.car == null:
 		await process_frame
 	_game = current_scene

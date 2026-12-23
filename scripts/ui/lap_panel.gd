@@ -1,6 +1,6 @@
 class_name LapPanel
 extends Control
-## Lap number, running time, best and last time, top right. Set `clock`, the player's LapClock (test_track.gd does).
+## Lap number, running time, best and last time, top right. Set `clock`, the player's LapClock (game.gd does).
 ## Three thin bars stand for the sectors of the lap: white when faster than your best, red when slower.
 ## Drawing numbers are pixels of the 1672x941 design, scaled like the other HUD parts.
 

@@ -1,6 +1,6 @@
 class_name SkidMarks
 extends Node3D
-## Dark tyre marks from the rear wheels while the car slides, and wheel tracks in grass and gravel. Set `car` (test_track.gd does).
+## Dark tyre marks from the rear wheels while the car slides, and wheel tracks in grass and gravel. Set `car` (game.gd does).
 
 @export var car: Car
 @export var slip_start := 0.2       ## sideways speed / forward speed where marks start

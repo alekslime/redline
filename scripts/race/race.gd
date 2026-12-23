@@ -1,6 +1,6 @@
 class_name Race
 extends Node
-## Runs one race: start lights, counting the laps, the finish. test_track.gd creates it and calls start().
+## Runs one race: start lights, counting the laps, the finish. game.gd creates it and calls start().
 ## With 0 laps there are no lights and no end: free practice.
 
 signal light_on(count: int)                  ## one more red light, 1 to 5

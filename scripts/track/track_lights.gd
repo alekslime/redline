@@ -1,6 +1,6 @@
 class_name TrackLights
 extends Node3D
-## Floodlight masts along the circuit for the night look. Set `circuit` (test_track.gd does).
+## Floodlight masts along the circuit for the night look. Set `circuit` (game.gd does).
 ## The masts stand behind the barriers, found by looking sideways from the racing line, so nobody can hit one.
 
 @export var circuit: Circuit

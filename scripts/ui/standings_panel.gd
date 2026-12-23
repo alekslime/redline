@@ -1,7 +1,7 @@
 class_name StandingsPanel
 extends Control
 ## Your place and the order of the race, top left. Only there when you race against opponents.
-## Set `rivals` (test_track.gd does). Drawing numbers are pixels of the 1672x941 design.
+## Set `rivals` (game.gd does). Drawing numbers are pixels of the 1672x941 design.
 
 @export var rivals: Rivals
 @export var player := 0                  ## whose place it shows (split screen has one panel per player)

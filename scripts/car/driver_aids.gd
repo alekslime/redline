@@ -1,6 +1,6 @@
 class_name DriverAids
 extends Control
-## TC / ABS / ESP indicator boxes. Set `car` (test_track.gd does).
+## TC / ABS / ESP indicator boxes. Set `car` (game.gd does).
 ## Dim = off, white with a red line = on, solid red = stepping in right now. Keys 1, 2, 3 switch them.
 ## Drawing numbers are pixels of the 1672x941 design, scaled like the other HUD parts.
 

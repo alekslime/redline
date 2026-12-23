@@ -25,7 +25,7 @@ var setup := {}                           ## the race: track, look, laps (indice
 var grid: Array = []                      ## peer ids in the order of the grid
 var called := false                       ## a race was called and not started yet (the circuit may still be loading)
 var racing := false
-var car: Car                              ## what is sent; set by test_track.gd
+var car: Car                              ## what is sent; set by game.gd
 var drivers := {}                         ## peer id -> RemoteDriver, for this race
 
 var _ready_ids := {}

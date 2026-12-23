@@ -45,7 +45,8 @@ More in [`screenshots/cinematic`](screenshots/cinematic). They are made in the g
 </details>
 
 ## Playing it
-1. Install [Godot](https://godotengine.org/download) 4.7 or newer (the standard version; .NET is not needed).
+1. Install [Godot](https://godotengine.org/download) 4.8 (the standard version; .NET is not needed). The project is saved with 4.8; 4.7.2 opens and runs it too.
+   Clone with [Git LFS](https://git-lfs.com) installed (`git lfs install` once): models, pictures and sounds are stored with it.
 2. Open Godot, choose **Import**, and pick `project.godot` in this folder.
 3. Press **F5**, or the play button at the top right.
 
@@ -141,7 +142,7 @@ The tools in `tools/` make what the game loads from the downloaded models and fr
 |---|---|
 | `scripts/car` | the car: physics, specs, driver aids, crashes, ghost car |
 | `scripts/sound` | engines, tyres and everything else a car sounds like |
-| `scripts/race` | the game itself (`test_track.gd`), races, opponents and their drivers, laps and medals, settings, online, split screen, camera |
+| `scripts/race` | the game itself (`game.gd`), races, opponents and their drivers, laps and medals, settings, online, split screen, camera |
 | `scripts/track` | circuits, racing lines and everything at the trackside |
 | `scripts/effects` | weather, looks, smoke, dust, skid marks, motion blur, the sound of the crowd and nature |
 | `scripts/ui` | menus, the garage, the race screen |

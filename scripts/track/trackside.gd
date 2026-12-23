@@ -1,6 +1,6 @@
 class_name Trackside
 extends Node3D
-## Everything beside the road that the circuit models lack. Set `circuit` (test_track.gd does).
+## Everything beside the road that the circuit models lack. Set `circuit` (game.gd does).
 ## Nothing here stops a car: the boards fall over, the rest stands behind the barriers.
 
 @export var circuit: Circuit

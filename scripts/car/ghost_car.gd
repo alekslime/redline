@@ -1,7 +1,7 @@
 class_name GhostCar
 extends Node3D
 ## A see-through car that drives your best lap again, and the recorder that saves it.
-## Set `car` and `clock` (its LapClock), then call use_record() (test_track.gd does).
+## Set `car` and `clock` (its LapClock), then call use_record() (game.gd does).
 
 @export var car: Car
 var clock: LapClock

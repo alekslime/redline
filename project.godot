@@ -10,8 +10,8 @@ config_version=5
 
 [application]
 
-config/name="racing"
-run/main_scene="res://node_3d.tscn"
+config/name="REDLINE"
+run/main_scene="res://game.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 boot_splash/bg_color=Color(0.02, 0.02, 0.023, 1)
 boot_splash/stretch_mode=0

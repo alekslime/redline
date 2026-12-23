@@ -2,7 +2,7 @@
 extends SceneTree
 func _initialize() -> void: _run.call_deferred()
 func _run() -> void:
-	change_scene_to_file("res://node_3d.tscn")
+	change_scene_to_file("res://game.tscn")
 	while current_scene == null or current_scene.get("menu") == null: await process_frame
 	for i in 10: await physics_frame
 	var c = current_scene.circuit; var line = c.line_points(); var sp = current_scene.get_world_3d().direct_space_state

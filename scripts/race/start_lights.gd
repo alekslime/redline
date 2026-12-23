@@ -1,6 +1,6 @@
 class_name StartLights
 extends Control
-## The five start lights at the top of the screen, with a tone for each. Set `race` (test_track.gd does).
+## The five start lights at the top of the screen, with a tone for each. Set `race` (game.gd does).
 ## Drawing numbers are pixels of the 1672x941 design, scaled like the other HUD parts.
 
 @export var race: Race

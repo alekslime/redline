@@ -28,7 +28,7 @@ func _run() -> void:
 	GameSettings.race_length = 0
 	GameSettings.rivals = 0
 	GameSettings.save_all()             # the scene reads them again; use an XDG_DATA_HOME of its own
-	change_scene_to_file("res://node_3d.tscn")
+	change_scene_to_file("res://game.tscn")
 	while current_scene == null or current_scene.get("net") == null or current_scene.net.car == null:
 		await process_frame
 	var g := current_scene

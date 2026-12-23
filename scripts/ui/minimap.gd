@@ -1,6 +1,6 @@
 class_name Minimap
 extends Control
-## Track outline with an arrow for the car, bottom left. Set `circuit` and `car` (test_track.gd does).
+## Track outline with an arrow for the car, bottom left. Set `circuit` and `car` (game.gd does).
 ## North is up. Drawing numbers are pixels of the 1672x941 design.
 
 @export var circuit: Circuit

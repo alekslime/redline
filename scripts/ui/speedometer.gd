@@ -3,7 +3,7 @@ extends Control
 ## Speed, gear and revs for the bottom-right of the screen, as flat panels like the lap times:
 ## a straight rev bar on top that fills to the right and turns red before the redline,
 ## below it the gear on a red tab, the speed as the big number, and two leaning bars for the pedals.
-## Add it to a CanvasLayer and set `car` (test_track.gd does this).
+## Add it to a CanvasLayer and set `car` (game.gd does this).
 ## Drawing numbers are pixels of the 1672x941 design, scaled to fit the game window.
 
 @export var car: Car

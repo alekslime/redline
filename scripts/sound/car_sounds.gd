@@ -3,10 +3,10 @@ extends Node
 ## Everything a car sounds like beside its engine and tyre squeal: tyres on each kind of ground, wind, kerbs, spray,
 ## gear whine, turbo, shifts, the handbrake, air brakes, the springs, and scraping along a wall.
 ## The sounds are made by tools/make_sounds.py; the loops here are turned up and pitched with speed, revs and boost.
-## One for each player's car (test_track.gd adds it beside the engine).
+## One for each player's car (game.gd adds it beside the engine).
 
 @export var car: Car
-var ears: Hearing                ## what the camera hears of this car (test_track.gd sets it)
+var ears: Hearing                ## what the camera hears of this car (game.gd sets it)
 
 const DIR := "res://audio/fx/"
 const KERB_SPEED := 100.0 / 3.6     ## the speed kerb.wav was made at

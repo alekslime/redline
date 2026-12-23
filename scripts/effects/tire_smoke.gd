@@ -1,7 +1,7 @@
 class_name TireSmoke
 extends Node3D
 ## Smoke from the rear tyres while the car slides sideways. The harder the slide, the thicker it gets.
-## Set `car` (test_track.gd does).
+## Set `car` (game.gd does).
 
 @export var car: Car
 @export var slip_start := 0.2       ## sideways speed / forward speed where smoke starts (raise = less smoke)

@@ -1,6 +1,6 @@
 extends Node3D
-## Attach to a plain Node3D root and press F6. Builds a flat test area,
-## spawns the car, adds a chase camera and the HUD.
+## The game: the root of game.tscn, the main scene. Loads the chosen circuit (or a flat test area), the cars,
+## cameras, HUD and menus, and runs races, the championship, time trials, split screen and online play.
 
 @export var use_circuit := true         ## drive on the chosen circuit (GameSettings.track); off (or model missing) = flat test area
 

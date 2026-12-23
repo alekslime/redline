@@ -2,7 +2,7 @@ class_name WorldSounds
 extends Node3D
 ## The sound of the place: the crowd in the grandstands (where people really sit, see Crowd.places), their cheer at
 ## the start and the flag, thunder in the rain, and birds and crickets (nature_sounds.gd). Recordings made by
-## tools/make_sounds.py. test_track.gd makes one for a circuit and tells it the weather.
+## tools/make_sounds.py. game.gd makes one for a circuit and tells it the weather.
 
 @export var crowd_volume := 0.9
 @export var cheer_volume := 0.9
