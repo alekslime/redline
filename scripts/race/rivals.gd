@@ -57,7 +57,8 @@ func active() -> bool:
 
 
 ## Builds the opponents and puts them on the grid ahead of you. Takes a moment the first time.
-func line_up(count: int, level: int) -> void:
+## `you_at` is your place on the grid after qualifying (0 = pole); -1 puts you behind everybody.
+func line_up(count: int, level: int, you_at := -1) -> void:
 	leave()
 	if players.is_empty():
 		players = [car]
@@ -89,7 +90,7 @@ func line_up(count: int, level: int) -> void:
 		var c := _cars[i]
 		add_child(c)
 		c.reset_state()
-		circuit._stand(c, circuit.grid_slot(i))
+		circuit._stand(c, circuit.grid_slot(i if you_at < 0 or i < you_at else i + 1))
 		c.reset_physics_interpolation()
 		c.held = true
 		c.wetness = _wetness
@@ -115,7 +116,7 @@ func line_up(count: int, level: int) -> void:
 		r.player = p
 		r.name = "YOU" if players.size() == 1 else "PLAYER %d" % (p + 1)
 		field.append(r)
-		circuit.clocks[p].start_slot = count + p
+		circuit.clocks[p].start_slot = you_at if you_at >= 0 and p == 0 else count + p
 	you = field[count]
 	clock = 0.0
 	_started = false
@@ -226,6 +227,19 @@ func _choose_cars(count: int) -> Array[CarSpec]:
 		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			await get_tree().process_frame
 		_models[path] = ResourceLoader.load_threaded_get(path)
+	return out
+
+
+## The lap each opponent would set in qualifying, in the order of the grid: the computer's measured lap with that
+## car here (lap_targets.gd), slower by its driver's skill (pace_to_skill), and a little luck.
+func predicted_laps(road: String) -> Array[float]:
+	var out: Array[float] = []
+	for r in field:
+		if r.driver == null or r.remote:
+			continue
+		var times := LapTargets.times(circuit.spec, r.car.spec.resource_path, road)
+		var base: float = times[0] if not times.is_empty() else r.car.spec.lap_seconds
+		out.append(base * pow(maxf(r.driver.skill, 0.3), -1.0 / pace_to_skill) * randf_range(0.996, 1.008))
 	return out
 
 

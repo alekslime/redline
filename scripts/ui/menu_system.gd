@@ -11,6 +11,7 @@ signal start_requested
 signal resume_requested
 signal restart_requested
 signal main_menu_requested
+signal replay_requested                    ## the results screen's REPLAY
 signal track_chosen                       ## GameSettings.track changed: the world has to be built again
 signal round_called                       ## the next race of the championship
 signal option_changed(key: String, value)   ## "tc" "abs" "esp" "manual" "mph" "look" "quality" "resolution" "blur" (the rest is applied here)
@@ -28,6 +29,7 @@ var net: Net                  ## the online connection (game.gd sets it)
 var world_runs := false       ## an online race: the menus do not stop it
 var rivals: Rivals            ## the opponents, for the results
 var limits: TrackLimits       ## penalties, for the results
+var replay: Replay            ## offered on the results screen when it has something
 @export var subtitle := ""
 
 const MARGIN := MenuCard.MARGIN
@@ -269,7 +271,8 @@ func show_garage(from := View.MAIN) -> void:
 
 
 ## The race is over. `lap_times` in order, `total` from the start lights to the flag.
-func show_results(lap_times: Array[float], total: float) -> void:
+## `again`: shown once more after a replay; a championship race is not scored twice.
+func show_results(lap_times: Array[float], total: float, again := false) -> void:
 	var head := "FINISHED"
 	if rivals and rivals.active() and rivals.players.size() > 1:
 		_table.show_order(rivals, limits)
@@ -282,12 +285,16 @@ func show_results(lap_times: Array[float], total: float) -> void:
 		_table.show_times(lap_times, total, limits.penalty_of(car) if limits else 0.0)
 	_open(View.RESULTS, head, "%s      %s      %s" % [subtitle, car.spec.label.to_upper(), GameSettings.LOOK_NAMES[GameSettings.look].to_upper()],
 			[["LOBBY", _to_main]] if world_runs else
-			[["CONTINUE", _to_main]] if GameSettings.mode == GameSettings.Mode.CHAMPIONSHIP else [["RACE AGAIN", _restart], ["MAIN MENU", _to_main]])
-	if GameSettings.mode == GameSettings.Mode.CHAMPIONSHIP:
+			_with_replay([["CONTINUE", _to_main]] if GameSettings.mode == GameSettings.Mode.CHAMPIONSHIP else [["RACE AGAIN", _restart], ["MAIN MENU", _to_main]]))
+	if GameSettings.mode == GameSettings.Mode.CHAMPIONSHIP and not again:
 		var names: Array[String] = []
 		for who in rivals.order:
 			names.append(who.name)
 		Championship.score(names)
+
+
+func _with_replay(buttons: Array) -> Array:
+	return [["REPLAY", replay_requested.emit]] + buttons if replay and replay.has_any() else buttons
 
 
 func show_pause() -> void:

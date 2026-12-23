@@ -29,6 +29,10 @@ var photo: PhotoMode
 var ghost: GhostCar             ## only on the circuit
 var race: Race                  ## only on the circuit
 var limits: TrackLimits         ## only on the circuit
+var replay: Replay              ## only on the circuit
+var _last_results := []        # what the results screen showed, to show it again after a replay
+var _camera_before := 0
+var _session_of_replay := 0
 var start_lights: StartLights
 var _lap_panel: LapPanel
 var rivals: Rivals
@@ -41,6 +45,12 @@ const SPLIT_ROWS := 3             ## cars listed in the standings of a half
 var _standings: StandingsPanel
 var net: Net
 var _round := 0             # counts the online races, so one that was left does not go on loading
+var _session := 0           # counts starts and returns to the menu, so a qualifying that was left ends
+var _q_best := INF          # qualifying: best lap without a cut
+var _q_laps := 0
+var _q_cut := false         # this lap had a cut
+
+const QUALIFYING_LAPS := 3  ## the first starts from the grid, so two flying laps
 var _online := false        # an online race is being built or driven
 var _wanted: Array[float] = []       # the medal times of this car here; empty in a race
 var _medal := -1            # the one your best lap has won
@@ -160,6 +170,14 @@ func _ready() -> void:
 		add_child(limits)
 		limits.watch(car, clock)
 		race.limits = limits
+		replay = Replay.new()
+		replay.circuit = circuit
+		add_child(replay)
+		race.lights_out.connect(_record_replay)
+		race.finished.connect(func(times: Array[float], total: float) -> void:
+			replay.stop_recording()
+			_last_results = [times, total])
+		replay.ended.connect(_replay_ended)
 		crashes = Crashes.new()
 		add_child(crashes)
 		crashes.watch(car)
@@ -175,6 +193,8 @@ func _ready() -> void:
 		_map.rivals = rivals
 		m.rivals = rivals
 		m.limits = limits
+		m.replay = replay
+		m.replay_requested.connect(_play_replay)
 		_standings = parts.standings
 		_standings.rivals = rivals
 		start_lights.race = race
@@ -516,6 +536,10 @@ func _apply_look() -> void:
 ## Somebody is using the menus: the cars being prepared in the background wait a moment (car_parts.gd).
 ## From the window, as the menus take their keys before this node would see them.
 func _on_window_input(event: InputEvent) -> void:
+	if replay and replay.playing and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		replay.stop()
+		return
 	if event.is_pressed() and not event.is_echo() and (event is InputEventKey or event is InputEventJoypadButton
 			or event is InputEventMouseButton):
 		CarParts.hold()
@@ -544,6 +568,101 @@ func _to_grid() -> void:
 		car.global_transform = Transform3D(Basis.IDENTITY, Vector3.UP)
 		car.reset_physics_interpolation()
 	cam.snap_to_target()
+
+
+## Every car of the race, from lights out until the flag.
+func _record_replay() -> void:
+	var cars: Array[Car] = []
+	if rivals and rivals.active():
+		for r in rivals.field:
+			cars.append(r.car)
+	else:
+		cars.append(car)
+		if not two.is_empty():
+			cars.append(two.car)
+	replay.start_recording(cars)
+
+
+## The results screen's REPLAY: the race again from the cinematic camera, without the HUD. Esc ends it.
+func _play_replay() -> void:
+	menu.start_game()
+	_camera_before = cam.mode
+	cam.set_mode(ChaseCamera.Mode.CINEMATIC)
+	hud.visible = false
+	if not two.is_empty():
+		two.hud.visible = false
+	_announce("Replay: Esc to stop, B for another shot", -1)
+	replay.play()
+
+
+func _replay_ended() -> void:
+	cam.set_mode(_camera_before)
+	if not _last_results.is_empty() and _session_of_replay == _session:
+		menu.show_results(_last_results[0], _last_results[1], true)
+
+
+## A new start or the menus while a replay runs: it stops without showing the results again.
+func _end_replay() -> void:
+	if replay and replay.playing:
+		_session_of_replay = -1
+		replay.stop()
+	_session_of_replay = _session
+	if replay:
+		replay.stop_recording()
+
+
+func _wants_qualifying() -> bool:
+	return GameSettings.qualifying and GameSettings.rival_count() > 0 and two.is_empty() and not _online \
+			and GameSettings.mode != GameSettings.Mode.TRIAL
+
+
+## Three laps alone; the best without a cut decides the place on the grid among the opponents' predicted laps.
+## Returns the place (0 = pole), or -1 when the player left meanwhile.
+func _qualify(mine: int) -> int:
+	var predicted := rivals.predicted_laps(atmosphere.look.road())
+	rivals.leave()
+	_to_grid()
+	await _settle()
+	if mine != _session:
+		return -1
+	limits.reset()
+	race.start(0)                 # like practice: no lights, the clock starts at the line
+	_hold(false)
+	menu.fade_cover()
+	_q_best = INF
+	_q_laps = 0
+	_q_cut = false
+	if not clock.lap_completed.is_connected(_on_qualifying_lap):
+		clock.lap_completed.connect(_on_qualifying_lap)
+		limits.cut.connect(_on_qualifying_cut)
+	_announce("Qualifying: best of %d laps" % QUALIFYING_LAPS, -1)
+	while _q_laps < QUALIFYING_LAPS and mine == _session:
+		await get_tree().process_frame
+	if mine != _session:
+		return -1                     # the new start has these connected again
+	clock.lap_completed.disconnect(_on_qualifying_lap)
+	limits.cut.disconnect(_on_qualifying_cut)
+	var slot := predicted.filter(func(t: float) -> bool: return t < _q_best).size()
+	_announce("Qualified P%d" % (slot + 1) if _q_best < INF else "No lap: you start last", -1)
+	await get_tree().create_timer(2.5).timeout
+	if mine != _session:
+		return -1
+	menu.show_cover("Getting the cars ready")
+	race.stop()
+	_hold(true)
+	return slot
+
+
+func _on_qualifying_lap(_number: int, time: float, _is_best: bool) -> void:
+	if not _q_cut:
+		_q_best = minf(_q_best, time)
+	_q_cut = false
+	_q_laps += 1
+
+
+func _on_qualifying_cut(c: Car, _count: int, _penalty: float) -> void:
+	if c == car and clock.running:
+		_q_cut = true
 
 
 ## The car stands on the grid and the menu is gone.
@@ -575,6 +694,9 @@ func _on_start() -> void:
 
 
 func _restart() -> void:
+	_session += 1
+	_end_replay()
+	var mine := _session
 	menu.start_game()     # closes the screen and lets time run, so the car can land on its springs
 	menu.show_cover("Getting the cars ready" if GameSettings.rival_count() > 0 and GameSettings.opponents > 0 else "")
 	if race:
@@ -585,6 +707,11 @@ func _restart() -> void:
 		ghost.silent = GameSettings.rival_count() > 0 or not two.is_empty()     # in split screen it would confuse
 		if ghost.silent:
 			await rivals.line_up(GameSettings.rival_count(), GameSettings.level)
+			if _wants_qualifying():
+				var slot := await _qualify(mine)
+				if slot < 0:
+					return                # left for the menus, or started again
+				await rivals.line_up(GameSettings.rival_count(), GameSettings.level, slot)
 	_to_grid()
 	await _settle()
 	if rivals and rivals.active():
@@ -595,6 +722,8 @@ func _restart() -> void:
 
 
 func _back_to_main() -> void:
+	_session += 1
+	_end_replay()
 	if _online:
 		_online = false
 		_round += 1

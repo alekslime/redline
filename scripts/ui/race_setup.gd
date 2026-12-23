@@ -15,6 +15,7 @@ var _tracks: HBoxContainer
 var _laps: HBoxContainer
 var _rivals: HBoxContainer
 var _rival_buttons: Array[MenuCard] = []
+var _quali: MenuCard
 var _fields: HBoxContainer
 var _medals := MedalPanel.new()
 var _car_of_two: OptionRow
@@ -56,6 +57,15 @@ func _init() -> void:
 		c.pressed.connect(_choose_rivals.bind(i))
 		_rival_buttons.append(c)
 		_rivals.add_child(c)
+	var gap := Control.new()
+	gap.custom_minimum_size.x = 24.0
+	_rivals.add_child(gap)
+	_quali = MenuCard.small("Qualifying", 120)
+	_quali.pressed.connect(func() -> void:
+		GameSettings.qualifying = not GameSettings.qualifying
+		GameSettings.save_all()
+		_mark())
+	_rivals.add_child(_quali)
 
 	_tracks = MenuCard.row(self, 44.0, 288.0)            # on top: the circuit is the first thing to choose
 	for i in GameSettings.TRACKS.size():
@@ -161,6 +171,9 @@ func _mark() -> void:
 		_rival_buttons[n].marked = n == GameSettings.rivals or n - count == GameSettings.level
 		# Practice has no opponents
 		_rival_buttons[n].modulate.a = 1.0 if GameSettings.race_length > 0 else 0.4
+	_quali.marked = GameSettings.qualifying
+	# Only a race with opponents and one player has a grid to qualify for
+	_quali.modulate.a = 1.0 if GameSettings.rival_count() > 0 and GameSettings.players == 1 else 0.4
 	for n in _laps.get_child_count():
 		(_laps.get_child(n) as MenuCard).marked = n == GameSettings.race_length
 	var start := _main.get_child(Focus.START)
