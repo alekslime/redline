@@ -62,9 +62,11 @@ The graphics quality setting (low, medium, high, ultra) started with step 1 (sha
 ## Support work, only when a visual step needs it or the user asks
 - [x] Exhaust sound: real pops, pops on shifts, longer loops, shifts per gearbox, cockpit sound (2026-12-18)
 - [ ] Sound: recordings with steady revs would make better low-rev loops than a quick rev-up
-- [ ] Racing line: measures 6.45 km (the brief said 6.9) against the real 5.9 km, and it runs off the road in places (points 420 and 800)
-- [ ] Lap limit
+- [x] Racing line: 5.79 km now, against the real 5.89 km, and every point is on the asphalt or kerbs (`check_line.gd`, 2026-12-23)
+- [x] Lap limit: races of 1, 3, 5 or 10 laps
 - [x] An engine of its own for every car (2026-12-19)
 - [x] Six more vehicles: Aventador, derby car, MX-5, and a lorry, a box van and a bus as a heavy class (2026-12-20)
-- [ ] The Scania bus model has the Sketchfab Standard licence: it must not be in a public repository
-- [ ] Git LFS for *.glb (needs git-lfs installed, see CHANGELOG)
+- [x] The Scania bus model has the Sketchfab Standard licence: removed from the repository and its history (2026-12-23)
+- [x] Git LFS for models, pictures, sounds and fonts (2026-12-23)
+- [x] Qualifying, track limits, replays, gamepad vibration, checks before a commit (2026-12-23)
+- [ ] Online: soft contact between cars, and joining without opening a port

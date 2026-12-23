@@ -1,4 +1,4 @@
-## Reports where the racing line leaves the asphalt. Run: <godot> --headless --path . -s tools/check_line.gd
+## Reports where the racing line leaves the asphalt and kerbs. Run: <godot> --headless --path . -s tools/check_line.gd
 extends SceneTree
 func _initialize() -> void: _run.call_deferred()
 func _run() -> void:
@@ -13,10 +13,9 @@ func _run() -> void:
 			for d in range(0, 60):
 				var p: Vector3 = line[i] + s * d * .5 * (k * 2 - 1); p.y = line[i].y + 3
 				var h = sp.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + Vector3.DOWN * 8))
-				var n: String = h.collider.get_parent().get_active_material(0).resource_name.to_lower() if not h.is_empty() and h.collider.get_parent() is MeshInstance3D else ""
-				var m = h.collider.get_parent().mesh.surface_get_material(0) if not h.is_empty() and h.collider.get_parent() is MeshInstance3D else null
-				if m: n = m.resource_name.to_lower()
-				if not n.begins_with("asph"): break
+				# The ground tells how it feels (circuit.gd); kerbs count as road, as for track limits
+				var hard: bool = not h.is_empty() and h.collider.has_meta(&"feel") and h.collider.get_meta(&"feel").get("hard", false)
+				if not hard: break
 				room[k] = d * .5
 				if d == 0: off = false
 			if room[k] == 0.0: off = true

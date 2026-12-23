@@ -16,9 +16,10 @@
 - **Time and weather**: midday, golden hour and night, each clear, overcast, in rain or in snow. Wet and snowy roads have less grip, rain throws spray, and at night the floodlights and headlamps come on.
 - **Opponents** on three levels, in your car, your class or all cars.
 - **Championship** over several rounds, **time trial** with medals for every car, track and weather, and a ghost of your best lap.
+- **Qualifying** for your place on the grid, **track limits** with warnings and time penalties, and **replays** of every race from the cinematic camera.
 - **Split screen** for two on one computer, with keyboard or gamepads, and **online** races over the network.
 - **Sound** beside the engines: tyres on asphalt, kerbs, grass, gravel and snow, wind, spray, turbos and gearboxes, recorded crashes, a crowd in the grandstands, rain, thunder, birds and crickets. Four volume sliders.
-- **Photo mode** in the pause menu.
+- **Photo mode** in the pause menu, and **gamepad vibration**.
 - Driver aids (traction control, ABS, stability control), manual or automatic gears, seven cameras including the cockpit and a **cinematic** one that films you like television: from beside the road, a crane, a helicopter, a car alongside.
 
 ## Pictures
@@ -127,6 +128,9 @@ The tools in `tools/` make what the game loads from the downloaded models and fr
 | `make_line.py`, `make_line_suzuka.py`, `check_line.gd` | the racing lines the computer drivers follow, and a check that they stay on the asphalt |
 | `fix_suzuka.py`, `suzuka_boards.py`, `split_track.gd` | prepare the Suzuka model; cut a circuit into pieces when Godot imports it |
 | `measure_laps.gd` | lets the computer drive every car in the dry, wet and snow, for the medal times |
+| `off_road.gd` | where the computer drivers leave the road, car by car (`track= look= cars= laps=`) |
+| `check.sh` (with `check_scripts.gd`, `physics_check.gd`) | run before a commit: every script compiles, and driving is the same as in `physics_baseline.json`. `-- save` writes a new baseline after a deliberate change to the driving |
+| `grid_time.gd`, `profile_shadows.gd` | how long the grid takes to load; what each shadow setting costs |
 | `make_pictures.gd` | the car pictures in the garage |
 | `cinematic.gd` | the pictures above: computer drivers race and a camera follows, pans or waits at the trackside. Each shot is a line at the top of the file. Needs a window: `godot --path . --resolution 1920x1080 -s tools/cinematic.gd -- track=0 out=<folder>` |
 | `capture.gd`, `capture.sh`, `profile.gd` | screenshots and timing for checking work (`capture.sh` is for Linux) |
