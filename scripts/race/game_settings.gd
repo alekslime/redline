@@ -169,10 +169,46 @@ static func design(spec: CarSpec, index: int) -> String:
 	return spec.own_paints[index][2] if spec.own_paints[index].size() > 2 else ""
 
 
+static var _installed := {}     # index into CARS -> its model is in the project
+
+
+## Whether car `i` can be driven: a model whose licence keeps it out of the repository (the Scania bus) is only
+## there when it was downloaded and built on this computer (see the README). Its number in CARS stays all the same.
+static func installed(i: int) -> bool:
+	if i < 0 or i >= CARS.size():
+		return false
+	if not _installed.has(i):
+		_installed[i] = ResourceLoader.exists((load(CARS[i]) as CarSpec).model_path)
+	return _installed[i]
+
+
+## Car `i`, or when it is not installed here the first car of its class that is (`fallback` if none is).
+static func stand_in(i: int, fallback := 0) -> int:
+	i = clampi(i, 0, CARS.size() - 1)
+	if installed(i):
+		return i
+	var wanted := (load(CARS[i]) as CarSpec).race_class
+	for j in CARS.size():
+		if installed(j) and (load(CARS[j]) as CarSpec).race_class == wanted:
+			return j
+	return fallback
+
+
+## The numbers in CARS of the cars that are not installed here.
+static func missing_cars() -> Array[int]:
+	var out: Array[int] = []
+	for i in CARS.size():
+		if not installed(i):
+			out.append(i)
+	return out
+
+
 ## The numbers in CARS of the cars opponents may drive.
 static func opponent_cars(yours: CarSpec) -> Array[int]:
 	var out: Array[int] = []
 	for i in CARS.size():
+		if not installed(i):
+			continue
 		var spec := load(CARS[i]) as CarSpec
 		if opponents == 2 or (opponents == 1 and spec.race_class == yours.race_class) or (opponents == 0 and spec == yours):
 			out.append(i)
@@ -252,8 +288,8 @@ static func load_all() -> void:
 	opponents = clampi(int(cfg.get_value("race", "opponents", 0)), 0, FIELD_NAMES.size() - 1)
 	track = clampi(int(cfg.get_value("race", "track", 0)), 0, TRACKS.size() - 1)
 	level = clampi(int(cfg.get_value("race", "level", 1)), 0, LEVEL_NAMES.size() - 1)
-	car = clampi(int(cfg.get_value("car", "model", 0)), 0, CARS.size() - 1)
-	car2 = clampi(int(cfg.get_value("car", "model_p2", car2)), 0, CARS.size() - 1)
+	car = stand_in(int(cfg.get_value("car", "model", 0)))
+	car2 = stand_in(int(cfg.get_value("car", "model_p2", car2)), 4)
 	paints[0] = clampi(int(cfg.get_value("car", "paint", 0)), 0, PAINTS.size() - 1)
 	for i in range(1, CARS.size()):
 		paints[i] = clampi(int(cfg.get_value("car", "paint_%d" % i, paints[i])), 0, colours(load(CARS[i])).size() - 1)

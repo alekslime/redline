@@ -33,6 +33,9 @@ func _run() -> void:
 		await process_frame
 	var g := current_scene
 	for i in range(from, to + 1):
+		if not GameSettings.installed(i):
+			print("not installed: ", GameSettings.CARS[i])
+			continue
 		var line := "\t\t\"%s\": {" % GameSettings.CARS[i].get_file().get_basename()
 		for road: String in LOOKS:
 			GameSettings.car = i

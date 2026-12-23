@@ -143,9 +143,11 @@ func line_up_online(net: Net) -> void:
 			continue
 		var c := Car.new()
 		c.light = true
-		c.spec = load(GameSettings.CARS[who.car])
-		c.paint_color = GameSettings.colours(c.spec)[who.paint][1]
-		c.design = GameSettings.design(c.spec, who.paint)
+		var shown := GameSettings.stand_in(who.car)         # a car this computer does not have looks like one of its class
+		c.spec = load(GameSettings.CARS[shown])
+		var paint := mini(who.paint, GameSettings.colours(c.spec).size() - 1)
+		c.paint_color = GameSettings.colours(c.spec)[paint][1]
+		c.design = GameSettings.design(c.spec, paint)
 		add_child(c)
 		c.collision_layer = 0                 # no contact online: two computers never agree on who hit whom
 		for other in [car] + _online.values():

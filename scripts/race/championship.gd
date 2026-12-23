@@ -93,7 +93,7 @@ static func load_all() -> void:
 	var pl: Variant = cfg.get_value("season", "places", [])
 	places = pl if pl is Array else []
 	dice = int(cfg.get_value("season", "dice", 0))
-	car = clampi(int(cfg.get_value("season", "car", 0)), 0, GameSettings.CARS.size() - 1)
+	car = GameSettings.stand_in(int(cfg.get_value("season", "car", 0)))
 	level = clampi(int(cfg.get_value("season", "level", 1)), 0, GameSettings.LEVEL_NAMES.size() - 1)
 	opponents = clampi(int(cfg.get_value("season", "opponents", 1)), 0, GameSettings.FIELD_NAMES.size() - 1)
 	length = clampi(int(cfg.get_value("season", "length", 2)), 1, GameSettings.LAP_CHOICES.size() - 1)

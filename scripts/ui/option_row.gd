@@ -11,6 +11,7 @@ var values: Array = []
 var index := 0
 var bar := false
 var slab := false            ## on a dark plate of its own, where no panel is behind it
+var skip: Array[int] = []    ## values stepped over (cars not installed)
 
 const VALUE_W := 210.0
 
@@ -61,6 +62,10 @@ func _on_pressed() -> void:
 
 func _step(dir: int) -> void:
 	var next := clampi(index + dir, 0, values.size() - 1) if bar else posmod(index + dir, values.size())
+	for _tries in values.size():
+		if not next in skip:
+			break
+		next = posmod(next + dir, values.size())
 	if next != index:
 		index = next
 		UiSounds.play("ui_tick")

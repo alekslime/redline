@@ -69,6 +69,7 @@ func _init() -> void:
 
 	_car_of_two = OptionRow.new("Player two drives", GameSettings.CARS.map(func(p: String) -> String: return (load(p) as CarSpec).label),
 			GameSettings.car2)
+	_car_of_two.skip = GameSettings.missing_cars()
 	_car_of_two.slab = true
 	_car_of_two.anchor_top = 1.0
 	_car_of_two.anchor_bottom = 1.0

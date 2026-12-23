@@ -88,6 +88,8 @@ func _car_cards(from := 0) -> void:
 	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_game.add_child(cam)
 	for i in range(from, GameSettings.CARS.size()):
+		if not GameSettings.installed(i):
+			continue
 		_game._show_car(i)
 		var spec: CarSpec = _game.car.spec
 		var paints := GameSettings.colours(spec)

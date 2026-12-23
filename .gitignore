@@ -10,3 +10,8 @@ __pycache__/
 
 # Recordings tools/make_sounds.py downloads from freesound.org; it fetches them again when missing
 /sources/sounds/
+
+# The Scania bus: its licence (Sketchfab Standard) does not allow passing the model on. Build it locally, see the README
+/models/cars/scania_bus/
+/liveries/bus_*.webp
+/liveries/bus_*.webp.import

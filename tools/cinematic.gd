@@ -144,6 +144,9 @@ func _run() -> void:
 	_cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_game.add_child(_cam)
 	for name in _want:
+		if SHOTS.has(name) and not GameSettings.installed(SHOTS[name].car):
+			print("not installed, skipped: ", name)
+			continue
 		if SHOTS.has(name):
 			await _take(name, SHOTS[name])
 		else:

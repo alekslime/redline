@@ -37,6 +37,7 @@ func _init() -> void:
 		c.picture = picture_of(i)
 		c.focus_entered.connect(_preview_car.bind(i))
 		c.pressed.connect(_choose_car.bind(i))
+		c.visible = GameSettings.installed(i)     # hidden, not left out: the cards stay in the order of CARS
 		_cars.add_child(c)
 	_facts = CarFacts.new()
 	_facts.position = Vector2(MenuCard.MARGIN, 138.0)
@@ -48,8 +49,9 @@ func open() -> void:
 	_mark_car(GameSettings.car)
 	(_cars.get_child(_shown) as Control).grab_focus()
 	# Loading the big model takes seconds, so it starts before anybody asks for it
-	for path in GameSettings.CARS:
-		ResourceLoader.load_threaded_request((load(path) as CarSpec).model_path)
+	for i in GameSettings.CARS.size():
+		if GameSettings.installed(i):
+			ResourceLoader.load_threaded_request((load(GameSettings.CARS[i]) as CarSpec).model_path)
 
 
 func is_car_card(c: Control) -> bool:

@@ -131,6 +131,7 @@ func tell_me() -> void:
 
 static func _clean(info: Dictionary) -> Dictionary:
 	var c := clampi(int(info.car) if info.get("car") is int else 0, 0, GameSettings.CARS.size() - 1)
+	# Kept as sent, so the lobby names the car; rivals.gd drives a stand-in where it is not installed
 	var colours := GameSettings.colours(load(GameSettings.CARS[c])).size()
 	var n := str(info.get("name", "")).left(NAME_LENGTH).strip_escapes().strip_edges().to_upper()
 	return {"name": n if n != "" else "DRIVER", "car": c,

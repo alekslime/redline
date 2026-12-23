@@ -105,6 +105,13 @@ Choose one in the garage: left and right change the car, up and down switch betw
 | LCT 3000 Box Van | rear | 3,000 kg | 3:12.5 |
 | Scania City Bus | rear | 9,500 kg | 3:18.4 |
 
+**The bus is not in the repository.** Its model's licence (Sketchfab Standard) does not allow passing it on, so a fresh copy of the game has 20 cars, and the bus appears only once you build it yourself:
+1. Download "Brisbane City Scania L94UB Bus (RHD) [Free]" from Sketchfab (link in the credits) as glTF binary (`.glb`), and put it in a folder of its own, named `brisbane_city_scania_l94ub_bus_rhd_free.glb`.
+2. In the project folder: `python tools/build_cars.py <that folder> scania_bus`, then `python tools/make_liveries.py bus`.
+3. Open the project in Godot once, so it imports the new files.
+
+`models/cars/scania_bus/` and `liveries/bus_*.webp` are in `.gitignore`, so they stay on your computer. Online, a player without the bus sees one who drives it in the lorry.
+
 On the race screen opponents drive your car, cars of your class, or all cars.
 
 ## Making things
