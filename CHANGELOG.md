@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-24, step 40: weather that changes during a race
+- **Weather changes**, a card on the race screen: in a race the weather can turn, some time between a fifth and half of the way. A dry sky (clear or overcast) clouds over in about 70 s, then it rains, and the road gets wet over 150 s. Rain stops in about 35 s, and the road dries over 5 minutes. The time of day stays; snow stays snow. Grip, spray, sounds, the road's shine and the headlights follow, for every car, and the computer drivers plan their speeds again as the road changes. "Rain is coming", "Full wet", "The rain is stopping" and "The track is dry" are announced. A lap that goes from a dry road to a wet one is no record. Starting again, or going back to the menus, brings back the weather you chose. Not in practice or the time trial (they keep their weather for the records), and not online, where two computers would disagree on the grip. Amounts are exported in `weather_change.gd`.
+- Checked: dry to rain and rain to dry in a race with three opponents, the computer driving your car: the road went from dry to fully wet and back in steps, your car and the opponents followed, nobody left the road because of it, and starting again brought the chosen weather back.
+
 ## 2026-12-24, step 39: the game quits without crashing
 - Godot crashed every time the game quit (exit code 139), and the tools that run the game had to be judged by what they printed. The cause: a lambda connected to `Input.joy_connection_changed`. `Input` outlives every script, so the lambda was still there when the scripts were freed. It is a method now, which Godot disconnects by itself.
 - The cars prepared in the background (`car_parts.gd`) made Godot hang or crash when it shut down in the middle of one. Closing the window or choosing Quit now asks that work to stop, lets frames run until it has, then quits. Tools that run the game skip the preparation; `grid_time.gd` starts it itself.

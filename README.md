@@ -13,7 +13,7 @@
 ## What is in it
 - **Two circuits**: Silverstone (2024 layout) and Suzuka (2001 layout, with the bridge where the track crosses itself).
 - **21 cars** in three classes, from DTM and GT3 cars to a Smart, a Twingo, a lorry and a city bus. Each has its own engine sound, colours and a race livery.
-- **Time and weather**: midday, golden hour and night, each clear, overcast, in rain or in snow. Wet and snowy roads have less grip, rain throws spray, and at night the floodlights and headlamps come on.
+- **Time and weather**: midday, golden hour and night, each clear, overcast, in rain or in snow. Wet and snowy roads have less grip, rain throws spray, and at night the floodlights and headlamps come on. In a race the weather can change: rain comes and the road gets wet, or it stops and the road dries.
 - **Opponents** on three levels, in your car, your class or all cars.
 - **Championship** over several rounds, **time trial** with medals for every car, track and weather, and a ghost of your best lap.
 - **Qualifying** for your place on the grid, **track limits** with warnings and time penalties, and **replays** of every race from the cinematic camera.

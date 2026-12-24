@@ -70,3 +70,6 @@ The graphics quality setting (low, medium, high, ultra) started with step 1 (sha
 - [x] Git LFS for models, pictures, sounds and fonts (2026-12-23)
 - [x] Qualifying, track limits, replays, gamepad vibration, checks before a commit (2026-12-23)
 - [x] Online: soft contact between cars, and joining without opening a port by hand (UPnP; a virtual LAN when the router refuses) (2026-12-23)
+- [x] Weather that changes during a race (2026-12-24)
+- [ ] Tyre wear and pit stops (when the user says so)
+- [ ] A third circuit
