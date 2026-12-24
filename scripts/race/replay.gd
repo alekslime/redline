@@ -15,6 +15,10 @@ var circuit: Circuit             ## game.gd sets it
 var recording := false
 var playing := false
 var clock := 0.0                 ## seconds into the replay while playing
+var paused := false              ## the cars stand still, the camera goes on
+var speed := 1.0                 ## 0.25 to 2; time itself runs at this speed while playing (Engine.time_scale)
+
+const SPEEDS: Array[float] = [0.25, 0.5, 1.0, 2.0]
 
 var _times := PackedFloat32Array()     # seconds since recording began, one per frame
 var _frames: Array = []                # one Array[PackedFloat32Array] per frame: a state per car
@@ -22,6 +26,47 @@ var _step := 0
 var _rec_clock := 0.0
 var _next := 0                         # the next frame to hand out while playing
 var _kept := {}                        # car -> [driver, collision layer, collision mask] from before playing
+
+
+func start_time() -> float:
+	return _times[0] if has_any() else 0.0
+
+
+func end_time() -> float:
+	return _times[-1] if has_any() else 0.0
+
+
+## Jumps to `t` seconds (the replay's own clock): every car is put where it was then.
+func seek(t: float) -> void:
+	if not playing:
+		return
+	clock = clampf(t, _times[0], _times[-1])
+	_next = _times.bsearch(clock)
+	var at := clampi(_next - 1, 0, _frames.size() - 1)
+	var states: Array = _frames[at]
+	for i in mini(states.size(), cars.size()):
+		var c := cars[i]
+		var s: PackedFloat32Array = states[i]
+		if is_instance_valid(c) and not s.is_empty() and c.driver is ReplayDriver:
+			(c.driver as ReplayDriver).take(s)
+			# Put there at once, not pulled across the track
+			c.global_transform = Transform3D(Basis(Quaternion(s[4], s[5], s[6], s[7]).normalized()), Vector3(s[1], s[2], s[3]))
+			c.linear_velocity = Vector3(s[8], s[9], s[10])
+			c.reset_physics_interpolation()
+
+
+func set_paused(on: bool) -> void:
+	paused = on
+	for c in _kept:
+		if is_instance_valid(c):
+			c.freeze = on
+
+
+## One step faster (+1) or slower (-1) along SPEEDS.
+func change_speed(step: int) -> void:
+	var i := clampi(SPEEDS.find(speed) + step, 0, SPEEDS.size() - 1)
+	speed = SPEEDS[i]
+	Engine.time_scale = speed
 
 
 func has_any() -> bool:
@@ -69,6 +114,9 @@ func stop() -> void:
 	if not playing:
 		return
 	playing = false
+	set_paused(false)
+	speed = 1.0
+	Engine.time_scale = 1.0
 	for c: Car in _kept:
 		if is_instance_valid(c):
 			c.driver = _kept[c][0]
@@ -110,6 +158,8 @@ func _record(delta: float) -> void:
 
 
 func _play(delta: float) -> void:
+	if paused:
+		return
 	clock += delta
 	while _next < _times.size() and _times[_next] <= clock:
 		var states: Array = _frames[_next]

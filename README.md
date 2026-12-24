@@ -16,7 +16,7 @@
 - **Time and weather**: midday, golden hour and night, each clear, overcast, in rain or in snow. Wet and snowy roads have less grip, rain throws spray, and at night the floodlights and headlamps come on. In a race the weather can change: rain comes and the road gets wet, or it stops and the road dries.
 - **Opponents** on three levels, in your car, your class or all cars.
 - **Championship** over several rounds, **time trial** with medals for every car, track and weather, and a ghost of your best lap.
-- **Qualifying** for your place on the grid, **track limits** with warnings and time penalties, and **replays** of every race from the cinematic camera.
+- **Qualifying** for your place on the grid, **track limits** with warnings and time penalties, and **replays** of every race from the cinematic camera, with pause, rewind and slow motion.
 - **Split screen** for two on one computer, with keyboard or gamepads, and **online** races over the network.
 - **Sound** beside the engines: tyres on asphalt, kerbs, grass, gravel and snow, wind, spray, turbos and gearboxes, recorded crashes, a crowd in the grandstands, rain, thunder, birds and crickets. Four volume sliders.
 - **Photo mode** in the pause menu, and **gamepad vibration**.

@@ -5,6 +5,8 @@ extends Control
 ## Drawing numbers are pixels of the 1672x941 design, scaled like the other HUD parts.
 
 var clock: LapClock
+var limits: TrackLimits           ## the track limits row: set with `car` (game.gd does)
+var car: Car
 @export var ghost: GhostCar
 @export var scale_factor := 648.0 / 941.0
 
@@ -80,6 +82,25 @@ func _draw() -> void:
 		y += 34.0
 	if ghost and ghost.gap_known:
 		_gap_row(y)
+		y += 34.0
+	_limits_row(y)
+
+
+## Once you have cut: warnings left in a race, or the seconds added, red once they cost time. Outside a race a cut
+## only spoils the lap, which the lap time already shows.
+func _limits_row(y: float) -> void:
+	if limits == null or car == null or clock.laps <= 0:
+		return
+	var n := limits.cuts_of(car)
+	if n == 0:
+		return
+	var penalty := limits.penalty_of(car)
+	draw_colored_polygon(UiStyle.slanted(Rect2(0, y, W, 30)), UiStyle.slab(0.55))
+	draw_colored_polygon(UiStyle.slanted(Rect2(0, y, 13, 30)), UiStyle.RED_LIT if penalty > 0.0 else UiStyle.dim(0.7))
+	draw_string(_med, Vector2(22, y + 22), "LIMITS", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UiStyle.dim(0.75))
+	var text := "+%d s" % roundi(penalty) if penalty > 0.0 else "warning %d / %d" % [n, limits.warnings]
+	draw_string(_med, Vector2(100, y + 22), text, HORIZONTAL_ALIGNMENT_RIGHT, W - 122.0, 20,
+			UiStyle.RED_LIT if penalty > 0.0 else UiStyle.WHITE)
 
 
 ## The three bars under the running time, and the last sector against the best at the top right.

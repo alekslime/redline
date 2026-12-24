@@ -12,6 +12,7 @@ signal resume_requested
 signal restart_requested
 signal main_menu_requested
 signal quit_requested                      ## game.gd quits once background work is done
+signal grid_accepted                       ## the qualifying screen's START RACE (or Esc)
 signal replay_requested                    ## the results screen's REPLAY
 signal track_chosen                       ## GameSettings.track changed: the world has to be built again
 signal round_called                       ## the next race of the championship
@@ -20,7 +21,7 @@ signal look_previewed(index: int)           ## shown behind the menu, not chosen
 signal paint_previewed(index: int)
 signal car_previewed(index: int)            ## index into GameSettings.CARS
 
-enum View { NONE, MAIN, CONDITIONS, GARAGE, PAUSE, SETTINGS, RESULTS, PHOTO, ONLINE, LOBBY, WEATHER, CHAMPIONSHIP }
+enum View { NONE, MAIN, CONDITIONS, GARAGE, PAUSE, SETTINGS, RESULTS, PHOTO, ONLINE, LOBBY, WEATHER, CHAMPIONSHIP, GRID }
 
 @export var car: Car:
 	set(value):
@@ -311,6 +312,19 @@ func show_results(lap_times: Array[float], total: float, again := false) -> void
 		Championship.score(names)
 
 
+## After qualifying: the grid in order with everybody's lap, yours marked. `rows` as ResultTable.show_rows().
+func show_grid(rows: Array, head: String) -> void:
+	_table.show_rows(rows)
+	_open(View.GRID, head, "QUALIFYING      %s      %s" % [car.spec.label.to_upper(), GameSettings.LOOK_NAMES[GameSettings.look].to_upper()],
+			[["START RACE", _accept_grid]])
+
+
+func _accept_grid() -> void:
+	_close()
+	show_cover("Getting the cars ready")
+	grid_accepted.emit()
+
+
 func _with_replay(buttons: Array) -> Array:
 	return [["REPLAY", replay_requested.emit]] + buttons if replay and replay.has_any() else buttons
 
@@ -405,6 +419,8 @@ func _input(event: InputEvent) -> void:
 				show_main()
 			View.RESULTS:
 				_to_main()
+			View.GRID:
+				_accept_grid()
 			View.ONLINE:
 				_leave_online()
 			View.GARAGE:
@@ -488,9 +504,9 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 	_sub.text = sub
 	_sub.position.y = 148.0 if view == View.MAIN else 114.0
 	_list.position.y = 218.0 if view == View.MAIN else 178.0
-	if view == View.RESULTS:
+	if view == View.RESULTS or view == View.GRID:
 		_list.position.y = _table.position.y + _table.size.y + 18.0
-	_table.visible = view == View.RESULTS or (view == View.CHAMPIONSHIP and Championship.running)
+	_table.visible = view == View.RESULTS or view == View.GRID or (view == View.CHAMPIONSHIP and Championship.running)
 	_table.position = Vector2(430.0, 160.0) if view == View.CHAMPIONSHIP else Vector2(MARGIN, 160.0)
 	_season.visible = view == View.CHAMPIONSHIP
 	_settings.visible = view == View.SETTINGS

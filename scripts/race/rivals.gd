@@ -269,16 +269,23 @@ func _choose_cars(count: int) -> Array[CarSpec]:
 	return out
 
 
-## The lap each opponent would set in qualifying, in the order of the grid: the computer's measured lap with that
-## car here (lap_targets.gd), slower by its driver's skill (pace_to_skill), and a little luck.
-func predicted_laps(road: String) -> Array[float]:
-	var out: Array[float] = []
+## The opponents' qualifying, in the order of the grid: [name, lap, car] each. A lap is the computer's measured
+## lap with that car here (lap_targets.gd), slower by its driver's skill (pace_to_skill), with a little luck. The
+## laps are sorted and handed out front to back, as the grid puts the faster drivers in front anyway.
+func predicted_laps(road: String) -> Array:
+	var laps: Array[float] = []
+	var who: Array = []
 	for r in field:
 		if r.driver == null or r.remote:
 			continue
 		var times := LapTargets.times(circuit.spec, r.car.spec.resource_path, road)
 		var base: float = times[0] if not times.is_empty() else r.car.spec.lap_seconds
-		out.append(base * pow(maxf(r.driver.skill, 0.3), -1.0 / pace_to_skill) * randf_range(0.996, 1.008))
+		laps.append(base * pow(maxf(r.driver.skill, 0.3), -1.0 / pace_to_skill) * randf_range(0.996, 1.008))
+		who.append([r.name, r.car.spec.label])
+	laps.sort()
+	var out: Array = []
+	for i in who.size():
+		out.append([who[i][0], laps[i], who[i][1]])
 	return out
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-24, step 41: the qualifying grid, track limits on the HUD, replay controls, faster lap measuring
+- After qualifying a screen shows the grid in order, everybody's lap and car, with your row marked, and START RACE. The opponents' laps are handed out fastest first, so the table is the order you start in.
+- Track limits on the HUD: after your first cut a LIMITS row under the lap times says "warning 1 / 2", and turns red with "+5 s" once cuts cost time. Only in a race.
+- Replay controls: Space pauses (the cars stand still, the camera goes on), the arrows left and right jump 5 seconds, up and down change the speed (a quarter, half, normal, double), C changes the camera and B asks for another shot as before. A bar along the bottom shows the time, the speed and the keys.
+- `tools/measure_all.py` measures the laps of every car, circuit and weather on all cores at once and writes them into the game; one car took 2 minutes instead of 9.5. GitHub now checks on every push that every script compiles with Godot 4.8, without downloading the LFS files.
+- Checked: qualifying with the computer driving to P1, the screen in order, START RACE to the lights from the right place; a replay paused, sent back 5 s, at half speed and to the end, after which the speed and the cars were as before.
+
 ## 2026-12-24, step 40: weather that changes during a race
 - **Weather changes**, a card on the race screen: in a race the weather can turn, some time between a fifth and half of the way. A dry sky (clear or overcast) clouds over in about 70 s, then it rains, and the road gets wet over 150 s. Rain stops in about 35 s, and the road dries over 5 minutes. The time of day stays; snow stays snow. Grip, spray, sounds, the road's shine and the headlights follow, for every car, and the computer drivers plan their speeds again as the road changes. "Rain is coming", "Full wet", "The rain is stopping" and "The track is dry" are announced. A lap that goes from a dry road to a wet one is no record. Starting again, or going back to the menus, brings back the weather you chose. Not in practice or the time trial (they keep their weather for the records), and not online, where two computers would disagree on the grip. Amounts are exported in `weather_change.gd`.
 - Checked: dry to rain and rain to dry in a race with three opponents, the computer driving your car: the road went from dry to fully wet and back in steps, your car and the opponents followed, nobody left the road because of it, and starting again brought the chosen weather back.

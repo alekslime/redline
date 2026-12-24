@@ -41,6 +41,15 @@ func show_order(rivals: Rivals, limits: TrackLimits = null) -> void:
 	queue_redraw()
 
 
+## Any order of drivers: rows of [name, time or gap, is it you, car]. The qualifying screen uses it.
+func show_rows(rows: Array) -> void:
+	_order = rows
+	_plate = false
+	_mixed = _order.any(func(row: Array) -> bool: return row[3] != _order[0][3])
+	size = Vector2(W_CARS if _mixed else W, _order.size() * ROW + 4.0)
+	queue_redraw()
+
+
 ## The table of the championship; see Championship.table().
 func show_points(rows: Array) -> void:
 	_order = rows.map(func(r: Array) -> Array: return [r[0], "%d" % r[1], r[3], "+%d" % r[2]])

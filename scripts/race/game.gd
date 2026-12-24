@@ -177,6 +177,8 @@ func _ready() -> void:
 		add_child(limits)
 		limits.watch(car, clock)
 		race.limits = limits
+		_lap_panel.limits = limits
+		_lap_panel.car = car
 		replay = Replay.new()
 		replay.circuit = circuit
 		add_child(replay)
@@ -185,6 +187,11 @@ func _ready() -> void:
 			replay.stop_recording()
 			_last_results = [times, total])
 		replay.ended.connect(_replay_ended)
+		var bar_layer := CanvasLayer.new()          # not in the HUD: that is hidden during a replay
+		add_child(bar_layer)
+		var bar := ReplayBar.new()
+		bar.replay = replay
+		bar_layer.add_child(bar)
 		weather = WeatherChange.new()
 		weather.atmosphere = atmosphere
 		weather.race = race
@@ -552,10 +559,24 @@ func _apply_look() -> void:
 ## Somebody is using the menus: the cars being prepared in the background wait a moment (car_parts.gd).
 ## From the window, as the menus take their keys before this node would see them.
 func _on_window_input(event: InputEvent) -> void:
-	if replay and replay.playing and event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		replay.stop()
-		return
+	if replay and replay.playing:
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			replay.stop()
+			return
+		var key := event as InputEventKey
+		if key and key.pressed and not key.echo:
+			match key.keycode:
+				KEY_SPACE:
+					replay.set_paused(not replay.paused)
+				KEY_LEFT:
+					replay.seek(replay.clock - 5.0)
+				KEY_RIGHT:
+					replay.seek(replay.clock + 5.0)
+				KEY_UP:
+					replay.change_speed(1)
+				KEY_DOWN:
+					replay.change_speed(-1)
 	if event.is_pressed() and not event.is_echo() and (event is InputEventKey or event is InputEventJoypadButton
 			or event is InputEventMouseButton):
 		CarParts.hold()
@@ -630,8 +651,7 @@ func _play_replay() -> void:
 	hud.visible = false
 	if not two.is_empty():
 		two.hud.visible = false
-	_announce("Replay: Esc to stop, B for another shot", -1)
-	replay.play()
+	replay.play()            # the bar along the bottom (replay_bar.gd) shows the keys
 
 
 func _replay_ended() -> void:
@@ -695,14 +715,27 @@ func _qualify(mine: int) -> int:
 		return -1                     # the new start has these connected again
 	clock.lap_completed.disconnect(_on_qualifying_lap)
 	limits.cut.disconnect(_on_qualifying_cut)
-	var slot := predicted.filter(func(t: float) -> bool: return t < _q_best).size()
-	_announce("Qualified P%d" % (slot + 1) if _q_best < INF else "No lap: you start last", -1)
-	await get_tree().create_timer(2.5).timeout
-	if mine != _session:
-		return -1
-	menu.show_cover("Getting the cars ready")
+	var slot := predicted.filter(func(p: Array) -> bool: return p[1] < _q_best).size()
 	race.stop()
 	_hold(true)
+	# The grid with everybody's lap; START RACE goes on
+	var rows: Array = []
+	for i in predicted.size() + 1:
+		if i == slot:
+			rows.append(["YOU", Circuit.format_time(_q_best) if _q_best < INF else "no lap", true, car.spec.label])
+		var k := i if i < slot else i - 1
+		if i != slot:
+			rows.append([predicted[k][0], Circuit.format_time(predicted[k][1]), false, predicted[k][2]])
+	var accepted := [false]
+	var on_accept := func() -> void: accepted[0] = true
+	menu.grid_accepted.connect(on_accept, CONNECT_ONE_SHOT)
+	menu.show_grid(rows, "QUALIFIED P%d" % (slot + 1) if _q_best < INF else "NO LAP: YOU START LAST")
+	while not accepted[0] and mine == _session:
+		await get_tree().process_frame
+	if menu.grid_accepted.is_connected(on_accept):
+		menu.grid_accepted.disconnect(on_accept)
+	if mine != _session:
+		return -1
 	return slot
 
 
@@ -937,6 +970,9 @@ func _add_player_two() -> void:
 	(parts.standings as StandingsPanel).rows = SPLIT_ROWS
 	race.set_players([car, c] as Array[Car], [clock, k] as Array[LapClock])
 	limits.watch(c, k)
+	if parts.get("laps"):
+		(parts.laps as LapPanel).limits = limits
+		(parts.laps as LapPanel).car = c
 	rivals.players = [car, c] as Array[Car]
 	rivals.cameras = [cam, film] as Array[Camera3D]
 	_apply_look()
