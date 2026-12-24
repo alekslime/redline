@@ -11,6 +11,7 @@ const RISKY_GAP := 1.75       ## the same during a risky move: that close, they 
 const RISKY_SPEED := 1.22     ## how much too fast it goes into a corner then
 const FAR_POINTS := 24        ## a car more points of the line away than this (118 m) does not matter yet
 const WHITE_LINE := 1.2       ## middle of the car stays this far inside the white line
+const WET_BRAKING := 0.85     ## on a wet road the cars stop shorter than their cornering grip says (measured); planned with this share
 
 var skill := 1.0              ## 1 = uses all the grip there is; 0.9 = brakes earlier and corners slower
 var nerve := 0.5              ## 0 = careful, 1 = close behind and often a risky move
@@ -220,7 +221,7 @@ func _plan_speeds() -> void:
 	var n := _line.size()
 	var grip := Circuit.grip_on(Circuit.FEEL["asph"], _car.wetness, _car.snow) * skill
 	var corner := _car.spec.corner_accel * grip
-	var slow := _car.spec.brake_accel * grip
+	var slow := (_car.spec.driver_brake if _car.spec.driver_brake > 0.0 else _car.spec.brake_accel) * grip * lerpf(1.0, WET_BRAKING, _car.wetness)
 	_speeds.resize(n)
 	_bends.resize(n)
 	for i in n:
@@ -229,4 +230,9 @@ func _plan_speeds() -> void:
 	for k in 2 * n:              # twice around, as the braking for turn one starts on the lap before
 		var i := posmod(-k, n)
 		var next := _speeds[(i + 1) % n]
-		_speeds[i] = minf(_speeds[i], sqrt(next * next + 2.0 * slow * _line[i].distance_to(_line[(i + 1) % n])))
+		var step := _line[i].distance_to(_line[(i + 1) % n])
+		# Downhill a car stops more slowly, uphill sooner: gravity along the road (Suzuka's last chicane lies on a
+		# 5 % slope, and in the rain that is a fifth of the braking)
+		var climb := (_line[(i + 1) % n].y - _line[i].y) / maxf(step, 0.1)
+		var brake := maxf(slow + 9.8 * climb, slow * 0.4)
+		_speeds[i] = minf(_speeds[i], sqrt(next * next + 2.0 * brake * step))

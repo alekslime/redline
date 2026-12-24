@@ -6,7 +6,7 @@ road material from above into a picture, walks along it and measures the road's 
 step. Where the circuit crosses itself on the bridge the measure is too wide, and the walk keeps going straight.
 A list of points round the circuit (WAY) picks the right branch where the east course joins.
 Heights come from the road triangles under each point, taking the level nearest the previous one."""
-import json, struct, math, sys
+import json, struct, math, sys, os
 from PIL import Image, ImageDraw
 
 ROAD = ("282_69", "282_64", "road_patch")     # the asphalt, its part with the grid boxes, and the pieces tools/fix_suzuka.py put back
@@ -147,16 +147,37 @@ def normals(x, z):
     for i in range(n):
         dx, dz = x[(i + 1) % n] - x[i - 1], z[(i + 1) % n] - z[i - 1]; l = math.hypot(dx, dz); r.append((-dz / l, dx / l))
     return r
+def edges(x, z, nr, w):
+    """Where the asphalt really is along each normal, as [left, right] in metres from the smoothed middle (left
+    negative). The smoothing pulls the middle across the inside of tight bends, so the road is not w/2 to either
+    side there. The interval nearest the middle is taken, and never wider than the measured width: at the bridge
+    the road below shows in the picture too."""
+    out = []
+    for i in range(len(x)):
+        on = [t * 0.25 for t in range(-120, 121) if road(x[i] + nr[i][0] * t * 0.25, z[i] + nr[i][1] * t * 0.25)]
+        if not on:
+            out.append((-w[i] / 2, w[i] / 2)); continue
+        runs, a = [], on[0]
+        for b, c in zip(on, on[1:] + [None]):
+            if c is None or c - b > 0.3: runs.append((a, b)); a = c
+        a, b = min(runs, key=lambda r: 0 if r[0] <= 0 <= r[1] else min(abs(r[0]), abs(r[1])))
+        out.append((max(a, -w[i] / 2 - 1.0), min(b, w[i] / 2 + 1.0)))
+    return out
+
 e = None
 for n, it in ((N // 8, 6000), (N // 4, 4000), (N // 2, 3000), (N, 3000)):
     x, z, w = pick(Xs, n), pick(Zs, n), pick(Ws, n); nr = normals(x, z)
+    ed = edges(x, z, nr, w)
+    lo = [ed[i][0] + EDGE + MARGIN for i in range(n)]; hi = [ed[i][1] - EDGE - MARGIN for i in range(n)]
+    for i in range(n):
+        if lo[i] > hi[i]: lo[i] = hi[i] = (ed[i][0] + ed[i][1]) / 2
     e = [0.] * n if e is None else [e[int(i * len(e) / n) % len(e)] for i in range(n)]
     px_, pz_ = [x[i] + nr[i][0] * e[i] for i in range(n)], [z[i] + nr[i][1] * e[i] for i in range(n)]
     for s in range(it):
         for i in range(n):
             a, b, c, dd = i - 2, i - 1, (i + 1) % n, (i + 2) % n
             gx = px_[a] - 4 * px_[b] + 6 * px_[i] - 4 * px_[c] + px_[dd]; gz = pz_[a] - 4 * pz_[b] + 6 * pz_[i] - 4 * pz_[c] + pz_[dd]
-            lim = max(w[i] / 2 - EDGE - MARGIN, 0.0); v = max(-lim, min(lim, e[i] - 1.5 * (gx * nr[i][0] + gz * nr[i][1]) / 6))
+            v = max(lo[i], min(hi[i], e[i] - 1.5 * (gx * nr[i][0] + gz * nr[i][1]) / 6))
             e[i] = v; px_[i] = x[i] + nr[i][0] * v; pz_[i] = z[i] + nr[i][1] * v
 y = pick(Ys, N)
 cur = []
@@ -170,7 +191,7 @@ for i in range(N):
     hs = heights(px_[i], pz_[i]); prev = yy[-1] if yy else y[i]
     yy.append(min(hs, key=lambda h: abs(h - y[i])) if hs else y[i])
 fmt = lambda v: ",".join("%.2f" % a for a in v)
-open("tracks/suzuka_line.gd", "w").write('''extends RefCounted
+open("tracks/suzuka_line.gd", "w", newline="\n").write('''extends RefCounted
 ## Racing line of the Suzuka model, one point every ~5 m, in the model's own world coordinates.
 ## Point 0 is on the pit straight; the list runs in racing direction.
 ## Made by tools/make_line_suzuka.py from the edges of the asphalt; never change the numbers by hand.
@@ -194,5 +215,5 @@ static func room() -> PackedVector2Array:
 	for i in range(0, ROOM.size(), 2):
 		r.append(Vector2(ROOM[i], ROOM[i + 1]))
 	return r
-''' % (fmt(v for i in range(N) for v in (px_[i], yy[i], pz_[i])), fmt(v for i in range(N) for v in (min(w[i] / 2 - EDGE + e[i], ROOM_MAX), min(w[i] / 2 - EDGE - e[i], ROOM_MAX)))))
-open(sys.argv[1] if len(sys.argv) > 1 else "/dev/null", "w").write(json.dumps({"walk": C, "line": [(px_[i], yy[i], pz_[i]) for i in range(N)]}))
+''' % (fmt(v for i in range(N) for v in (px_[i], yy[i], pz_[i])), fmt(v for i in range(N) for v in (min(max(e[i] - ed[i][0] - EDGE, 0.0), ROOM_MAX), min(max(ed[i][1] - e[i] - EDGE, 0.0), ROOM_MAX)))))
+open(sys.argv[1] if len(sys.argv) > 1 else os.devnull, "w").write(json.dumps({"walk": C, "line": [(px_[i], yy[i], pz_[i]) for i in range(N)]}))

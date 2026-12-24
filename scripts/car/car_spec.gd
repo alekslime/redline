@@ -118,6 +118,9 @@ extends Resource
 @export_group("Grip & Suspension")
 @export var corner_accel := 18.0              ## m/s² this car holds in a corner on dry asphalt; computer drivers plan with it
 @export var brake_accel := 4.3               ## the same for braking
+## Computer drivers plan their braking with this instead, when it is set: for a car that really stops shorter
+## than brake_accel says (the garage keeps showing brake_accel).
+@export var driver_brake := 0.0
 @export var front_grip := 2.4              ## keep grip BELOW the tip-over limit; front > rear = understeer
 @export var rear_grip := 2.3
 @export var suspension_stiffness := 60.0

@@ -58,6 +58,7 @@ min_steer = 0.08
 steer_fade_speed = 56.0
 corner_accel = 14.0
 brake_accel = 3.9
+driver_brake = 3.4
 front_grip = 1.85
 rear_grip = 1.95
 suspension_stiffness = 70.0

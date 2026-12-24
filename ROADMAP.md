@@ -21,7 +21,7 @@
 - [x] A second circuit: Suzuka (2001 layout), chosen on the race screen
 - [x] Sector times in the lap panel
 - [x] Best sectors kept on disk with the best lap
-- [ ] Suzuka in the rain: the Porsche and the Challenger driven by the computer run wide out of the chicane before the last corner (on the grass, then back)
+- [x] Suzuka in the rain: the Porsche and the Challenger driven by the computer run wide out of the chicane before the last corner (on the grass, then back). Fixed for all cars: braking planned with the slope and less grip in the wet (2026-12-23)
 - [x] Split screen for two players, gamepads (2026-12-18)
 - [x] Online play: host or join by address (2026-12-18)
 - [ ] Online: soft contact between cars, computer opponents, joining over the internet without opening a port
