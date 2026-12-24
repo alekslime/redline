@@ -69,6 +69,18 @@ func change_speed(step: int) -> void:
 	Engine.time_scale = speed
 
 
+## The car's recorded states just before and after `t`: [before, after], either may be empty.
+func around(car_index: int, t: float) -> Array:
+	var k := _times.bsearch(t, false)       # the first state after t
+	var a := PackedFloat32Array()
+	var b := PackedFloat32Array()
+	if k > 0 and car_index < _frames[k - 1].size():
+		a = _frames[k - 1][car_index]
+	if k < _frames.size() and car_index < _frames[k].size():
+		b = _frames[k][car_index]
+	return [a, b]
+
+
 func has_any() -> bool:
 	return _times.size() > 30
 
@@ -104,6 +116,7 @@ func play() -> void:
 		_kept[c] = [c.driver, c.collision_layer, c.collision_mask]
 		var d := ReplayDriver.new(c, circuit)
 		d.replay = self
+		d.slot = cars.find(c)
 		c.driver = d
 		c.held = false
 		c.collision_layer = 0              # a replay that drifts a little must not make crashes of its own
@@ -124,6 +137,10 @@ func stop() -> void:
 			c.collision_mask = _kept[c][2]
 	_kept.clear()
 	ended.emit()
+
+
+func _ready() -> void:
+	process_physics_priority = -100     # the clock moves on before any car is placed (replay_driver.gd)
 
 
 func _physics_process(delta: float) -> void:

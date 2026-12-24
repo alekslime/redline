@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-24, step 42: exact replays
+- Replay cars used to be pulled towards their recorded places like online cars, and could drift up to 1.75 m from where they really were. Now each car is put exactly where it was, between the two recorded moments around the replay's clock; the pedals and wheel still come from the recording, so engines, lights and smoke behave as before.
+- The replay's clock moves on before any car is placed, and each car is placed one physics step back, so the step itself carries it to the right spot. Before, cars placed after the clock were one step ahead (their speed times 1/60 s, 0.7 m at 150 km/h).
+- Checked over a whole race of 4 cars: every car within 5 cm of its recording, 4 mm on average. Pause, 5 s back, half speed and the end still work.
+
 ## 2026-12-24, step 41: the qualifying grid, track limits on the HUD, replay controls, faster lap measuring
 - After qualifying a screen shows the grid in order, everybody's lap and car, with your row marked, and START RACE. The opponents' laps are handed out fastest first, so the table is the order you start in.
 - Track limits on the HUD: after your first cut a LIMITS row under the lap times says "warning 1 / 2", and turns red with "+5 s" once cuts cost time. Only in a race.
