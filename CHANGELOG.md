@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-24, step 39: the game quits without crashing
+- Godot crashed every time the game quit (exit code 139), and the tools that run the game had to be judged by what they printed. The cause: a lambda connected to `Input.joy_connection_changed`. `Input` outlives every script, so the lambda was still there when the scripts were freed. It is a method now, which Godot disconnects by itself.
+- The cars prepared in the background (`car_parts.gd`) made Godot hang or crash when it shut down in the middle of one. Closing the window or choosing Quit now asks that work to stop, lets frames run until it has, then quits. Tools that run the game skip the preparation; `grid_time.gd` starts it itself.
+- `tools/check.sh` now wants a clean exit as well as the verdict. Checked: the game, `check_scripts.gd`, `physics_check.gd`, `off_road.gd` and `check_line.gd` all exit with 0; closing while cars are being prepared too, three times each.
+
 ## 2026-12-23, step 38: qualifying, track limits, replays, vibration, and a cleaner repository
 - **Qualifying**: a card on the race screen. Before a race with opponents you drive three laps alone (the first from the grid). Your best lap without a cut is put among the laps the opponents would set: their measured lap on this circuit in this weather, slower by their skill, and a little luck. That decides your place on the grid. One player only, and not online.
 - **Track limits** (`track_limits.gd`): a cut is all four wheels off the asphalt and kerbs for 0.3 s above 36 km/h, but not after a crash. A lap with a cut never counts as a best lap. In a race the first two cuts are warnings, and every cut after them adds 5 s at the finish, shown in the results. Only people are judged: the computer's trips off the road are mistakes, not cuts.

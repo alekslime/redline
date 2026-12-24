@@ -10,14 +10,13 @@ trap 'rm -rf "$HOME_FOR_CHECK"' EXIT
 export APPDATA="$HOME_FOR_CHECK" XDG_DATA_HOME="$HOME_FOR_CHECK"
 
 quiet() { grep -v -i -E "gltf|_parse_materials|^$|^Godot Engine"; }
-# The verdict is read from what is printed, not from the exit code: Godot 4.7.2 can crash while it quits
-# after loading the game, which says nothing about the check.
-out="$("$GODOT" --headless --path . -s tools/check_scripts.gd 2>&1 | quiet)"
-echo "$out"
+# A check passes when it prints its verdict and Godot exits with 0: a crash on the way out is a failure too.
 failed=0
-echo "$out" | grep -q "^SCRIPTS OK" || failed=1
-out="$("$GODOT" --headless --fixed-fps 60 --path . -s tools/physics_check.gd "$@" 2>&1 | quiet)"
-echo "$out"
-echo "$out" | grep -q -E "^PHYSICS (OK|BASELINE SAVED)" || failed=1
+out="$("$GODOT" --headless --path . -s tools/check_scripts.gd 2>&1)"; code=$?
+echo "$out" | quiet
+{ [ $code -eq 0 ] && echo "$out" | grep -q "^SCRIPTS OK"; } || { failed=1; echo "(check_scripts exit code $code)"; }
+out="$("$GODOT" --headless --fixed-fps 60 --path . -s tools/physics_check.gd "$@" 2>&1)"; code=$?
+echo "$out" | quiet
+{ [ $code -eq 0 ] && echo "$out" | grep -q -E "^PHYSICS (OK|BASELINE SAVED)"; } || { failed=1; echo "(physics_check exit code $code)"; }
 [ $failed -eq 0 ] && echo "ALL CHECKS PASSED" || echo "CHECKS FAILED"
 exit $failed

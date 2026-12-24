@@ -12,6 +12,8 @@ static var _hung := {}         # spec -> {"tyres": the four tyre boxes, "pieces"
 static var _lock := Mutex.new()            # prepare() fills these on another thread
 static var _models: Array[PackedScene] = []    # kept loaded once prepared, so a race does not load them again
 static var _warming := false
+static var _task := -1                          # the warm-up on WorkerThreadPool
+static var _stopping := false                   # the game is closing: the warm-up ends after the car it is on
 static var _quiet_from := 0                     # msec: prepare() waits until then (see hold())
 
 
@@ -22,7 +24,7 @@ static func hold(seconds := 1.5) -> void:
 
 
 static func _wait_for_quiet() -> void:
-	while Time.get_ticks_msec() < _quiet_from:
+	while Time.get_ticks_msec() < _quiet_from and not _stopping:
 		OS.delay_msec(50)
 
 
@@ -82,9 +84,25 @@ static func warm_up(first: Array[int] = []) -> void:
 	for i in order:
 		if GameSettings.installed(i):
 			specs.append(load(GameSettings.CARS[i]))
-	WorkerThreadPool.add_task(func() -> void:
+	_task = WorkerThreadPool.add_task(func() -> void:
 		for spec in specs:
+			if _stopping:
+				return
 			prepare(spec), false, "prepare cars")
+
+
+## Asks the warm-up to end after the car it is on. Don't wait for it by blocking: reading a mesh on that thread
+## needs the main thread to keep running frames, so both would wait for ever. Let frames run until busy() is false
+## (game.gd does, before it quits); Godot crashes or hangs when it shuts down under a running warm-up.
+static func stop() -> void:
+	_stopping = true
+
+
+static func busy() -> bool:
+	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+	return _task >= 0
 
 
 ## Whether a material name from the car's file means this material.

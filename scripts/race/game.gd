@@ -61,8 +61,11 @@ var _car_shown := 0         # index into GameSettings.CARS; the garage can show 
 func _ready() -> void:
 	GameSettings.load_all()
 	Championship.load_all()
-	# Building a car the first time takes up to 3.5 s; do that for every car while the menus are open
-	CarParts.warm_up(GameSettings.opponent_cars(load(GameSettings.CARS[GameSettings.car])))
+	# Building a car the first time takes up to 3.5 s; do that for every car while the menus are open. Not when
+	# a tool runs the game: it quits at any moment, and builds each car when it needs it anyway.
+	if not _run_by_tool():
+		CarParts.warm_up(GameSettings.opponent_cars(load(GameSettings.CARS[GameSettings.car])))
+	get_tree().auto_accept_quit = false            # closing waits for the warm-up: see _notification()
 	if not get_window().window_input.is_connected(_on_window_input):
 		get_window().window_input.connect(_on_window_input)
 	if GameSettings.mode == GameSettings.Mode.CHAMPIONSHIP:
@@ -73,7 +76,10 @@ func _ready() -> void:
 	if net.called:                     # an online race on another circuit than the one saved here
 		GameSettings.track = net.setup.track
 	GameSettings.setup_inputs()
-	Input.joy_connection_changed.connect(func(_d: int, _c: bool) -> void: GameSettings.setup_inputs())     # who has which gamepad
+	# Who has which gamepad. A method, not a lambda: a lambda left on Input (which outlives every script) made
+	# Godot crash every time it quit.
+	if not Input.joy_connection_changed.is_connected(_on_pads_changed):
+		Input.joy_connection_changed.connect(_on_pads_changed)
 	GameSettings.apply_audio()
 	GameSettings.apply_video(get_tree())
 	var m := MenuSystem.new()
@@ -226,6 +232,7 @@ func _ready() -> void:
 	if race:
 		race.finished.connect(menu.show_results)
 	menu.main_menu_requested.connect(_back_to_main)
+	menu.quit_requested.connect(close_game)
 	menu.track_chosen.connect(_change_track.bind("conditions"))
 	menu.round_called.connect(_start_round)
 	if clock:
@@ -544,6 +551,29 @@ func _on_window_input(event: InputEvent) -> void:
 	if event.is_pressed() and not event.is_echo() and (event is InputEventKey or event is InputEventJoypadButton
 			or event is InputEventMouseButton):
 		CarParts.hold()
+
+
+func _on_pads_changed(_device: int, _connected: bool) -> void:
+	GameSettings.setup_inputs()
+
+
+static func _run_by_tool() -> bool:
+	var args := OS.get_cmdline_args()
+	return "-s" in args or "--script" in args
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		close_game()
+
+
+## Quits once the cars being prepared in the background are done with (CarParts.stop()); the menu's Quit and
+## the window's close button both come here.
+func close_game() -> void:
+	CarParts.stop()
+	while CarParts.busy():
+		await get_tree().process_frame
+	get_tree().quit()
 
 
 func _process(_delta: float) -> void:

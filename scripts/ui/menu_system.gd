@@ -11,6 +11,7 @@ signal start_requested
 signal resume_requested
 signal restart_requested
 signal main_menu_requested
+signal quit_requested                      ## game.gd quits once background work is done
 signal replay_requested                    ## the results screen's REPLAY
 signal track_chosen                       ## GameSettings.track changed: the world has to be built again
 signal round_called                       ## the next race of the championship
@@ -430,7 +431,7 @@ func _to_main() -> void:
 
 
 func _quit() -> void:
-	get_tree().quit()
+	quit_requested.emit()
 
 
 ## The menu steps aside while the game stays paused; game.gd opens photo_mode.gd. Esc comes back here.

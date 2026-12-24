@@ -27,6 +27,7 @@ func _run() -> void:
 	while current_scene == null or current_scene.get("menu") == null:
 		await process_frame
 	var g := current_scene
+	CarParts.warm_up(GameSettings.opponent_cars(load(GameSettings.CARS[GameSettings.car])))    # the game skips it for tools
 	for i in 30:
 		await process_frame
 	if "models=first" in args:
@@ -78,4 +79,7 @@ func _run() -> void:
 		last = now
 	print("G loading %.1f s, then 180 frames in %.1f s (%d slower than 50 ms), longest frame %.0f ms" % [loaded,
 			(Time.get_ticks_msec() - t1) / 1000.0, slow, worst])
+	CarParts.stop()                  # Godot crashes when it shuts down under the warm-up
+	while CarParts.busy():
+		await process_frame
 	quit()
