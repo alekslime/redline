@@ -1,0 +1,41 @@
+# Every push and pull request: every script in scripts/ and tools/ must compile with Godot 4.8 (tools/check_scripts.gd).
+# The models, pictures and sounds in Git LFS are not downloaded, so this costs none of the LFS bandwidth; the
+# driving check (tools/physics_check.gd) needs them and runs on your own computer with tools/check.sh.
+name: checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GODOT_VERSION: 4.8-stable
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Get Godot
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/$GODOT_VERSION
+          file=Godot_v${GODOT_VERSION}_linux.x86_64
+          curl -sSfL -o "$file.zip" "$base/$file.zip"
+          curl -sSfL -o SHA512-SUMS.txt "$base/SHA512-SUMS.txt"
+          grep " $file.zip$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$file.zip"
+          mv "$file" "$RUNNER_TEMP/godot"
+          rm "$file.zip" SHA512-SUMS.txt
+
+      - name: Import the project
+        run: timeout 900 "$RUNNER_TEMP/godot" --headless --path . --import || true
+
+      - name: Every script compiles
+        run: |
+          code=0
+          out="$("$RUNNER_TEMP/godot" --headless --path . -s tools/check_scripts.gd 2>&1)" || code=$?
+          echo "$out" | grep -v -i -E "gltf|_parse_materials|^$" || true
+          echo "exit code $code"
+          [ $code -eq 0 ] && echo "$out" | grep -q "^SCRIPTS OK"
