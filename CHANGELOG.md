@@ -3,6 +3,7 @@
 ## 2026-12-24, step 39: the game quits without crashing
 - Godot crashed every time the game quit (exit code 139), and the tools that run the game had to be judged by what they printed. The cause: a lambda connected to `Input.joy_connection_changed`. `Input` outlives every script, so the lambda was still there when the scripts were freed. It is a method now, which Godot disconnects by itself.
 - The cars prepared in the background (`car_parts.gd`) made Godot hang or crash when it shut down in the middle of one. Closing the window or choosing Quit now asks that work to stop, lets frames run until it has, then quits. Tools that run the game skip the preparation; `grid_time.gd` starts it itself.
+- Godot 4.8 (stable since 2026-12-10) is the version of the project again, everywhere. An editor of 4.7.2 had rewritten 262 import files and `project.godot`; that is undone, and 4.8 only adds three default settings to the import files of the newer cars. The physics baseline is made with 4.8: after 15 s the cars stood at most 10 cm from where 4.7.2 left them, at the same speed, so the lap times stand. Checked with 4.8: all scripts, the physics twice, and four cars in the rain on both circuits, not once off the road.
 - `tools/check.sh` now wants a clean exit as well as the verdict. Checked: the game, `check_scripts.gd`, `physics_check.gd`, `off_road.gd` and `check_line.gd` all exit with 0; closing while cars are being prepared too, three times each.
 
 ## 2026-12-23, step 38: qualifying, track limits, replays, vibration, and a cleaner repository

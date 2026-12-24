@@ -46,7 +46,7 @@ More in [`screenshots/cinematic`](screenshots/cinematic). They are made in the g
 </details>
 
 ## Playing it
-1. Install [Godot](https://godotengine.org/download) 4.8 (the standard version; .NET is not needed). The project is saved with 4.8; 4.7.2 opens and runs it too.
+1. Install [Godot](https://godotengine.org/download) 4.8 (the standard version; .NET is not needed). The project is made with 4.8. An older Godot such as 4.7 runs it too, but rewrites hundreds of import files and stores some car textures differently: don't commit those changes.
    Clone with [Git LFS](https://git-lfs.com) installed (`git lfs install` once): models, pictures and sounds are stored with it.
 2. Open Godot, choose **Import**, and pick `project.godot` in this folder.
 3. Press **F5**, or the play button at the top right.
