@@ -41,14 +41,20 @@ var _touched := false             # the look on screen is not the one chosen any
 
 ## Plans a change for a race of about `race_seconds`, starting from look `index`. Returns false when that look
 ## stays as it is (snow).
-func plan(index: int, race_seconds: float) -> bool:
+## When it starts, in seconds after lights out, for a race of `race_seconds`: somewhere between `earliest` and
+## `latest` of it. The host picks it online and sends it, so every computer changes at the same moment.
+func pick_start(race_seconds: float) -> float:
+	return race_seconds * randf_range(earliest, latest)
+
+
+func plan(index: int, race_seconds: float, start := -1.0) -> bool:
 	stop()
 	if not NEXT.has(index):
 		return false
 	_from = load(Atmosphere.LOOKS[index])
 	_to = load(Atmosphere.LOOKS[NEXT[index]])
 	_mix = _from.duplicate()
-	_start = race_seconds * randf_range(earliest, latest)
+	_start = start if start >= 0.0 else pick_start(race_seconds)
 	_t = 0.0
 	_wait = 0.0
 	_active = true

@@ -15,14 +15,16 @@ signal router_answered                    ## `public_address` is known, or the r
 
 const PORT := 24680                       ## UDP; hosting asks the router to open it (UPnP), or the host opens it by hand
 const MOST := 8                           ## players, the host included
-const VERSION := 5                        ## raise it when what is sent changes: different versions can't play together
+const VERSION := 6                        ## raise it when what is sent changes: different versions can't play together
 const NAME_LENGTH := 12
 const STATE_SIZE := 17                    ## numbers in one state: time, place 3, turn 4, speed 3, spin 3, pedals 2, steering
 const SEND_EVERY := 2                     ## physics steps between two states
 const LOAD_PATIENCE := 60.0               ## seconds the others wait for the slowest computer
 
 var people := {}                          ## peer id -> {name, car, paint}; the host is 1
-var setup := {}                           ## the race: track, look, laps (indices into the GameSettings lists)
+## The race: track, look, laps (indices into the GameSettings lists), and weather_at: seconds after lights out
+## the weather starts to change, -1 = it stays.
+var setup := {}
 var grid: Array = []                      ## peer ids in the order of the grid
 var called := false                       ## a race was called and not started yet (the circuit may still be loading)
 var racing := false
@@ -241,20 +243,22 @@ func _on_gone(id: int) -> void:
 
 # ------------------------------------------------------------------ the race
 
-## The host starts a race with what is chosen on the race screen.
-func call_race() -> void:
+## The host starts a race with what is chosen on the race screen. `weather_at`: see `setup`.
+func call_race(weather_at := -1.0) -> void:
 	var order: Array = people.keys()
 	order.shuffle()
 	_ready_ids = {}
 	_patience = LOAD_PATIENCE
-	_call.rpc({"track": GameSettings.track, "look": GameSettings.look, "laps": GameSettings.race_length}, order)
+	_call.rpc({"track": GameSettings.track, "look": GameSettings.look, "laps": GameSettings.race_length,
+			"weather_at": weather_at}, order)
 
 
 @rpc("authority", "call_local", "reliable")
 func _call(race: Dictionary, order: Array) -> void:
 	setup = {"track": clampi(int(race.get("track", 0)), 0, GameSettings.TRACKS.size() - 1),
 			"look": clampi(int(race.get("look", 0)), 0, GameSettings.LOOK_NAMES.size() - 1),
-			"laps": clampi(int(race.get("laps", 0)), 0, GameSettings.LAP_CHOICES.size() - 1)}
+			"laps": clampi(int(race.get("laps", 0)), 0, GameSettings.LAP_CHOICES.size() - 1),
+			"weather_at": clampf(float(race.get("weather_at", -1.0)), -1.0, 4.0 * 3600.0)}
 	racing = false
 	grid = order.filter(func(id: Variant) -> bool: return people.has(id))
 	called = true

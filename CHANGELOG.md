@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24, step 43: changing weather online
+- Online the host's race screen now shows the "Weather changes" card (the opponent cards stay hidden). When the host starts the race, the host's computer decides how many seconds after lights out the weather turns, and sends that with the circuit, the weather and the laps. Every computer starts the same change at its own lights out, so the grip changes for everybody together.
+- Online needs the same version on every computer again (what is sent changed).
+- A driver who joins after the start begins the change from their own late start, so for them it comes a little later.
+- Checked with two copies of the game on one computer (127.0.0.1, without asking the router for a port): both got the same moment, began within 0.6 s of each other and got wet step by step together; with the card off neither changed.
+
 ## 2026-12-24, step 42: exact replays
 - Replay cars used to be pulled towards their recorded places like online cars, and could drift up to 1.75 m from where they really were. Now each car is put exactly where it was, between the two recorded moments around the replay's clock; the pedals and wheel still come from the recording, so engines, lights and smoke behave as before.
 - The replay's clock moves on before any car is placed, and each car is placed one physics step back, so the step itself carries it to the right spot. Before, cars placed after the clock were one step ahead (their speed times 1/60 s, 0.7 m at 150 km/h).

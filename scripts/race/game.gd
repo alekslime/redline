@@ -670,12 +670,26 @@ func _end_replay() -> void:
 		replay.stop_recording()
 
 
-## Lights out: a race with changing weather plans when it turns (weather_change.gd). Not online, where two computers
-## would disagree on the grip, and not in a time trial, which keeps its weather for the records.
+## Lights out: a race with changing weather plans when it turns (weather_change.gd). Not in a time trial, which keeps
+## its weather for the records. Online the host has chosen the moment and sent it (net.setup.weather_at), so the
+## grip changes for everybody together.
 func _plan_weather() -> void:
-	if not GameSettings.changing_weather or race.laps <= 0 or _online or GameSettings.mode == GameSettings.Mode.TRIAL:
+	if _online:
+		var at: float = net.setup.get("weather_at", -1.0)
+		if at >= 0.0:
+			weather.plan(net.setup.look, 0.0, at)
+		return
+	if not GameSettings.changing_weather or race.laps <= 0 or GameSettings.mode == GameSettings.Mode.TRIAL:
 		return
 	weather.plan(GameSettings.look, race.laps * car.spec.lap_seconds)
+
+
+## The host's choice for an online race: seconds after lights out the weather turns, or -1 when it stays.
+func _weather_start() -> float:
+	if not GameSettings.changing_weather or GameSettings.race_length <= 0 or weather == null \
+			or not WeatherChange.NEXT.has(GameSettings.look):
+		return -1.0
+	return weather.pick_start(GameSettings.LAP_CHOICES[GameSettings.race_length] * car.spec.lap_seconds)
 
 
 ## The weather chosen in the menus again, after a race in which it changed.
@@ -766,7 +780,7 @@ func _begin() -> void:
 func _on_start() -> void:
 	if net.active():
 		if net.hosting():
-			net.call_race()
+			net.call_race(_weather_start())
 		return
 	if GameSettings.players == 2 and two.is_empty() and circuit:
 		menu.show_cover("Getting the cars ready")

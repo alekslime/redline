@@ -101,13 +101,15 @@ func _init() -> void:
 	_car_of_two.focus_neighbor_bottom = _car_of_two.get_path_to(_tracks.get_child(0))
 
 
-## Call it once this is on screen. Online there are no computer opponents.
+## Call it once this is on screen. Online there are no computer opponents, but the weather can change.
 func open(focus: Focus, online: bool) -> void:
 	var trial := _is_trial()
 	var split := GameSettings.players == 2
 	_laps.visible = not trial
-	_rivals.visible = not trial and not online
-	_fields.visible = _rivals.visible
+	_rivals.visible = not trial
+	for c in _rivals.get_children():       # online: only the weather card, the host's choice for everybody
+		(c as Control).visible = not online or c == _weather
+	_fields.visible = not trial and not online
 	_medals.visible = trial
 	_car_of_two.visible = split
 	for c in _tracks.get_children():       # up from the circuits reaches player two's car
