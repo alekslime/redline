@@ -16,6 +16,7 @@ var _laps: HBoxContainer
 var _rivals: HBoxContainer
 var _rival_buttons: Array[MenuCard] = []
 var _quali: MenuCard
+var _weather: MenuCard
 var _fields: HBoxContainer
 var _medals := MedalPanel.new()
 var _car_of_two: OptionRow
@@ -66,6 +67,12 @@ func _init() -> void:
 		GameSettings.save_all()
 		_mark())
 	_rivals.add_child(_quali)
+	_weather = MenuCard.small("Weather changes", 150)
+	_weather.pressed.connect(func() -> void:
+		GameSettings.changing_weather = not GameSettings.changing_weather
+		GameSettings.save_all()
+		_mark())
+	_rivals.add_child(_weather)
 
 	_tracks = MenuCard.row(self, 44.0, 288.0)            # on top: the circuit is the first thing to choose
 	for i in GameSettings.TRACKS.size():
@@ -174,6 +181,9 @@ func _mark() -> void:
 	_quali.marked = GameSettings.qualifying
 	# Only a race with opponents and one player has a grid to qualify for
 	_quali.modulate.a = 1.0 if GameSettings.rival_count() > 0 and GameSettings.players == 1 else 0.4
+	_weather.marked = GameSettings.changing_weather
+	# Only a race has a weather to change: practice and the time trial keep theirs, for the records
+	_weather.modulate.a = 1.0 if GameSettings.race_length > 0 else 0.4
 	for n in _laps.get_child_count():
 		(_laps.get_child(n) as MenuCard).marked = n == GameSettings.race_length
 	var start := _main.get_child(Focus.START)

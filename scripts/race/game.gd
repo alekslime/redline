@@ -30,6 +30,7 @@ var ghost: GhostCar             ## only on the circuit
 var race: Race                  ## only on the circuit
 var limits: TrackLimits         ## only on the circuit
 var replay: Replay              ## only on the circuit
+var weather: WeatherChange      ## only on the circuit
 var _last_results := []        # what the results screen showed, to show it again after a replay
 var _camera_before := 0
 var _session_of_replay := 0
@@ -184,6 +185,13 @@ func _ready() -> void:
 			replay.stop_recording()
 			_last_results = [times, total])
 		replay.ended.connect(_replay_ended)
+		weather = WeatherChange.new()
+		weather.atmosphere = atmosphere
+		weather.race = race
+		add_child(weather)
+		weather.changed.connect(_apply_look)
+		weather.announced.connect(func(text: String) -> void: _announce(text, -1))
+		race.lights_out.connect(_plan_weather)
 		crashes = Crashes.new()
 		add_child(crashes)
 		crashes.watch(car)
@@ -642,6 +650,20 @@ func _end_replay() -> void:
 		replay.stop_recording()
 
 
+## Lights out: a race with changing weather plans when it turns (weather_change.gd). Not online, where two computers
+## would disagree on the grip, and not in a time trial, which keeps its weather for the records.
+func _plan_weather() -> void:
+	if not GameSettings.changing_weather or race.laps <= 0 or _online or GameSettings.mode == GameSettings.Mode.TRIAL:
+		return
+	weather.plan(GameSettings.look, race.laps * car.spec.lap_seconds)
+
+
+## The weather chosen in the menus again, after a race in which it changed.
+func _calm_weather() -> void:
+	if weather and weather.stop():
+		_show_look(GameSettings.look)
+
+
 func _wants_qualifying() -> bool:
 	return GameSettings.qualifying and GameSettings.rival_count() > 0 and two.is_empty() and not _online \
 			and GameSettings.mode != GameSettings.Mode.TRIAL
@@ -727,6 +749,7 @@ func _on_start() -> void:
 func _restart() -> void:
 	_session += 1
 	_end_replay()
+	_calm_weather()
 	var mine := _session
 	menu.start_game()     # closes the screen and lets time run, so the car can land on its springs
 	menu.show_cover("Getting the cars ready" if GameSettings.rival_count() > 0 and GameSettings.opponents > 0 else "")
@@ -755,6 +778,7 @@ func _restart() -> void:
 func _back_to_main() -> void:
 	_session += 1
 	_end_replay()
+	_calm_weather()
 	if _online:
 		_online = false
 		_round += 1

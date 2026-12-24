@@ -133,6 +133,7 @@ static var use_mph := false
 static var ghost := true        ## show the best lap as a see-through car
 static var vibration := true    ## gamepads shake in crashes, on kerbs and off the road (rumble.gd)
 static var qualifying := false  ## before a race with opponents: three laps alone decide your place on the grid
+static var changing_weather := false   ## in a race the sky can cloud over and rain, or the rain stop (weather_change.gd)
 ## The gamepad of each player, set by setup_inputs(): -1 = every gamepad, -2 = none
 static var pad_of: Array[int] = [-1, -2]
 # Audio / video
@@ -308,6 +309,7 @@ static func load_all() -> void:
 	ghost = cfg.get_value("driving", "ghost", true)
 	vibration = cfg.get_value("driving", "vibration", true)
 	qualifying = cfg.get_value("race", "qualifying", false)
+	changing_weather = cfg.get_value("race", "changing_weather", false)
 	master_volume = clampf(float(cfg.get_value("audio", "master", 0.8)), 0.0, 1.0)
 	for bus: String in SOUND_BUSES:
 		bus_volumes[bus] = clampf(float(cfg.get_value("audio", bus.to_lower(), bus_volumes[bus])), 0.0, 1.0)
@@ -355,6 +357,7 @@ static func save_all() -> void:
 	cfg.set_value("driving", "ghost", ghost)
 	cfg.set_value("driving", "vibration", vibration)
 	cfg.set_value("race", "qualifying", qualifying)
+	cfg.set_value("race", "changing_weather", changing_weather)
 	cfg.set_value("audio", "master", master_volume)
 	for bus: String in SOUND_BUSES:
 		cfg.set_value("audio", bus.to_lower(), bus_volumes[bus])
