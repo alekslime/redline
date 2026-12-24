@@ -6,7 +6,7 @@
 script = ExtResource("1")
 label = "Opel Astra V8 DTM"
 model_path = "res://models/cars/opel_astra_dtm/opel_astra_dtm.glb"
-lap_seconds = 133.0
+lap_seconds = 133.1
 model_yaw_degrees = -90.0
 body_lift = 0.082
 paint_material = "40239faces"

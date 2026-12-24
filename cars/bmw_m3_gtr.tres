@@ -6,7 +6,7 @@
 script = ExtResource("1")
 label = "BMW M3 GTR"
 model_path = "res://models/cars/bmw_m3_gtr/bmw_m3_gtr.glb"
-lap_seconds = 139.3
+lap_seconds = 139.4
 body_lift = 0.103
 paint_material = "BMW_M3_GTR"
 tyre_material = "tireprotector"

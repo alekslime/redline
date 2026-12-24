@@ -6,7 +6,7 @@
 script = ExtResource("1")
 label = "Porsche 911 GT3 RS"
 model_path = "res://models/cars/porsche_911_gt3_rs/porsche_911_gt3_rs.glb"
-lap_seconds = 140.2
+lap_seconds = 143.2
 body_lift = 0.1
 paint_material = "CarPaint_flake"
 tyre_material = "EXT_Tyre"
