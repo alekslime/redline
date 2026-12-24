@@ -128,6 +128,7 @@ The tools in `tools/` make what the game loads from the downloaded models and fr
 | `make_line.py`, `make_line_suzuka.py`, `check_line.gd` | the racing lines the computer drivers follow, and a check that they stay on the asphalt |
 | `fix_suzuka.py`, `suzuka_boards.py`, `split_track.gd` | prepare the Suzuka model; cut a circuit into pieces when Godot imports it |
 | `measure_laps.gd` | lets the computer drive every car in the dry, wet and snow, for the medal times |
+| `measure_brakes.gd` | how hard each car really stops when the computer brakes, dry and wet; with `-- write` it sets `driver_brake` in the car's file where the car stops shorter than its numbers say. Run it for a new car |
 | `off_road.gd` | where the computer drivers leave the road, car by car (`track= look= cars= laps=`) |
 | `check.sh` (with `check_scripts.gd`, `physics_check.gd`) | run before a commit: every script compiles, and driving is the same as in `physics_baseline.json`. `-- save` writes a new baseline after a deliberate change to the driving |
 | `grid_time.gd`, `profile_shadows.gd` | how long the grid takes to load; what each shadow setting costs |
@@ -136,7 +137,7 @@ The tools in `tools/` make what the game loads from the downloaded models and fr
 | `capture.gd`, `capture.sh`, `profile.gd` | screenshots and timing for checking work (`capture.sh` is for Linux) |
 | `make_logo.gd` | the logo |
 
-**A new car**: copy a file in `cars/`, fill in its numbers (each is explained in `scripts/car/car_spec.gd`), add it to `CARS` in `scripts/race/game_settings.gd`, then measure its `lap_seconds` with `measure_laps.gd`.
+**A new car**: copy a file in `cars/`, fill in its numbers (each is explained in `scripts/car/car_spec.gd`), add it to `CARS` in `scripts/race/game_settings.gd`, then run `measure_brakes.gd -- cars=<its number> write` and measure its `lap_seconds` with `measure_laps.gd`.
 
 **A new circuit**: copy a file in `tracks/`, point it at the model and a racing line (see `tools/make_line_suzuka.py`), map the model's material names onto the known surfaces in `Circuit.ALIASES`, and add it to `TRACKS` in `scripts/race/game_settings.gd`.
 

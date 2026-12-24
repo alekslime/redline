@@ -6,7 +6,7 @@
 script = ExtResource("1")
 label = "BMW M3 GTR"
 model_path = "res://models/cars/bmw_m3_gtr/bmw_m3_gtr.glb"
-lap_seconds = 139.4
+lap_seconds = 141.7
 body_lift = 0.103
 paint_material = "BMW_M3_GTR"
 tyre_material = "tireprotector"
@@ -55,6 +55,7 @@ min_steer = 0.08
 steer_fade_speed = 56.0
 corner_accel = 14.6
 brake_accel = 3.9
+driver_brake = 3.4
 front_grip = 1.98
 rear_grip = 2.06
 suspension_stiffness = 68.0

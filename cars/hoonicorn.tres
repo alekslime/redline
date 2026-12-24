@@ -6,7 +6,7 @@
 script = ExtResource("1")
 label = "Hoonicorn"
 model_path = "res://models/cars/hoonicorn/hoonicorn.glb"
-lap_seconds = 137.5
+lap_seconds = 140.7
 body_lift = 0.096
 paint_material = "Body_Paint"
 tyre_material = "Tire$"
@@ -57,6 +57,7 @@ min_steer = 0.085
 steer_fade_speed = 54.0
 corner_accel = 13.4
 brake_accel = 3.8
+driver_brake = 3.3
 front_grip = 1.82
 rear_grip = 1.86
 suspension_stiffness = 64.0
