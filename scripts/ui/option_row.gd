@@ -1,6 +1,7 @@
 class_name OptionRow
 extends Button
-## One line in the settings: a label on the left, the value on the right.
+## One line of options: a small spaced label on the left, the value on the right, a hairline below. The one with the
+## focus gets a soft light from the left, a yellow edge and arrows beside its value.
 ## With several values: left / right steps through them, and so does a click on either arrow.
 ## With `bar` the value is drawn as a filled line (volume). With one value it is a plain button (keys).
 
@@ -10,10 +11,11 @@ var label := ""
 var values: Array = []
 var index := 0
 var bar := false
-var slab := false            ## on a dark plate of its own, where no panel is behind it
+var slab := false            ## a faint dark plate behind it, where the picture behind is bright
+var dark := false            ## dark letters, for the light grey of the car selection
 var skip: Array[int] = []    ## values stepped over (cars not installed)
 
-const VALUE_W := 210.0
+const VALUE_W := 190.0
 
 var _glow := 0.0
 var _click_back := false     # the mouse went down on the left half of the value
@@ -24,7 +26,7 @@ func _init(text_label: String, options: Array, current := 0, as_bar := false) ->
 	values = options
 	index = current
 	bar = as_bar
-	custom_minimum_size = Vector2(0, 40)
+	custom_minimum_size = Vector2(0, 35)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for state in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
 		add_theme_stylebox_override(state, StyleBoxEmpty.new())
@@ -80,27 +82,36 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var font := UiStyle.font(500)
-	var y := size.y * 0.5 + 7.0
+	var ink := UiStyle.INK if dark else UiStyle.WHITE
+	var y := size.y * 0.5 + 5.0
 	if slab:
-		draw_rect(Rect2(Vector2.ZERO, size), UiStyle.slab(0.8))
-	draw_rect(Rect2(Vector2.ZERO, size), UiStyle.dim(0.035 + 0.075 * _glow))
+		draw_rect(Rect2(Vector2.ZERO, size), UiStyle.slab(0.35))
 	if _glow > 0.0:
-		draw_rect(Rect2(0, 0, 4, size.y), Color(UiStyle.RED_LIT, _glow))
-	draw_string(font, Vector2(18, y), label, HORIZONTAL_ALIGNMENT_LEFT, size.x - VALUE_W - 24.0, 19, UiStyle.dim(0.72 + 0.28 * _glow))
-	var left := size.x - VALUE_W
-	var mid := left + VALUE_W * 0.5
+		for i in 12:            # a soft fade from the left, in steps
+			var a := 0.13 * _glow * (1.0 - i / 12.0)
+			draw_rect(Rect2(size.x * i / 12.0, 0, size.x / 12.0 + 1.0, size.y), Color(ink, a))
+		draw_rect(Rect2(0, 0, 2.5, size.y), Color(UiStyle.YELLOW, _glow))
+	draw_line(Vector2(0, size.y - 0.5), Vector2(size.x, size.y - 0.5), Color(ink, 0.13), 1.0)
+	UiStyle.text(self, UiStyle.label_font(), Vector2(14, y - 1.0), label.to_upper(), 9, Color(ink, 0.62 + 0.33 * _glow),
+			HORIZONTAL_ALIGNMENT_LEFT, size.x - VALUE_W - 20.0)
+	var font := UiStyle.font(500 if _glow > 0.5 else 400)
+	var right := size.x - 12.0
 	if bar:
 		var part := float(index) / (values.size() - 1)
-		var line := Rect2(left + 12.0, size.y * 0.5 - 2.0, VALUE_W - 82.0, 4.0)
-		draw_rect(line, UiStyle.dim(0.18))
-		draw_rect(Rect2(line.position, Vector2(line.size.x * part, 4.0)), UiStyle.RED_LIT)
-		draw_rect(Rect2(line.position.x + line.size.x * part - 2.0, line.position.y - 6.0, 4.0, 16.0), UiStyle.WHITE)
-		draw_string(font, Vector2(size.x - 66.0, y), values[index], HORIZONTAL_ALIGNMENT_RIGHT, 50.0, 18, UiStyle.WHITE)
+		var line := Rect2(size.x - VALUE_W, size.y * 0.5 - 1.0, VALUE_W - 70.0, 2.0)
+		draw_rect(line, Color(ink, 0.18))
+		draw_rect(Rect2(line.position, Vector2(line.size.x * part, 2.0)), ink)
+		draw_rect(Rect2(line.position.x + line.size.x * part - 1.5, line.position.y - 5.0, 3.0, 12.0), UiStyle.YELLOW)
+		UiStyle.text(self, font, Vector2(right - 50.0, y), values[index], 15, ink, HORIZONTAL_ALIGNMENT_RIGHT, 50.0)
 		return
-	draw_string(font, Vector2(left, y), values[index], HORIZONTAL_ALIGNMENT_CENTER, VALUE_W, 19, UiStyle.WHITE)
-	if values.size() > 1:
-		for side in [-1.0, 1.0]:
-			var tip := Vector2(mid + side * (VALUE_W * 0.5 - 14.0), size.y * 0.5)
-			var arrow := PackedVector2Array([tip + Vector2(-side * 5.0, -6.0), tip, tip + Vector2(-side * 5.0, 6.0)])
-			draw_polyline(arrow, UiStyle.dim(0.35 + 0.65 * _glow), 2.0, true)
+	var value: String = values[index]
+	var arrows := values.size() > 1 and _glow > 0.05
+	var w := UiStyle.text_width(font, value, 15)
+	var at := right - (14.0 if arrows else 0.0) - w
+	UiStyle.text(self, font, Vector2(at, y), value, 15, Color(ink, 0.85 + 0.15 * _glow))
+	if value == "On":
+		draw_circle(Vector2(at - 8.0, size.y * 0.5), 2.6, UiStyle.YELLOW, true, -1.0, true)
+	if arrows:
+		var a := Color(ink, 0.8 * _glow)
+		UiStyle.text(self, font, Vector2(right - 7.0, y), "›", 15, a)
+		UiStyle.text(self, font, Vector2(at - (20.0 if value == "On" else 14.0), y), "‹", 15, a)

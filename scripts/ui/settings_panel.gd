@@ -1,11 +1,34 @@
 class_name SettingsPanel
-extends PanelContainer
+extends Control
 ## The settings: pages for driving, controls, audio and video, and what each line does. menu_system.gd shows it and
-## lists the page names beside it.
+## the page names as tabs above it. On the right, what the chosen line is for.
 
 signal option_changed(key: String, value)   ## what the running game has to follow; the rest is applied here
 
-const LEFT := 400.0
+const LEFT := MenuCard.MARGIN
+const TOP := 150.0
+const PAGE := Vector2(460.0, 430.0)
+
+## What a line does, by its label; shown beside the page while the line is chosen.
+const HELP := {
+	"Traction control (TC)": "Cuts the power for a moment when the driven wheels spin, so the car does not step out when you accelerate hard out of a corner. Key 1 switches it during a race.",
+	"Anti-lock brakes (ABS)": "Keeps the wheels turning under hard braking, so you can still steer. Key 2 switches it during a race.",
+	"Stability control (ESP)": "Brakes single wheels when the car starts to slide, to keep it pointing where you steer. Key 3 switches it during a race.",
+	"Gearbox": "Automatic shifts for you. Manual: you shift up and down yourself, and can hold a gear through a corner.",
+	"Speed": "The unit of the speed on the screen while you drive.",
+	"Ghost of your best lap": "A see-through car drives your best lap beside you, in practice and time trials.",
+	"Gamepad vibration": "The gamepad shakes over kerbs, in slides and in crashes.",
+	"Time of day": "The look of the menus and of the next race.",
+	"Weather": "The look of the menus and of the next race.",
+	"Graphics quality": "Shadows, reflections and how far you can see. Lower it if the game does not run smoothly.",
+	"Resolution": "The game draws fewer pixels and scales them up. 80 % is the first thing to try when it stutters.",
+	"Anti-aliasing": "Smooths the jagged edges of cars, fences and lines.",
+	"Motion blur": "Blurs the world at speed, like a film camera.",
+	"Fullscreen": "The whole screen, or a window.",
+	"VSync": "Waits for the screen, so the picture never tears. Can add a little delay to the controls.",
+	"Master volume": "Everything you hear.",
+	"Reset to defaults": "Every key back to how the game came.",
+}
 
 var car: Car                    ## the aids shown are those of the car, which the keys 1 to 3 can switch too
 
@@ -13,25 +36,51 @@ var _pages: Array[Control] = []
 var _toggles := {}              # option key -> OptionRow
 var _key_rows := {}             # action -> OptionRow
 var _capturing := ""            # the action that waits for its new key
+var _help_title := Label.new()
+var _help := Label.new()
 
 
 func _init() -> void:
-	var s := StyleBoxFlat.new()
-	s.bg_color = UiStyle.slab(0.9)
-	s.set_content_margin_all(22.0)
-	add_theme_stylebox_override("panel", s)
-	anchor_right = 1.0
-	anchor_bottom = 1.0
-	offset_left = LEFT
-	offset_right = -MenuCard.MARGIN
-	offset_top = 62.0
-	offset_bottom = -62.0
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for build: Callable in [_build_driving, _build_controls, _build_audio, _build_video]:
 		var page := VBoxContainer.new()
-		page.add_theme_constant_override("separation", 6)
+		page.add_theme_constant_override("separation", 0)
+		page.position = Vector2(LEFT, TOP)
+		page.size = PAGE
 		add_child(page)
 		_pages.append(page)
 		build.call(page)
+	_help_title.position = Vector2(LEFT + PAGE.x + 70.0, TOP)
+	_help_title.add_theme_font_override("font", UiStyle.font(600, false, 1))
+	_help_title.add_theme_font_size_override("font_size", 22)
+	_help_title.add_theme_color_override("font_shadow_color", UiStyle.SHADOW)
+	_help_title.add_theme_constant_override("shadow_offset_y", 1)
+	add_child(_help_title)
+	_help.position = Vector2(LEFT + PAGE.x + 70.0, TOP + 34.0)
+	_help.size = Vector2(320.0, 120.0)
+	_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_help.add_theme_font_override("font", UiStyle.font(400))
+	_help.add_theme_font_size_override("font_size", 12)
+	_help.add_theme_color_override("font_color", UiStyle.dim(0.85))
+	_help.add_theme_color_override("font_shadow_color", UiStyle.SHADOW)
+	_help.add_theme_constant_override("shadow_offset_y", 1)
+	add_child(_help)
+
+
+func _ready() -> void:
+	get_viewport().gui_focus_changed.connect(_explain)
+
+
+## The chosen line, in words, beside the page.
+func _explain(c: Control) -> void:
+	var row := c as OptionRow
+	var known := row != null and is_ancestor_of(row)
+	_help_title.visible = known
+	_help.visible = known
+	if known:
+		_help_title.text = row.label.to_upper()
+		_help.text = HELP.get(row.label, "Select it, then press the new key. Esc keeps the old one." if _key_rows.values().has(row) else "")
 
 
 ## Puts the first line of the page in focus with `enter`.
@@ -113,7 +162,6 @@ func _build_controls(page: Control) -> void:
 	scroll.add_child(list)
 	for a in GameSettings.ACTIONS:
 		var row := OptionRow.new(a[1], ["-"])
-		row.custom_minimum_size.y = 34.0
 		row.pressed.connect(_begin_capture.bind(a[0]))
 		list.add_child(row)
 		_key_rows[a[0]] = row
@@ -123,7 +171,6 @@ func _build_controls(page: Control) -> void:
 		labels[a[0]] = a[1]
 	for n in GameSettings.P2_ACTIONS:
 		var row := OptionRow.new(labels[n], ["-"])
-		row.custom_minimum_size.y = 34.0
 		row.pressed.connect(_begin_capture.bind(GameSettings.action(n, 1)))
 		list.add_child(row)
 		_key_rows[GameSettings.action(n, 1)] = row
@@ -177,9 +224,14 @@ func _add_note(page: Control, text: String) -> void:
 	var l := Label.new()
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size", 15)
-	l.add_theme_constant_override("line_spacing", -4)
-	l.add_theme_color_override("font_color", UiStyle.dim(0.5))
+	l.add_theme_font_override("font", UiStyle.font(400))
+	l.add_theme_font_size_override("font_size", 10)
+	l.add_theme_color_override("font_color", UiStyle.dim(0.62))
+	l.add_theme_color_override("font_shadow_color", UiStyle.SHADOW)
+	l.add_theme_constant_override("shadow_offset_y", 1)
+	var e := StyleBoxEmpty.new()
+	e.content_margin_top = 10.0
+	l.add_theme_stylebox_override("normal", e)
 	page.add_child(l)
 
 

@@ -8,12 +8,9 @@ var _status := Label.new()
 
 
 func _init() -> void:
-	var s := StyleBoxFlat.new()
-	s.bg_color = UiStyle.slab(0.9)
-	s.set_content_margin_all(22.0)
-	add_theme_stylebox_override("panel", s)
-	position = Vector2(400.0, 178.0)
-	custom_minimum_size = Vector2(560.0, 0.0)
+	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	position = Vector2(560.0, 150.0)
+	custom_minimum_size = Vector2(360.0, 0.0)
 	var all := VBoxContainer.new()
 	all.add_theme_constant_override("separation", 14)
 	add_child(all)
@@ -21,11 +18,14 @@ func _init() -> void:
 	all.add_child(_fields)
 	_add_field("Your name", GameSettings.player_name, Net.NAME_LENGTH, func(t: String) -> void: GameSettings.player_name = t)
 	_add_field("Address of the host (only to join)", GameSettings.last_address, 60, func(t: String) -> void: GameSettings.last_address = t)
-	_people.columns = 3
+	_people.columns = 4
 	all.add_child(_people)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status.add_theme_font_size_override("font_size", 16)
-	_status.add_theme_color_override("font_color", UiStyle.dim(0.6))
+	_status.add_theme_font_override("font", UiStyle.font(400))
+	_status.add_theme_font_size_override("font_size", 12)
+	_status.add_theme_color_override("font_color", UiStyle.dim(0.8))
+	_status.add_theme_color_override("font_shadow_color", UiStyle.SHADOW)
+	_status.add_theme_constant_override("shadow_offset_y", 1)
 	all.add_child(_status)
 
 
@@ -42,33 +42,44 @@ func say(text: String) -> void:
 func list_people(net: Net) -> void:
 	for c in _people.get_children():
 		c.queue_free()
+	var n := 0
 	for id in net.people:
+		n += 1
 		var who: Dictionary = net.people[id]
-		for text: String in [who.name, (load(GameSettings.CARS[who.car]) as CarSpec).label, "Host" if id == 1 else ""]:
+		var me: bool = id == net.my_id()
+		for text: String in [str(n), who.name, (load(GameSettings.CARS[who.car]) as CarSpec).label, "HOST" if id == 1 else "READY"]:
 			var l := Label.new()
 			l.text = text
-			l.custom_minimum_size.x = 190.0 if text != "" else 0.0
-			l.add_theme_color_override("font_color", UiStyle.WHITE if id == net.my_id() else UiStyle.dim(0.7))
+			l.custom_minimum_size.x = [18.0, 110.0, 150.0, 50.0][_people.get_child_count() % 4]
+			l.custom_minimum_size.y = 28.0
+			l.add_theme_font_override("font", UiStyle.label_font() if text == "HOST" or text == "READY" else UiStyle.font(500 if me else 400))
+			l.add_theme_font_size_override("font_size", 8 if text == "HOST" or text == "READY" else 14)
+			l.add_theme_color_override("font_color", UiStyle.YELLOW if text == "HOST" else UiStyle.WHITE if me else UiStyle.dim(0.75))
+			l.add_theme_color_override("font_shadow_color", UiStyle.SHADOW)
+			l.add_theme_constant_override("shadow_offset_y", 1)
 			_people.add_child(l)
 
 
 func _add_field(text: String, value: String, most: int, changed: Callable) -> void:
 	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", 15)
-	l.add_theme_color_override("font_color", UiStyle.dim(0.6))
+	l.text = text.to_upper()
+	l.add_theme_font_override("font", UiStyle.label_font())
+	l.add_theme_font_size_override("font_size", 8)
+	l.add_theme_color_override("font_color", UiStyle.dim(0.7))
 	_fields.add_child(l)
 	var e := LineEdit.new()
 	e.text = value
 	e.max_length = most
-	e.custom_minimum_size.y = 40.0
+	e.custom_minimum_size.y = 32.0
+	e.add_theme_font_override("font", UiStyle.font(500))
+	e.add_theme_font_size_override("font_size", 17)
+	e.add_theme_color_override("caret_color", UiStyle.YELLOW)
 	for state in ["normal", "focus"]:
 		var b := StyleBoxFlat.new()
-		b.bg_color = UiStyle.dim(0.06 if state == "normal" else 0.12)
-		b.content_margin_left = 14.0
-		b.content_margin_right = 14.0
-		b.border_width_left = 0 if state == "normal" else 4
-		b.border_color = UiStyle.RED_LIT
+		b.bg_color = Color(0, 0, 0, 0)
+		b.content_margin_left = 0.0
+		b.border_width_bottom = 2 if state == "focus" else 1
+		b.border_color = UiStyle.YELLOW if state == "focus" else UiStyle.dim(0.35)
 		e.add_theme_stylebox_override(state, b)
 	e.text_changed.connect(changed)
 	_fields.add_child(e)

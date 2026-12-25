@@ -1,197 +1,240 @@
 class_name RaceSetup
 extends Control
-## The screen before a race: circuit, laps, opponents, the car, the weather and the start. In a time trial the medals
-## take the place of laps and opponents; in split screen player two chooses a car here.
+## The screen before a race. On the left the choices as a list (circuit, opponents, difficulty, laps, which cars,
+## qualifying, changing weather), below them the car and the conditions with a picture each; on the right the
+## circuit large, with its length and the best laps; START RACE at the bottom right. In a time trial the medals take
+## the place of the race choices; in split screen player two chooses a car here; online the host chooses for all.
 
-signal car_wanted                 ## the card of the car was pressed
+signal car_wanted                 ## the car was pressed
 signal weather_wanted
 signal start_wanted
 signal track_chosen               ## GameSettings.track changed: the world has to be built again
 
 enum Focus { CAR, WEATHER, START }
 
-var _main: HBoxContainer          # the car, the time and weather, and the start
-var _tracks: HBoxContainer
-var _laps: HBoxContainer
-var _rivals: HBoxContainer
-var _rival_buttons: Array[MenuCard] = []
-var _quali: MenuCard
-var _weather: MenuCard
-var _fields: HBoxContainer
-var _medals := MedalPanel.new()
+const LEFT_W := 330.0
+const MAP_BOX := Vector2(430.0, 270.0)
+
+var _left := VBoxContainer.new()
+var _rows := VBoxContainer.new()
+var _track: OptionRow
+var _rivals: OptionRow
+var _level: OptionRow
+var _laps: OptionRow
+var _field: OptionRow
+var _quali: OptionRow
+var _weather_row: OptionRow
 var _car_of_two: OptionRow
+var _car: Summary
+var _sky: Summary
+var _start: MenuCard
+var _medals := MedalPanel.new()
+var _map: Minimap
+var _facts := Control.new()          # length and best laps under the map
+var _facts_text: Array = []
+
+
+## The car or the conditions: a small picture, what it is, and CHANGE.
+class Summary extends Button:
+	var label := ""
+	var value := ""
+	var picture: Texture2D
+	var _glow := 0.0
+
+	func _init(what: String) -> void:
+		label = what
+		custom_minimum_size = Vector2(158, 40)
+		for state in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
+			add_theme_stylebox_override(state, StyleBoxEmpty.new())
+		mouse_entered.connect(grab_focus)
+
+	func _process(delta: float) -> void:
+		if is_visible_in_tree():
+			_glow = move_toward(_glow, 1.0 if has_focus() else 0.0, delta * 9.0)
+			queue_redraw()
+
+	func _draw() -> void:
+		var pic := Rect2(0, 4, 54, 31)
+		if picture:
+			var ps := picture.get_size()
+			var k := minf(ps.x / pic.size.x, ps.y / pic.size.y)
+			draw_texture_rect_region(picture, pic, Rect2((ps - pic.size * k) * 0.5, pic.size * k))
+		draw_rect(pic.grow(-0.5), UiStyle.dim(0.2 + 0.8 * _glow), false, 1.0 + _glow)
+		if _glow > 0.05:
+			draw_rect(Rect2(0, pic.end.y + 2.0, pic.size.x, 2.0), Color(UiStyle.YELLOW, _glow))
+		UiStyle.text(self, UiStyle.label_font(), Vector2(62, 12), label, 7, UiStyle.dim(0.65))
+		UiStyle.text(self, UiStyle.font(500), Vector2(62, 25), value, 12, UiStyle.WHITE, HORIZONTAL_ALIGNMENT_LEFT, size.x - 62.0)
+		UiStyle.text(self, UiStyle.label_font(), Vector2(62, 37), "CHANGE  ›", 7, Color(UiStyle.YELLOW if _glow > 0.5 else UiStyle.WHITE, 0.55 + 0.45 * _glow))
 
 
 func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_main = MenuCard.row(self, 172.0)
-	for entry: Array in [["", car_wanted], ["", weather_wanted], ["START", start_wanted]]:
-		var c := MenuCard.new(entry[0], Vector2(150, 172))
-		c.pressed.connect((entry[1] as Signal).emit)
-		_main.add_child(c)
-	(_main.get_child(Focus.START) as MenuCard).go = true
+	_left.position = Vector2(MenuCard.MARGIN, 126.0)
+	_left.custom_minimum_size.x = LEFT_W
+	_left.add_theme_constant_override("separation", 0)
+	add_child(_left)
+	_rows.add_theme_constant_override("separation", 0)
+	_left.add_child(_rows)
 
-	_laps = MenuCard.row(self, 44.0, 184.0)
-	for i in GameSettings.LAP_NAMES.size():
-		var c := MenuCard.small(GameSettings.LAP_NAMES[i], 120)
-		c.focus_entered.connect(_on_lap_focus.bind(i))
-		c.pressed.connect(func() -> void:
-			_choose_laps(i)
-			(_main.get_child(Focus.START) as Control).grab_focus())
-		_laps.add_child(c)
-	_fields = MenuCard.row(self, 44.0, 184.0)            # to the right of the laps
-	_fields.offset_left += GameSettings.LAP_NAMES.size() * 132.0 + 24.0
-	for i in GameSettings.FIELD_NAMES.size():
-		var c := MenuCard.small(GameSettings.FIELD_NAMES[i], 100)
-		c.pressed.connect(_choose_field.bind(i))
-		_fields.add_child(c)
-
-	_rivals = MenuCard.row(self, 44.0, 236.0)
-	var count := GameSettings.RIVAL_NAMES.size()
-	for i in count + GameSettings.LEVEL_NAMES.size():
-		if i == count:
-			var space := Control.new()
-			space.custom_minimum_size.x = 24.0
-			_rivals.add_child(space)
-		var c := MenuCard.small(GameSettings.RIVAL_NAMES[i], 120) if i < count else MenuCard.small(GameSettings.LEVEL_NAMES[i - count], 100)
-		c.pressed.connect(_choose_rivals.bind(i))
-		_rival_buttons.append(c)
-		_rivals.add_child(c)
-	var gap := Control.new()
-	gap.custom_minimum_size.x = 24.0
-	_rivals.add_child(gap)
-	_quali = MenuCard.small("Qualifying", 120)
-	_quali.pressed.connect(func() -> void:
-		GameSettings.qualifying = not GameSettings.qualifying
-		GameSettings.save_all()
-		_mark())
-	_rivals.add_child(_quali)
-	_weather = MenuCard.small("Weather changes", 150)
-	_weather.pressed.connect(func() -> void:
-		GameSettings.changing_weather = not GameSettings.changing_weather
-		GameSettings.save_all()
-		_mark())
-	_rivals.add_child(_weather)
-
-	_tracks = MenuCard.row(self, 44.0, 288.0)            # on top: the circuit is the first thing to choose
-	for i in GameSettings.TRACKS.size():
-		var c := MenuCard.small((load(GameSettings.TRACKS[i]) as TrackSpec).label, 120)
-		c.pressed.connect(_choose_track.bind(i))
-		_tracks.add_child(c)
-
-	var above := MenuCard.row(self, MedalPanel.H, 186.0)      # where the opponents and laps are in a race
-	above.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	above.add_child(_medals)
-
-	_car_of_two = OptionRow.new("Player two drives", GameSettings.CARS.map(func(p: String) -> String: return (load(p) as CarSpec).label),
-			GameSettings.car2)
+	var tracks := GameSettings.TRACKS.map(func(p: String) -> String: return (load(p) as TrackSpec).label)
+	_car_of_two = _row("Player two drives", GameSettings.CARS.map(func(p: String) -> String: return (load(p) as CarSpec).label),
+			GameSettings.car2, func(i: int) -> void: GameSettings.car2 = i)
 	_car_of_two.skip = GameSettings.missing_cars()
-	_car_of_two.slab = true
-	_car_of_two.anchor_top = 1.0
-	_car_of_two.anchor_bottom = 1.0
-	_car_of_two.offset_left = MenuCard.MARGIN
-	_car_of_two.offset_right = MenuCard.MARGIN + 560.0
-	_car_of_two.offset_top = -72.0 - 340.0 - 40.0        # above the circuits
-	_car_of_two.offset_bottom = -72.0 - 340.0
-	_car_of_two.changed.connect(func(i: int) -> void:
-		GameSettings.car2 = i
-		GameSettings.save_all())
-	add_child(_car_of_two)
-	_car_of_two.focus_neighbor_bottom = _car_of_two.get_path_to(_tracks.get_child(0))
+	_track = _row("Circuit", tracks, GameSettings.track, _choose_track)
+	_rivals = _row("Opponents", GameSettings.RIVAL_NAMES, GameSettings.rivals, func(i: int) -> void: GameSettings.rivals = i)
+	_level = _row("Difficulty", GameSettings.LEVEL_NAMES, GameSettings.level, func(i: int) -> void: GameSettings.level = i)
+	_laps = _row("Race length", GameSettings.LAP_NAMES, GameSettings.race_length, func(i: int) -> void: GameSettings.race_length = i)
+	_field = _row("Field", GameSettings.FIELD_NAMES, GameSettings.opponents, func(i: int) -> void: GameSettings.opponents = i)
+	_quali = _row("Qualifying", ["Off", "On"], int(GameSettings.qualifying), func(i: int) -> void: GameSettings.qualifying = i == 1)
+	_weather_row = _row("Weather changes", ["Off", "On"], int(GameSettings.changing_weather),
+			func(i: int) -> void: GameSettings.changing_weather = i == 1)
+
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 18.0
+	_left.add_child(gap)
+	var pair := HBoxContainer.new()
+	pair.add_theme_constant_override("separation", 14)
+	_left.add_child(pair)
+	_car = Summary.new("CAR")
+	_car.pressed.connect(car_wanted.emit)
+	pair.add_child(_car)
+	_sky = Summary.new("CONDITIONS")
+	_sky.pressed.connect(weather_wanted.emit)
+	pair.add_child(_sky)
+	var gap2 := Control.new()
+	gap2.custom_minimum_size.y = 14.0
+	_left.add_child(gap2)
+	_left.add_child(_medals)
+
+	_start = MenuCard.new("START RACE", Vector2(230, 40))
+	_start.go = true
+	_start.anchor_left = 1.0
+	_start.anchor_right = 1.0
+	_start.anchor_top = 1.0
+	_start.anchor_bottom = 1.0
+	_start.offset_left = -MenuCard.MARGIN - 230.0
+	_start.offset_right = -MenuCard.MARGIN
+	_start.offset_top = -66.0 - 40.0
+	_start.offset_bottom = -66.0
+	_start.pressed.connect(start_wanted.emit)
+	add_child(_start)
+
+	_facts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_facts.draw.connect(_draw_facts)
+	add_child(_facts)
+
+
+func _row(text: String, names: Array, current: int, apply: Callable) -> OptionRow:
+	var r := OptionRow.new(text, names, current)
+	r.changed.connect(func(i: int) -> void:
+		apply.call(i)
+		GameSettings.save_all()
+		_mark())
+	_rows.add_child(r)
+	return r
 
 
 ## Call it once this is on screen. Online there are no computer opponents, but the weather can change.
-func open(focus: Focus, online: bool) -> void:
+func open(focus: Focus, online: bool, circuit: Circuit = null) -> void:
 	var trial := _is_trial()
 	var split := GameSettings.players == 2
-	_laps.visible = not trial
-	_rivals.visible = not trial
-	for c in _rivals.get_children():       # online: only the weather card, the host's choice for everybody
-		(c as Control).visible = not online or c == _weather
-	_fields.visible = not trial and not online
-	_medals.visible = trial
 	_car_of_two.visible = split
-	for c in _tracks.get_children():       # up from the circuits reaches player two's car
-		(c as Control).focus_neighbor_top = c.get_path_to(_car_of_two) if split else NodePath("")
+	for r: OptionRow in [_rivals, _level, _field, _quali]:
+		r.visible = not trial and not online
+	_laps.visible = not trial
+	_weather_row.visible = not trial
+	_medals.visible = trial
+	_track.index = GameSettings.track
 	_mark()
 	if trial:
 		var look: LookPreset = load(Atmosphere.LOOKS[GameSettings.look])
 		_medals.show_for(load(GameSettings.TRACKS[GameSettings.track]), GameSettings.CARS[GameSettings.car], look.road())
-	var car := _main.get_child(Focus.CAR) as MenuCard
-	car.caption = "Car:  " + (load(GameSettings.CARS[GameSettings.car]) as CarSpec).label
-	car.picture = GaragePanel.picture_of(GameSettings.car)
-	var sky := _main.get_child(Focus.WEATHER) as MenuCard
-	sky.caption = "Conditions:  " + GameSettings.LOOK_NAMES[GameSettings.look]
-	sky.picture = WeatherPicker.picture(GameSettings.look)
-	(_main.get_child(focus) as Control).grab_focus()
+	_car.value = (load(GameSettings.CARS[GameSettings.car]) as CarSpec).label
+	_car.picture = GaragePanel.picture_of(GameSettings.car)
+	_sky.value = GameSettings.LOOK_NAMES[GameSettings.look]
+	_sky.picture = WeatherPicker.picture(GameSettings.look)
+	if circuit and _map == null:
+		_build_map(circuit)
+	_note_facts()
+	var rows := _rows.get_children().filter(func(c: Control) -> bool: return c.visible)
+	(rows.back() as Control).focus_neighbor_bottom = rows.back().get_path_to(_car)
+	for s: Control in [_car, _sky]:
+		s.focus_neighbor_top = s.get_path_to(rows.back())
+		s.focus_neighbor_bottom = s.get_path_to(_start)
+	_start.focus_neighbor_top = _start.get_path_to(_sky)
+	_start.focus_neighbor_left = _start.get_path_to(_sky)
+	_sky.focus_neighbor_right = _sky.get_path_to(_start)
+	([_car, _sky, _start][focus] as Control).grab_focus()
+
+
+## The circuit large, in the middle of the right half.
+func _build_map(circuit: Circuit) -> void:
+	_map = Minimap.new()
+	_map.box = MAP_BOX
+	_map.anchored = false
+	_map.scale_factor = 1.0
+	_map.name_size = 17
+	_map.line_width = 4.0
+	_map.circuit = circuit
+	_map.position = Vector2(640.0, 140.0)
+	_map.size = MAP_BOX
+	add_child(_map)
+	_facts.position = Vector2(_map.position.x + 30.0, _map.position.y + MAP_BOX.y + 6.0)
+	_facts.size = Vector2(MAP_BOX.x, 40.0)
+	var length := 0.0
+	var pts := circuit.line_points()
+	for i in pts.size():
+		length += pts[i].distance_to(pts[(i + 1) % pts.size()])
+	_facts.set_meta("length", length)
+
+
+## Length, your best lap here in this car, and the best of any car, for the road of the chosen conditions.
+func _note_facts() -> void:
+	var track: TrackSpec = load(GameSettings.TRACKS[GameSettings.track])
+	var road := (load(Atmosphere.LOOKS[GameSettings.look]) as LookPreset).road()
+	var mine := LapRecords.read(LapRecords.key(track, GameSettings.CARS[GameSettings.car], road)).get("time", -1.0) as float
+	var best := -1.0
+	for p: String in GameSettings.CARS:
+		var t := LapRecords.read(LapRecords.key(track, p, road)).get("time", -1.0) as float
+		if t > 0.0 and (best < 0.0 or t < best):
+			best = t
+	_facts_text = [["LENGTH", "%.1f km" % (float(_facts.get_meta("length", 0.0)) / 1000.0), UiStyle.WHITE],
+			["YOUR BEST", Circuit.format_time(mine), UiStyle.YELLOW if mine > 0.0 else UiStyle.dim(0.6)],
+			["BEST OF ANY CAR", Circuit.format_time(best), UiStyle.WHITE if best > 0.0 else UiStyle.dim(0.6)]]
+	_facts.queue_redraw()
+
+
+func _draw_facts() -> void:
+	if _map == null:
+		return
+	var x := 0.0
+	for f: Array in _facts_text:
+		UiStyle.text(_facts, UiStyle.label_font(), Vector2(x, 10), f[0], 7, UiStyle.dim(0.65))
+		UiStyle.text(_facts, UiStyle.font(500), Vector2(x, 30), f[1], 15, f[2])
+		x += 110.0
 
 
 func _is_trial() -> bool:
 	return GameSettings.mode == GameSettings.Mode.TRIAL
 
 
-func _choose_laps(i: int) -> void:
-	GameSettings.race_length = i
-	GameSettings.save_all()
-	_mark()
-
-
-## Walking along the row with the keys chooses; the mouse has to click, as it crosses this row on its way down.
-func _on_lap_focus(i: int) -> void:
-	if Input.is_action_pressed("ui_left") or Input.is_action_pressed("ui_right"):
-		_choose_laps(i)
-
-
-## The first cards are how many opponents, the others how good they are.
-func _choose_rivals(i: int) -> void:
-	if i < GameSettings.RIVAL_NAMES.size():
-		GameSettings.rivals = i
-	else:
-		GameSettings.level = i - GameSettings.RIVAL_NAMES.size()
-	GameSettings.save_all()
-	_mark()
-
-
 func _choose_track(i: int) -> void:
 	if i == GameSettings.track:
 		return
 	GameSettings.track = i
-	GameSettings.save_all()
 	track_chosen.emit()
 
 
-func _choose_field(i: int) -> void:
-	GameSettings.opponents = i
-	GameSettings.save_all()
-	_mark()
-
-
-## Marks what is chosen, and says where up and down lead.
+## Dims what does not apply, and keeps the rows in step with the settings.
 func _mark() -> void:
-	for n in _tracks.get_child_count():
-		(_tracks.get_child(n) as MenuCard).marked = n == GameSettings.track
-	for n in _fields.get_child_count():
-		var c := _fields.get_child(n) as MenuCard
-		c.marked = n == GameSettings.opponents
-		c.modulate.a = 1.0 if GameSettings.rival_count() > 0 else 0.4
-	for n in _rival_buttons.size():
-		var count := GameSettings.RIVAL_NAMES.size()
-		_rival_buttons[n].marked = n == GameSettings.rivals or n - count == GameSettings.level
-		# Practice has no opponents
-		_rival_buttons[n].modulate.a = 1.0 if GameSettings.race_length > 0 else 0.4
-	_quali.marked = GameSettings.qualifying
+	var racing := GameSettings.race_length > 0
+	var rivals := GameSettings.rival_count() > 0
+	_rivals.modulate.a = 1.0 if racing else 0.4            # practice has no opponents
+	_level.modulate.a = 1.0 if racing else 0.4
+	_field.modulate.a = 1.0 if rivals else 0.4
 	# Only a race with opponents and one player has a grid to qualify for
-	_quali.modulate.a = 1.0 if GameSettings.rival_count() > 0 and GameSettings.players == 1 else 0.4
-	_weather.marked = GameSettings.changing_weather
+	_quali.modulate.a = 1.0 if rivals and GameSettings.players == 1 else 0.4
 	# Only a race has a weather to change: practice and the time trial keep theirs, for the records
-	_weather.modulate.a = 1.0 if GameSettings.race_length > 0 else 0.4
-	for n in _laps.get_child_count():
-		(_laps.get_child(n) as MenuCard).marked = n == GameSettings.race_length
-	var start := _main.get_child(Focus.START)
-	for c: Control in _main.get_children():
-		c.focus_neighbor_top = c.get_path_to(_tracks.get_child(GameSettings.track) if _is_trial() else _laps.get_child(GameSettings.race_length))
-	for c: Control in _tracks.get_children():
-		c.focus_neighbor_bottom = c.get_path_to(start) if _is_trial() else NodePath("")
-	for c: Control in _laps.get_children() + _fields.get_children():
-		c.focus_neighbor_bottom = c.get_path_to(start)
+	_weather_row.modulate.a = 1.0 if racing else 0.4
+	_note_facts()

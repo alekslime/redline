@@ -3,10 +3,12 @@ extends Control
 ## The name of the car in the showroom, and bars that compare it with the others. The numbers are the ones the
 ## car really drives with (cars/*.tres).
 
-const W := 380.0
-const ROW := 27.0
+const W := 300.0
+const ROW := 14.0
 
 var _spec: CarSpec
+var count := ""             ## "7 / 21", over the name
+var dark := true            ## dark letters, on the light grey of the studio
 var _bars := {}              # name -> 0..1
 var _shown := {}             # what is drawn now, on its way there
 static var _ranges := {}     # name -> [worst, best] of all cars
@@ -24,7 +26,7 @@ func show_car(spec: CarSpec) -> void:
 	for key: String in mine:
 		# The slowest car still gets a short bar
 		_bars[key] = 0.18 + 0.82 * inverse_lerp(_ranges[key][0], _ranges[key][1], mine[key])
-	custom_minimum_size = Vector2(W, 250.0)
+	custom_minimum_size = Vector2(W, 150.0)
 
 
 static func _numbers(s: CarSpec) -> Dictionary:
@@ -49,21 +51,22 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if _spec == null:
 		return
-	# A red edge and no box: the stage behind is dark enough to read on
-	draw_rect(Rect2(0.0, 2.0, 4.0, 62.0), UiStyle.RED_LIT)
-	var big := UiStyle.font(800, true)
+	var ink := UiStyle.INK if dark else UiStyle.WHITE
+	var label := UiStyle.label_font()
+	UiStyle.text(self, label, Vector2(0, 8), "CAR SELECTION      %s" % count, 8, Color(ink, 0.65))
+	var big := UiStyle.font(600, false, 1)
 	var title := _spec.label.to_upper()
-	var size_px := 42
-	while size_px > 24 and big.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x > W + 60.0:
+	var size_px := 40
+	while size_px > 22 and UiStyle.text_width(big, title, size_px) > W + 260.0:
 		size_px -= 1
-	draw_string(big, Vector2(18, 34), title, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px)
+	UiStyle.text(self, big, Vector2(0, 44), title, size_px, ink)
 	var drive := "four-wheel drive" if _spec.four_wheel_drive else "front-wheel drive" if _spec.front_wheel_drive else "rear-wheel drive"
-	draw_string(UiStyle.font(500), Vector2(19, 62), "%s      %d kg      %s" % ["Heavy vehicle" if _spec.race_class == "heavy" else _spec.race_class.capitalize() + " car",
-			roundi(_spec.car_mass), drive], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiStyle.dim(0.65))
+	var kind := "Heavy vehicle" if _spec.race_class == "heavy" else _spec.race_class.capitalize() + " car"
+	UiStyle.text(self, label, Vector2(0, 60), ("%s   ·   %d kg   ·   %s" % [kind, roundi(_spec.car_mass), drive]).to_upper(), 8, Color(ink, 0.75))
 	var y := 82.0
 	for key: String in _bars:
-		draw_string(UiStyle.font(600, true), Vector2(1, y + 15), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiStyle.dim(0.8))
-		var line := Rect2(100.0, y + 6.0, W - 100.0, 6.0)
-		draw_rect(line, UiStyle.dim(0.14))
-		draw_rect(Rect2(line.position, Vector2(line.size.x * _shown.get(key, 0.0), line.size.y)), UiStyle.RED_LIT)
+		UiStyle.text(self, label, Vector2(0, y + 4.0), key, 7, Color(ink, 0.65))
+		var line := Rect2(66.0, y, 190.0, 1.5)
+		draw_rect(line, Color(ink, 0.15))
+		draw_rect(Rect2(line.position, Vector2(line.size.x * _shown.get(key, 0.0), line.size.y)), ink)
 		y += ROW

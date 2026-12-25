@@ -1,6 +1,7 @@
 class_name GaragePanel
 extends Control
-## Car selection: a strip of cars, the colours of the one on the stage above it, and its numbers on the left.
+## Car selection, in the grey studio: the name and numbers of the car top left, its paints as round swatches below,
+## and a strip of all cars along the bottom. Dark letters, as the studio is light.
 
 signal car_previewed(index: int)       ## index into GameSettings.CARS; not chosen yet
 signal paint_previewed(index: int)
@@ -12,14 +13,26 @@ var _shown := 0                 # the car on the stage; chosen once Enter is pre
 var _paints: HBoxContainer
 var _cars: HBoxContainer
 var _facts: CarFacts
+var _paint_name := Control.new()      # PAINT and the name of the chosen one, over the swatches
 
 
 func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_paints = MenuCard.row(self, 74.0, 138.0)            # above the cars
+	_paints = HBoxContainer.new()
+	_paints.add_theme_constant_override("separation", 2)
+	_paints.position = Vector2(MenuCard.MARGIN - 6.0, 238.0)
+	add_child(_paints)
+	_paint_name.position = Vector2(MenuCard.MARGIN, 214.0)
+	_paint_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_paint_name.draw.connect(_draw_paint_name)
+	add_child(_paint_name)
 	for i in MOST_PAINTS:
-		var c := MenuCard.new("", Vector2(100, 74))
+		var c := MenuCard.new("", Vector2(30, 30))
+		c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		c.paint = true
+		c.dark = true
+		c.focus_entered.connect(func() -> void: _paint_name.queue_redraw())
 		c.focus_entered.connect(func() -> void: paint_previewed.emit(i))
 		c.pressed.connect(_choose_paint.bind(i))
 		_paints.add_child(c)
@@ -28,19 +41,21 @@ func _init() -> void:
 	strip.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	strip.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	strip.follow_focus = true
-	MenuCard.row(self, 126.0).add_child(strip)
+	MenuCard.row(self, 92.0).add_child(strip)
 	_cars = HBoxContainer.new()
-	_cars.add_theme_constant_override("separation", 12)
+	_cars.add_theme_constant_override("separation", 14)
 	strip.add_child(_cars)
 	for i in GameSettings.CARS.size():
-		var c := MenuCard.new((load(GameSettings.CARS[i]) as CarSpec).label, Vector2(162, 126))
+		var c := MenuCard.new((load(GameSettings.CARS[i]) as CarSpec).label, Vector2(124, 92))
+		c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		c.dark = true
 		c.picture = picture_of(i)
 		c.focus_entered.connect(_preview_car.bind(i))
 		c.pressed.connect(_choose_car.bind(i))
 		c.visible = GameSettings.installed(i)     # hidden, not left out: the cards stay in the order of CARS
 		_cars.add_child(c)
 	_facts = CarFacts.new()
-	_facts.position = Vector2(MenuCard.MARGIN, 138.0)
+	_facts.position = Vector2(MenuCard.MARGIN, 58.0)
 	add_child(_facts)
 
 
@@ -117,4 +132,26 @@ func _mark_car(i: int) -> void:
 		c.focus_neighbor_top = c.get_path_to(_paints.get_child(GameSettings.paints[i]))
 	for p in _paints.get_children():
 		(p as Control).focus_neighbor_bottom = p.get_path_to(_cars.get_child(i))
+	_facts.count = "%d / %d" % [i + 1 - _missing_before(i), _installed()]
 	_facts.show_car(spec)
+	_paint_name.queue_redraw()
+
+
+func _installed() -> int:
+	return range(GameSettings.CARS.size()).filter(func(n: int) -> bool: return GameSettings.installed(n)).size()
+
+
+func _missing_before(i: int) -> int:
+	return range(i + 1).filter(func(n: int) -> bool: return not GameSettings.installed(n)).size()
+
+
+## The paint with the focus, or the one the car has.
+func _draw_paint_name() -> void:
+	var spec := load(GameSettings.CARS[_shown]) as CarSpec
+	var colours := GameSettings.colours(spec)
+	var n: int = GameSettings.paints[_shown]
+	for k in _paints.get_child_count():
+		if (_paints.get_child(k) as Control).has_focus():
+			n = k
+	if n < colours.size():
+		UiStyle.text(_paint_name, UiStyle.label_font(), Vector2(0, 8), "PAINT      %s" % (colours[n][0] as String).to_upper(), 8, Color(UiStyle.INK, 0.75))

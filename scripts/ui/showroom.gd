@@ -1,39 +1,34 @@
 class_name Showroom
 extends Node3D
-## The dark stage of the garage: a black curtain all round and a polished tile floor. It is set up around the car where it stands, and the world outside is
-## hidden, so the car never moves and nothing has to load. game.gd opens and closes it.
+## The studio of the car selection: an empty grey room with no walls to see. The floor has the grey of the
+## background and fades into it, so the car stands in endless grey under a soft light from above, with a soft shadow
+## below it; long lamps that are never seen give the paint its reflections. It is set up around the car where it
+## stands, and the world outside is hidden, so the car never moves and nothing has to load. game.gd opens and closes it.
 
-@export_group("Stage")
-@export var radius := 9.5                        ## metres from the car to the curtain
-@export var wall_height := 6.5
-@export var floor_color := Color(0.16, 0.16, 0.17)
-@export_range(0.0, 1.0) var floor_roughness := 0.10      ## lower = a clearer mirror image of the car
-@export_range(0.0, 1.0) var floor_wear := 0.5            ## how uneven the shine is
-@export var tile_size := 1.15                    ## metres
-@export var curtain_color := Color(0.62, 0.63, 0.66)
-@export var curtain_light := 0.30
-@export var curtain_folds := 7.0                 ## per metre
-
-@export_group("Light on the car")
-@export var key_light := 19.0                    ## from the front left
-@export var fill_light := 11.0
-@export var rim_light := 22.0                    ## from behind, along the roof line
+@export var radius := 9.5                        ## metres from the car to where the camera may stand (make_pictures.gd)
+@export var grey := 0.48                         ## the background, 0 = black, 1 = white
+@export var top_light := 0.6                     ## from above, with the shadow
+@export var side_light := 0.35                   ## from the front right, for the shape of the body
+@export var air_light := 0.55                    ## everywhere, so nothing is black
 @export var strip_light := 8.0                   ## long soft lamps, only seen as reflections in the paint
-@export var air_light := 0.35                     ## in the shadows
-
-const SEGMENTS := 72
+@export var fog_from := 16.0                     ## metres; from here the floor fades into the background
+@export var fog_to := 40.0
 
 var environment := Environment.new()
 var _built := false
+var _floor: MeshInstance3D
+var _top: DirectionalLight3D
+var _side: DirectionalLight3D
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
+	var back := Color(grey, grey, grey)
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.004, 0.004, 0.005)
+	environment.background_color = back
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.8, 0.85, 1.0)
+	environment.ambient_light_color = Color.WHITE
 	environment.ambient_light_energy = air_light
 	var lamps := ShaderMaterial.new()
 	lamps.shader = preload("res://shaders/stage_lamps.gdshader")
@@ -42,32 +37,39 @@ func _ready() -> void:
 	environment.sky.sky_material = lamps
 	environment.sky.process_mode = Sky.PROCESS_MODE_QUALITY
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	environment.tonemap_mode = Environment.TONE_MAPPER_AGX
-	environment.tonemap_exposure = 1.15
-	environment.adjustment_enabled = true
-	environment.adjustment_contrast = 1.08
-	environment.glow_enabled = true
-	environment.glow_bloom = 0.0
-	environment.glow_intensity = 0.25
-	environment.glow_hdr_threshold = 1.4
-	environment.ssr_enabled = true
-	environment.ssr_max_steps = 64
-	environment.ssr_fade_in = 0.1
-	environment.ssr_fade_out = 1.2
+	environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR      # so the grey stays the grey asked for
 	environment.ssao_enabled = true
 	environment.ssao_radius = 1.2
+	environment.fog_enabled = true
+	environment.fog_mode = Environment.FOG_MODE_DEPTH
+	environment.fog_light_color = back
+	environment.fog_sun_scatter = 0.0
+	environment.fog_density = 1.0
+	environment.fog_sky_affect = 0.0
+	environment.fog_depth_begin = fog_from
+	environment.fog_depth_end = fog_to
 
 
-## Puts the stage under the car.
+## Puts the studio under the car.
 func open(car: Car) -> void:
 	if not _built:
 		_build()
 	var ground := INF
 	for w in car.wheels():
-		ground = minf(ground, (car.global_transform * w.position).y - w.wheel_radius)
-	# A bus needs a larger stage, or the camera would stand behind the curtain
+		for vi in (w as Node).find_children("*", "VisualInstance3D", true, false):
+			var bb: AABB = (vi as VisualInstance3D).global_transform * (vi as VisualInstance3D).get_aabb()
+			ground = minf(ground, bb.position.y)
+	if ground == INF:
+		ground = car.global_position.y
+	# A bus needs more room, or the camera would stand outside the lamps
 	var room := maxf(1.0, (car.spec.garage_distance + 7.4) / radius)
 	global_transform = Transform3D(car.global_basis.orthonormalized().scaled_local(Vector3.ONE * room), Vector3(car.global_position.x, ground, car.global_position.z))
+	_floor.global_position = Vector3(car.global_position.x, ground + 0.002, car.global_position.z)
+	var at := car.global_position
+	_top.global_transform = Transform3D(Basis.IDENTITY, at).looking_at(at + Vector3(0.15, -1.0, 0.1), Vector3.FORWARD)
+	_side.global_transform = Transform3D(Basis.IDENTITY, at).looking_at(at + car.global_basis * Vector3(0.6, -0.5, 1.0), Vector3.UP)
+	environment.fog_depth_begin = fog_from * room
+	environment.fog_depth_end = fog_to * room
 	visible = true
 	environment.sky_rotation = global_basis.get_euler()      # the lamps stand along the car
 
@@ -78,72 +80,30 @@ func close() -> void:
 
 func _build() -> void:
 	_built = true
-	var ground := ShaderMaterial.new()
-	ground.shader = preload("res://shaders/stage_floor.gdshader")
-	ground.set_shader_parameter("color", floor_color)
-	ground.set_shader_parameter("roughness", floor_roughness)
-	ground.set_shader_parameter("wear", floor_wear)
-	ground.set_shader_parameter("tile", tile_size)
-	_add(_disc(radius + 0.2), ground)
-	var cloth := ShaderMaterial.new()
-	cloth.shader = preload("res://shaders/curtain.gdshader")
-	cloth.set_shader_parameter("cloth", curtain_color)
-	cloth.set_shader_parameter("light", curtain_light)
-	cloth.set_shader_parameter("folds", curtain_folds)
-	cloth.set_shader_parameter("length_m", TAU * radius)
-	_add(_curtain(), cloth)
-
-	_spot(Vector3(-4.2, 4.4, -4.6), key_light, 34.0, true)
-	_spot(Vector3(5.2, 3.2, -2.6), fill_light, 40.0, false)
-	_spot(Vector3(3.4, 4.2, 5.6), rim_light, 34.0, false)
-	_spot(Vector3(-4.6, 3.8, 4.8), rim_light * 0.7, 34.0, false)
-
-
-func _add(mesh: Mesh, mat: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-	return mi
-
-
-func _spot(at: Vector3, energy: float, angle: float, shadow: bool) -> void:
-	var l := SpotLight3D.new()
-	l.transform = Transform3D(Basis.IDENTITY, at).looking_at(Vector3(0, 0.4, 0), Vector3.UP)
-	l.light_energy = energy
-	l.light_color = Color(1.0, 0.98, 0.95)
-	l.spot_range = 13.0
-	l.spot_angle = angle
-	l.spot_angle_attenuation = 1.6
-	l.spot_attenuation = 1.2
-	l.light_size = 0.4
-	l.light_specular = 0.0           # the long lamps make the highlights; these would be small glaring dots
-	l.shadow_enabled = shadow
-	l.shadow_blur = 2.0
-	add_child(l)
-
-
-func _disc(size: float) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in SEGMENTS:
-		for p: Vector3 in [Vector3.ZERO, _round(i + 1) * size, _round(i) * size]:
-			st.set_normal(Vector3.UP)
-			st.add_vertex(p)
-	return st.commit()
-
-
-func _curtain() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in SEGMENTS:
-		for c: Array in [[i, 0.0], [i + 1, 0.0], [i + 1, 1.0], [i, 0.0], [i + 1, 1.0], [i, 1.0]]:
-			st.set_normal(-_round(c[0]))
-			st.set_uv(Vector2(TAU * radius * c[0] / SEGMENTS, c[1]))
-			st.add_vertex(_round(c[0]) * radius + Vector3.UP * wall_height * c[1])
-	return st.commit()
-
-
-func _round(i: int) -> Vector3:
-	return Vector3.BACK.rotated(Vector3.UP, TAU * i / SEGMENTS)
+	_floor = MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(400, 400)
+	_floor.mesh = plane
+	var m := StandardMaterial3D.new()
+	m.roughness = 1.0
+	m.metallic_specular = 0.0
+	# Lit by the three lights, the floor comes out as the grey of the background
+	var lit := top_light * 0.98 + air_light + side_light * 0.5 + 0.22       # 0.22: the lamps, measured
+	var g := Color(grey, grey, grey).srgb_to_linear()
+	m.albedo_color = Color(g.r / lit, g.g / lit, g.b / lit).linear_to_srgb()
+	_floor.material_override = m
+	_floor.top_level = true
+	add_child(_floor)
+	_top = DirectionalLight3D.new()
+	_top.light_energy = top_light
+	_top.shadow_enabled = true
+	_top.light_angular_distance = 14.0             # a soft shadow, as under a large lamp
+	_top.directional_shadow_max_distance = 25.0
+	_top.light_specular = 0.0
+	_top.top_level = true
+	add_child(_top)
+	_side = DirectionalLight3D.new()
+	_side.light_energy = side_light
+	_side.light_specular = 0.3
+	_side.top_level = true
+	add_child(_side)

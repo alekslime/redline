@@ -20,6 +20,7 @@ signal option_changed(key: String, value)   ## "tc" "abs" "esp" "manual" "mph" "
 signal look_previewed(index: int)           ## shown behind the menu, not chosen yet
 signal paint_previewed(index: int)
 signal car_previewed(index: int)            ## index into GameSettings.CARS
+signal showroom_idle(on: bool)              ## the car selection was left alone: only the car, in close-ups
 
 enum View { NONE, MAIN, CONDITIONS, GARAGE, PAUSE, SETTINGS, RESULTS, PHOTO, ONLINE, LOBBY, WEATHER, CHAMPIONSHIP, GRID }
 
@@ -28,6 +29,7 @@ enum View { NONE, MAIN, CONDITIONS, GARAGE, PAUSE, SETTINGS, RESULTS, PHOTO, ONL
 		car = value
 		_settings.car = value
 var net: Net                  ## the online connection (game.gd sets it)
+var circuit: Circuit          ## the loaded circuit, drawn on the race screen (game.gd sets it)
 var world_runs := false       ## an online race: the menus do not stop it
 var rivals: Rivals            ## the opponents, for the results
 var limits: TrackLimits       ## penalties, for the results
@@ -35,6 +37,7 @@ var replay: Replay            ## offered on the results screen when it has somet
 @export var subtitle := ""
 
 const MARGIN := MenuCard.MARGIN
+const IDLE_SECONDS := 9.0          ## untouched this long, the car selection hands the screen to the car
 
 var screen := View.NONE
 
@@ -49,8 +52,12 @@ var _cover_text: Label
 var _logo: TextureRect
 var _title: Label
 var _sub: Label
-var _hint: Label
+var _hint: KeyHints
+var _brand: Control              # the small REDLINE with its bars, top left
+var _big_brand := false
+var _status: Control             # the next race and the car, top right of the main menu
 var _list: MenuList
+var _tabs := TabRow.new()        # the pages of the settings
 var _table: ResultTable
 # The screens that are more than a list, each in a file of its own
 var _settings := SettingsPanel.new()
@@ -63,6 +70,10 @@ var _track_loaded := GameSettings.track      # the circuit this menu was built w
 var _home := View.MAIN           # where the car selection goes back to
 var _tween: Tween
 var _cover_tween: Tween
+var _blur: ShaderMaterial
+var _idle_time := 0.0
+var _idle := false
+var _idle_tag: Control           # the name of the car, while the menu is away
 
 
 func _ready() -> void:
@@ -81,6 +92,7 @@ func _ready() -> void:
 	_build_background()
 	_build_text()
 	_build_screens()
+	_build_idle_tag()
 	_build_cover()
 	_root.visible = false
 
@@ -97,13 +109,13 @@ func show_main() -> void:
 	_end_mode()
 	_home = View.MAIN
 	_open(View.MAIN, "", subtitle, [
-		["RACE", show_conditions],
-		["CHAMPIONSHIP", show_championship],
-		["TIME TRIAL", _time_trial],
-		["SPLIT SCREEN", _split_screen],
-		["ONLINE", show_online],
-		["GARAGE", show_garage],
-		["SETTINGS", show_settings],
+		["RACE", show_conditions, "Up to 9 opponents, 1 to 10 laps"],
+		["CHAMPIONSHIP", show_championship, "%d races against the same nine drivers" % Championship.ROUNDS.size()],
+		["TIME TRIAL", _time_trial, "Alone against the clock, for a medal"],
+		["SPLIT SCREEN", _split_screen, "Two players on one screen"],
+		["ONLINE", show_online, "Race friends at home or over the internet"],
+		["GARAGE", show_garage, "Choose your car and its paint"],
+		["SETTINGS", show_settings, "Driving aids, controls, sound and picture"],
 		["QUIT", _quit],
 	])
 
@@ -262,7 +274,7 @@ func _split_screen() -> void:
 func show_conditions(focus := RaceSetup.Focus.START) -> void:
 	_open(View.CONDITIONS, "ONLINE RACE" if _is_online() else "SPLIT SCREEN" if GameSettings.players == 2 else "TIME TRIAL" if _is_trial() else "RACE", subtitle, [])
 	_home = View.CONDITIONS
-	_setup.open(focus, _is_online())
+	_setup.open(focus, _is_online(), circuit)
 
 
 func _is_trial() -> bool:
@@ -271,7 +283,7 @@ func _is_trial() -> bool:
 
 ## Every time of day in every weather. The track behind the cards shows it at once.
 func show_weather() -> void:
-	_open(View.WEATHER, "TIME AND WEATHER", "", [])
+	_open(View.WEATHER, "", "TIME AND WEATHER   ·   %s" % (load(GameSettings.TRACKS[GameSettings.track]) as TrackSpec).label.to_upper(), [])
 	_weather.open()
 
 
@@ -285,7 +297,7 @@ func _keep_weather(look: int) -> void:
 ## `from`: the screen it goes back to.
 func show_garage(from := View.MAIN) -> void:
 	_home = from
-	_open(View.GARAGE, "CAR SELECTION", "", [])
+	_open(View.GARAGE, "", "", [])
 	_garage.open()
 
 
@@ -345,14 +357,10 @@ func show_pause() -> void:
 
 func show_settings() -> void:
 	_return_to = View.PAUSE if screen == View.PAUSE else View.MAIN
-	_open(View.SETTINGS, "SETTINGS", "", [
-		["DRIVING", _show_page.bind(0, true)],
-		["CONTROLS", _show_page.bind(1, true)],
-		["AUDIO", _show_page.bind(2, true)],
-		["VIDEO", _show_page.bind(3, true)],
-		["BACK", _close_settings],
-	])
+	_open(View.SETTINGS, "SETTINGS", "", [])
 	_settings.sync()
+	_tabs.mark(0)
+	_tabs.focus_page(0)
 	_show_page(0, false)
 
 
@@ -394,6 +402,13 @@ func fade_cover(seconds := 0.6) -> void:
 func _input(event: InputEvent) -> void:
 	if _cover.visible and _cover.modulate.a > 0.9:
 		return
+	if event is InputEventKey or event is InputEventJoypadButton or event is InputEventMouseButton \
+			or (event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.5):
+		_idle_time = 0.0
+		if _idle and event.is_pressed():
+			_wake()
+			get_viewport().set_input_as_handled()       # the first key only brings the menu back
+			return
 	if _settings.is_capturing():
 		if _settings.capture(event):
 			get_viewport().set_input_as_handled()
@@ -429,6 +444,48 @@ func _input(event: InputEvent) -> void:
 			_:
 				return
 		get_viewport().set_input_as_handled()
+
+
+func _process(delta: float) -> void:
+	if screen != View.GARAGE:
+		_idle_time = 0.0
+		return
+	_idle_time += delta
+	if not _idle and _idle_time > IDLE_SECONDS:
+		_idle = true
+		var t := create_tween().set_parallel()
+		t.tween_property(_root, "modulate:a", 0.0, 1.2)
+		_idle_tag.visible = true
+		_idle_tag.modulate.a = 0.0
+		t.tween_property(_idle_tag, "modulate:a", 1.0, 1.2)
+		_idle_tag.queue_redraw()
+		showroom_idle.emit(true)
+
+
+## Back from the close-ups: the menu returns as it was.
+func _wake() -> void:
+	if not _idle:
+		return
+	_idle = false
+	_idle_time = 0.0
+	_root.modulate.a = 1.0
+	_idle_tag.visible = false
+	showroom_idle.emit(false)
+
+
+func _draw_idle_tag() -> void:
+	var h := _idle_tag.size.y
+	var name := car.spec.label.to_upper() if car else ""
+	UiStyle.text(_idle_tag, UiStyle.label_font(), Vector2(MARGIN, h - 92.0), "CAR SELECTION", 8, Color(UiStyle.INK, 0.65))
+	UiStyle.text(_idle_tag, UiStyle.font(600, false, 1), Vector2(MARGIN, h - 64.0), name, 28, UiStyle.INK)
+	var key := UiStyle.font(500, false, 1)
+	var w := _idle_tag.size.x - MARGIN
+	var words := "SHOW MENU"
+	var ww := UiStyle.text_width(UiStyle.label_font(), words, 8)
+	UiStyle.text(_idle_tag, UiStyle.label_font(), Vector2(w - ww, h - 35.0), words, 8, Color(UiStyle.INK, 0.8))
+	var kw := UiStyle.text_width(key, "ANY KEY", 8) + 9.0
+	_idle_tag.draw_rect(Rect2(w - ww - kw - 6.0, h - 45.0, kw, 14.0), Color(UiStyle.INK, 0.55), false, 1.0)
+	UiStyle.text(_idle_tag, key, Vector2(w - ww - kw - 1.5, h - 35.0), "ANY KEY", 8, UiStyle.INK)
 
 
 # ------------------------------------------------------------------ actions
@@ -481,6 +538,7 @@ func _on_any_press() -> void:
 
 
 func _close() -> void:
+	_wake()
 	screen = View.NONE
 	_settings.stop_capture()
 	_root.visible = false
@@ -493,36 +551,45 @@ func _close() -> void:
 
 ## Shows one screen: text on the left, then whatever belongs to it, sliding in softly.
 func _open(view: View, head: String, sub: String, entries: Array) -> void:
+	_wake()
 	screen = view
 	get_tree().paused = not (world_runs and view in [View.PAUSE, View.SETTINGS, View.RESULTS])
 	_root.visible = true
 	_dim.visible = view == View.PAUSE or view == View.CHAMPIONSHIP or (view == View.SETTINGS and _return_to == View.PAUSE)
-	_logo.visible = view == View.MAIN
+	# Over the race the picture is softened, so the menu reads on it; the championship only darkens
+	_dim.material = _blur if view == View.PAUSE or (view == View.SETTINGS and _return_to == View.PAUSE) else null
+	_logo.visible = false
+	_big_brand = view == View.MAIN
+	_brand.queue_redraw()
 	_title.visible = head != ""
 	_title.text = head
 	_sub.visible = sub != ""
 	_sub.text = sub
-	_sub.position.y = 148.0 if view == View.MAIN else 114.0
-	_list.position.y = 218.0 if view == View.MAIN else 178.0
+	_sub.position.y = 96.0 if head != "" else 66.0
+	_sub.visible = sub != "" and view != View.MAIN
+	_list.position.y = 190.0 if view == View.MAIN else 150.0
 	if view == View.RESULTS or view == View.GRID:
 		_list.position.y = _table.position.y + _table.size.y + 18.0
 	_table.visible = view == View.RESULTS or view == View.GRID or (view == View.CHAMPIONSHIP and Championship.running)
-	_table.position = Vector2(430.0, 160.0) if view == View.CHAMPIONSHIP else Vector2(MARGIN, 160.0)
+	_table.position = Vector2(400.0, 150.0) if view == View.CHAMPIONSHIP else Vector2(MARGIN, 140.0)
 	_season.visible = view == View.CHAMPIONSHIP
 	_settings.visible = view == View.SETTINGS
+	_tabs.visible = view == View.SETTINGS
 	_setup.visible = view == View.CONDITIONS
 	_weather.visible = view == View.WEATHER
 	_garage.visible = view == View.GARAGE
 	_online.visible = view == View.ONLINE or view == View.LOBBY
 	_online.show_lobby(view == View.LOBBY)
-	_foot.visible = view in [View.CONDITIONS, View.GARAGE, View.WEATHER, View.CHAMPIONSHIP]
+	_foot.visible = view in [View.CONDITIONS, View.WEATHER, View.CHAMPIONSHIP]
 	_head.visible = _foot.visible
-	_shade.visible = not _foot.visible
+	_shade.visible = not _foot.visible and view != View.GARAGE          # the studio is light: no shades
 	_list.clear()
-	_list.row_height = 50.0 if entries.size() < 7 else 41.0         # the main menu is long
-	_list.font_size = 30 if entries.size() < 7 else 27
+	_list.row_height = 30.0 if entries.size() < 7 else 27.0         # the main menu is long
+	_list.font_size = 18 if entries.size() < 7 else 17
 	for e in entries:
-		_list.add(e[0], e[1])
+		_list.add(e[0], e[1], e[2] if e.size() > 2 else "")
+	_status.visible = view == View.MAIN
+	_status.queue_redraw()
 	if not entries.is_empty():
 		_list.focus_first()
 	_refresh_hint()
@@ -531,8 +598,8 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 	_tween = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_root.modulate.a = 0.0
 	_tween.tween_property(_root, "modulate:a", 1.0, 0.25)
-	_list.position.x = MARGIN - 50.0
-	_tween.tween_property(_list, "position:x", MARGIN - 26.0, 0.35)    # the text lines up with the title
+	_list.position.x = MARGIN - 40.0
+	_tween.tween_property(_list, "position:x", MARGIN - 16.0, 0.35)    # the text lines up with the title
 	view_changed.emit(view)
 
 
@@ -549,8 +616,8 @@ func _leave_garage() -> void:
 ## Esc goes from the options to the page names first, then out.
 func _back_in_settings() -> void:
 	var f := get_viewport().gui_get_focus_owner()
-	if f and f.get_parent() != _list and _list.marked >= 0:
-		(_list.get_child(_list.marked) as Control).grab_focus()
+	if f and f.get_parent() != _tabs:
+		_tabs.focus_page(_tabs.marked)
 	else:
 		_close_settings()
 
@@ -568,13 +635,15 @@ func _close_settings() -> void:
 func _build_background() -> void:
 	_dim = ColorRect.new()
 	_dim.color = UiStyle.slab(0.45)
+	_blur = ShaderMaterial.new()
+	_blur.shader = preload("res://shaders/menu_blur.gdshader")
 	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(_dim)
-	_shade = _gradient(Vector2(0, 0), Vector2(1, 0), 0.93)
+	_shade = _gradient(Vector2(0, 0), Vector2(1, 0), 0.7)
 	_shade.anchor_right = 0.62
 	_shade.anchor_bottom = 1.0
-	_foot = _gradient(Vector2(0, 1), Vector2(0, 0), 0.9)
-	_head = _gradient(Vector2(0, 0), Vector2(0, 1), 0.6)
+	_foot = _gradient(Vector2(0, 1), Vector2(0, 0), 0.72)
+	_head = _gradient(Vector2(0, 0), Vector2(0, 1), 0.4)
 	_head.anchor_right = 1.0
 	_head.anchor_bottom = 0.35
 	_foot.anchor_top = 0.45
@@ -603,28 +672,70 @@ func _gradient(from: Vector2, to: Vector2, strength: float) -> TextureRect:
 func _build_text() -> void:
 	_logo = _logo_rect(392.0)
 	_logo.position = Vector2(MARGIN, 80.0)
+	_logo.visible = false
 	_root.add_child(_logo)
+	_brand = Control.new()
+	_brand.position = Vector2(MARGIN, 34.0)
+	_brand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_brand.draw.connect(_draw_brand)
+	_root.add_child(_brand)
 	_title = Label.new()
-	_title.add_theme_font_override("font", UiStyle.font(800, true))
-	_title.add_theme_font_size_override("font_size", 48)
-	_title.position = Vector2(MARGIN, 46.0)
+	_title.add_theme_font_override("font", UiStyle.font(600, false, 1))
+	_title.add_theme_font_size_override("font_size", 30)
+	_title.add_theme_color_override("font_shadow_color", UiStyle.SHADOW)
+	_title.add_theme_constant_override("shadow_offset_y", 1)
+	_title.position = Vector2(MARGIN, 50.0)
 	_root.add_child(_title)
 	_sub = Label.new()
-	_sub.add_theme_font_override("font", UiStyle.font(500))
-	_sub.add_theme_font_size_override("font_size", 18)
-	_sub.add_theme_color_override("font_color", UiStyle.dim(0.75))
-	_sub.position = Vector2(MARGIN, 148.0)
+	_sub.add_theme_font_override("font", UiStyle.label_font())
+	_sub.add_theme_font_size_override("font_size", 8)
+	_sub.add_theme_color_override("font_color", UiStyle.dim(0.7))
+	_sub.add_theme_color_override("font_shadow_color", UiStyle.SHADOW)
+	_sub.add_theme_constant_override("shadow_offset_y", 1)
+	_sub.position = Vector2(MARGIN, 96.0)
 	_root.add_child(_sub)
 	_list = MenuList.new()
 	_root.add_child(_list)
-	_hint = Label.new()
-	_hint.add_theme_font_size_override("font_size", 14)
-	_hint.add_theme_color_override("font_color", UiStyle.dim(0.55))
-	_hint.anchor_top = 1.0
-	_hint.anchor_bottom = 1.0
-	_hint.offset_left = MARGIN
-	_hint.offset_top = -48.0
+	_tabs.position = Vector2(MARGIN, 108.0)
+	_tabs.set_pages(["DRIVING", "CONTROLS", "AUDIO", "VIDEO"])
+	_tabs.page_shown.connect(_show_page.bind(false))
+	_tabs.entered.connect(_show_page.bind(true))
+	_root.add_child(_tabs)
+	_hint = KeyHints.new()
 	_root.add_child(_hint)
+	_status = Control.new()
+	_status.anchor_left = 1.0
+	_status.anchor_right = 1.0
+	_status.offset_left = -400.0
+	_status.offset_right = -MARGIN
+	_status.offset_top = 34.0
+	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status.draw.connect(_draw_status)
+	_root.add_child(_status)
+
+
+## Top right of the main menu: what RACE would start with.
+func _draw_status() -> void:
+	var w := _status.size.x
+	var track := (load(GameSettings.TRACKS[GameSettings.track]) as TrackSpec).label
+	var lines := [["NEXT RACE", "%s  ·  %s" % [track, GameSettings.LOOK_NAMES[GameSettings.look]]],
+			["CAR", (load(GameSettings.CARS[GameSettings.car]) as CarSpec).label]]
+	var y := 6.0
+	for l: Array in lines:
+		UiStyle.text(_status, UiStyle.label_font(), Vector2(0, y), l[0], 8, UiStyle.dim(0.65), HORIZONTAL_ALIGNMENT_RIGHT, w)
+		UiStyle.text(_status, UiStyle.font(500), Vector2(0, y + 16.0), l[1], 13, UiStyle.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, w)
+		y += 38.0
+
+
+## REDLINE with four rising bars, the last one red. Large on the main menu.
+func _draw_brand() -> void:
+	var k := 3.4 if _big_brand else 1.0
+	var ink := UiStyle.INK if screen == View.GARAGE else UiStyle.WHITE
+	for i in 4:
+		var h := (3.0 + i * 2.0) * k
+		var r := Rect2(i * 3.6 * k, 9.0 * k - h, 2.4 * k, h)
+		_brand.draw_rect(r, UiStyle.RED_LIT if i == 3 else ink)
+	UiStyle.text(_brand, UiStyle.font(600, false, roundi(3 * k)), Vector2(19.0 * k, 9.0 * k), "REDLINE", roundi(10 * k), ink)
 
 
 func _logo_rect(width: float) -> TextureRect:
@@ -636,6 +747,15 @@ func _logo_rect(width: float) -> TextureRect:
 	r.size = Vector2(width, width * r.texture.get_height() / r.texture.get_width())
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r
+
+
+func _build_idle_tag() -> void:
+	_idle_tag = Control.new()
+	_idle_tag.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_idle_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_idle_tag.visible = false
+	_idle_tag.draw.connect(_draw_idle_tag)
+	add_child(_idle_tag)
 
 
 func _build_cover() -> void:
@@ -660,22 +780,27 @@ func _build_cover() -> void:
 
 
 func _refresh_hint() -> void:
+	var keys: Array
 	match screen:
 		View.CONDITIONS:
-			_hint.text = "Left / right  choose      Up / down  %s      Enter  select      Esc  back" % ("circuit" if _is_trial() else "circuit, rivals and laps")
+			keys = [["↑ ↓", "Choose"], ["← →", "Change"], ["ENTER", "Select"], ["ESC", "Back"]]
 		View.CHAMPIONSHIP:
-			_hint.text = "Up / down  choose      Enter  select      Esc  back"
+			keys = [["↑ ↓", "Choose"], ["← →", "Change"], ["ENTER", "Select"], ["ESC", "Back"]]
 		View.WEATHER:
-			_hint.text = "Left / right  choose      Up / down  time or weather      Enter  take it      Esc  back"
+			keys = [["← →", "Choose"], ["ENTER", "Take it"], ["ESC", "Back"]]
 		View.GARAGE:
-			_hint.text = "Left / right  choose      Up / down  paint or car      Enter  take it      Esc  back"
+			keys = [["← →", "Choose"], ["↑ ↓", "Paint or car"], ["ENTER", "Take it"], ["ESC", "Back"]]
 		View.SETTINGS:
-			_hint.text = "Left / right  change      Esc  back"
+			keys = [["↑ ↓", "Choose"], ["← →", "Change"], ["ESC", "Back"]]
 		View.PAUSE:
-			_hint.text = "%s  camera      %s  back to track      %s  flip car" % [
-				GameSettings.key_label("change_camera"), GameSettings.key_label("reset_track"), GameSettings.key_label("reset_car")]
+			keys = [[GameSettings.key_label("change_camera"), "Camera"], [GameSettings.key_label("reset_track"), "Back to track"],
+					[GameSettings.key_label("reset_car"), "Flip car"], ["ESC", "Resume"]]
+		View.ONLINE, View.LOBBY:
+			keys = [["↑ ↓", "Choose"], ["ENTER", "Select"], ["ESC", "Back"]]
 		_:
-			_hint.text = "Up / down  choose      Enter  select"
+			keys = [["↑ ↓", "Choose"], ["ENTER", "Select"]]
+	_hint.dark = screen == View.GARAGE
+	_hint.show_keys(keys)
 
 
 func _build_screens() -> void:

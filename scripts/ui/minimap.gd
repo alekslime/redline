@@ -9,7 +9,10 @@ extends Control
 @export var rivals: Rivals
 @export var scale_factor := 648.0 / 941.0
 
-const BOX := Vector2(250.0, 160.0)
+@export var box := Vector2(250.0, 160.0)
+@export var anchored := true           ## bottom left of the screen; off where the owner places it (the race screen)
+@export var name_size := 13
+@export var line_width := 3.0
 const STRAIGHT := 4.0            ## how far (map pixels) a straight may bend and still carry the name
 
 var _pts := PackedVector2Array()
@@ -22,12 +25,13 @@ var _name_at := Transform2D()
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	var m := Vector2(46.0, 50.0) * scale_factor
-	offset_left = m.x
-	offset_right = m.x + BOX.x * scale_factor
-	offset_bottom = -m.y
-	offset_top = -m.y - BOX.y * scale_factor
+	if anchored:
+		set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+		var m := Vector2(46.0, 50.0) * scale_factor
+		offset_left = m.x
+		offset_right = m.x + box.x * scale_factor
+		offset_bottom = -m.y
+		offset_top = -m.y - box.y * scale_factor
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if circuit:
 		_build()
@@ -48,12 +52,12 @@ func _build() -> void:
 			lo = lo.min(_flat(p))
 			hi = hi.max(_flat(p))
 		var size := hi - lo
-		fits.append([minf((BOX.x - 30.0) / size.x, (BOX.y - 30.0) / size.y), turned, lo, size])
+		fits.append([minf((box.x - 30.0) / size.x, (box.y - 30.0) / size.y), turned, lo, size])
 	var best: Array = fits[0] if fits[0][0] >= fits[1][0] else fits[1]
 	_k = best[0]
 	_turned = best[1]
 	_min = best[2]
-	_off = (BOX - (best[3] as Vector2) * _k) * 0.5
+	_off = (box - (best[3] as Vector2) * _k) * 0.5
 	for p in pts3:
 		_pts.append(_map(p))
 	_name = circuit.spec.label.to_upper() if circuit.get("spec") else ""
@@ -111,7 +115,7 @@ func _place_name() -> void:
 	if out.dot(mid - centre) < 0.0:
 		out = -out
 	# Letters stand on the side away from the middle; below the line they hang from it
-	var shift := 7.0 if out.y < 0.0 else 17.0
+	var shift := name_size * 0.55 if out.y < 0.0 else name_size * 1.3
 	_name_at = Transform2D(along.angle(), mid + out * shift)
 
 
@@ -123,17 +127,17 @@ func _draw_road(on: Control) -> void:
 	var shade := loop.duplicate()
 	for i in shade.size():
 		shade[i] += Vector2(0, 1.5)
-	on.draw_polyline(shade, Color(UiStyle.SHADOW, 0.45), 5.0, true)
-	on.draw_polyline(loop, UiStyle.dim(0.95), 3.0, true)
+	on.draw_polyline(shade, Color(UiStyle.SHADOW, 0.45), line_width + 2.0, true)
+	on.draw_polyline(loop, UiStyle.dim(0.95), line_width, true)
 	# The start line, across the road
 	var dir := (_pts[1] - _pts[0]).normalized()
 	var across := Vector2(-dir.y, dir.x) * 6.0
 	on.draw_line(_pts[0] - across, _pts[0] + across, UiStyle.YELLOW, 3.0, true)
 	if _name != "":
 		var f := UiStyle.label_font()
-		var w := UiStyle.text_width(f, _name, 13)
+		var w := UiStyle.text_width(f, _name, name_size)
 		on.draw_set_transform_matrix(Transform2D().scaled(Vector2.ONE * scale_factor) * _name_at)
-		UiStyle.text(on, f, Vector2(-w * 0.5, 0.0), _name, 13, UiStyle.dim(0.9))
+		UiStyle.text(on, f, Vector2(-w * 0.5, 0.0), _name, name_size, UiStyle.dim(0.9))
 
 
 func _process(_delta: float) -> void:

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-25, step 44: new menus and the grey studio
+- Every menu in the new style: upright narrow letters, no boxes, the yellow mark on what is chosen, and the keys at the bottom right. The chosen line of a list grows and says what it does under it.
+- The race screen shows the circuit's map with its length and your best lap with this car, the settings have pages (Driving, Controls, Audio, Video) with a short help beside each line, and time and weather are chosen from a strip of pictures along the bottom.
+- The pause menu blurs the race behind it.
+- The menus behind the main screens show the parked car in still shots from odd angles (from the ground, along the flank, from far away through a long lens), each drifting slowly before it cuts to the next.
+- **Car selection in a grey studio**: endless grey, a soft light from above and a soft shadow. The car stands on the right through a long lens and turns slowly; its name, numbers and paints are top left, all cars along the bottom. Left alone for 9 seconds the menu fades and the camera shows close-ups of the car (a wheel, the nose, a lamp, the wing); any key brings the menu back.
+- The pictures of every car and paint were taken again in the studio.
+
 ## 2026-12-24, step 43: changing weather online
 - Online the host's race screen now shows the "Weather changes" card (the opponent cards stay hidden). When the host starts the race, the host's computer decides how many seconds after lights out the weather turns, and sends that with the circuit, the weather and the laps. Every computer starts the same change at its own lights out, so the grip changes for everybody together.
 - Online needs the same version on every computer again (what is sent changed).

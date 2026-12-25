@@ -241,6 +241,7 @@ func _ready() -> void:
 	menu.look_previewed.connect(_show_look)
 	menu.paint_previewed.connect(_show_paint)
 	menu.car_previewed.connect(_show_car)
+	menu.showroom_idle.connect(func(on: bool) -> void: menu_cam.idle = on)
 	menu.option_changed.connect(_on_option)
 	menu.restart_requested.connect(_restart)
 	menu.start_requested.connect(_on_start)
@@ -254,6 +255,7 @@ func _ready() -> void:
 		clock.lap_completed.connect(_on_medal_lap)
 	net.car = car
 	menu.net = net
+	menu.circuit = circuit
 	net.people_changed.connect(menu.refresh_people)
 	net.router_answered.connect(menu.refresh_join_text)
 	net.race_called.connect(_start_online)
@@ -455,6 +457,9 @@ func _show_car(index: int) -> void:
 		car.reset_physics_interpolation()
 		cam.snap_to_target()
 		_use_record()
+		if showroom.visible:              # another car stands on the floor at another height
+			showroom.open(car)
+			menu_cam.refit()
 	_show_paint(GameSettings.paints[index])
 
 
