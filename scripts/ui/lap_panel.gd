@@ -1,7 +1,8 @@
 class_name LapPanel
 extends Control
-## Lap number, running time, best and last time, top right. Set `clock`, the player's LapClock (game.gd does).
-## Three thin bars stand for the sectors of the lap: white when faster than your best, red when slower.
+## Lap number, the running time large, then best, last and the gap to your best lap, all lined up on the right edge
+## at the top right. Set `clock`, the player's LapClock (game.gd does).
+## Three thin lines stand for the sectors of the lap: yellow when faster than your best, red when slower.
 ## Drawing numbers are pixels of the 1672x941 design, scaled like the other HUD parts.
 
 var clock: LapClock
@@ -23,6 +24,7 @@ var goal: Array = []
 var _shown_gap := 0.0
 var _med: Font
 var _bold: Font
+var _label: Font
 var _bars: Array[int] = [0, 0, 0]       # 0 = not driven yet, 1 = faster than the best, 2 = slower, 3 = first time
 var _note := ""                         # e.g. "S2 -0.214"
 var _note_slower := false
@@ -33,11 +35,12 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	offset_left = (-W - 40.0) * scale_factor
 	offset_right = -40.0 * scale_factor
-	offset_top = 36.0 * scale_factor
-	offset_bottom = 240.0 * scale_factor
+	offset_top = 30.0 * scale_factor
+	offset_bottom = 300.0 * scale_factor
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_med = UiStyle.font(500, true)
-	_bold = UiStyle.font(700, true)
+	_med = UiStyle.font(400)
+	_bold = UiStyle.font(600)
+	_label = UiStyle.label_font()
 	if clock:
 		clock.sector_completed.connect(_on_sector)
 
@@ -66,24 +69,27 @@ func _draw() -> void:
 	if clock == null:
 		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * scale_factor)
-	draw_colored_polygon(UiStyle.slanted(Rect2(0, 0, W, 72)), UiStyle.slab(0.68))
-	draw_colored_polygon(UiStyle.slanted(Rect2(0, 0, 22, 72)), UiStyle.RED)
-	draw_string(_med, Vector2(40, 30), ("LAP %d / %d" % [mini(clock.lap, clock.laps), clock.laps]) if clock.laps > 0 else "LAP %d" % clock.lap, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UiStyle.dim(0.75))
+	var lap := ("%d/%d" % [mini(clock.lap, clock.laps), clock.laps]) if clock.laps > 0 else str(clock.lap)
+	UiStyle.text(self, _med, Vector2(0, 26), lap, 25, UiStyle.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, W)
+	UiStyle.text(self, _label, Vector2(0, 24), "LAP", 12, UiStyle.dim(0.7), HORIZONTAL_ALIGNMENT_RIGHT, W - UiStyle.text_width(_med, lap, 25) - 10.0)
 	var now := Circuit.format_time(clock.lap_time if clock.running else -1.0)
-	draw_string(_bold, Vector2(36, 61), now, HORIZONTAL_ALIGNMENT_LEFT, -1, 34)
-	_draw_sectors()
+	UiStyle.text(self, _bold, Vector2(0, 92), now, 64, UiStyle.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, W)
 	var fresh := clock.best_time >= 0.0 and clock.best_time == clock.last_time
-	_row(78, "BEST", clock.best_time, fresh)
-	_row(112, "LAST", clock.last_time, false)
-	var y := 146.0
-	if not goal.is_empty():
-		_row(y, goal[0], goal[1], false)
-		draw_circle(Vector2(W - 148.0, y + 15.0), 6.0, goal[2], true, -1.0, true)
-		y += 34.0
+	var y := 136.0
+	_row(y, "BEST", Circuit.format_time(clock.best_time), UiStyle.YELLOW if clock.best_time >= 0.0 else UiStyle.dim(0.6))
+	y += 34.0
+	_row(y, "LAST", Circuit.format_time(clock.last_time), UiStyle.YELLOW if fresh else UiStyle.dim(0.85))
+	y += 34.0
 	if ghost and ghost.gap_known:
-		_gap_row(y)
+		_shown_gap = lerpf(_shown_gap, ghost.gap, 0.2)      # or the last digits are only a flicker
+		_row(y, "DELTA", "%+.3f" % _shown_gap, UiStyle.RED_LIT if _shown_gap > 0.005 else UiStyle.YELLOW)
 		y += 34.0
-	_limits_row(y)
+	if not goal.is_empty():
+		_row(y, goal[0].to_upper(), Circuit.format_time(goal[1]), UiStyle.WHITE)
+		draw_circle(Vector2(W - 120.0, y - 8.0), 5.0, goal[2], true, -1.0, true)
+		y += 34.0
+	_draw_sectors(y - 18.0)
+	_limits_row(y + 22.0)
 
 
 ## Once you have cut: warnings left in a race, or the seconds added, red once they cost time. Outside a race a cut
@@ -95,39 +101,25 @@ func _limits_row(y: float) -> void:
 	if n == 0:
 		return
 	var penalty := limits.penalty_of(car)
-	draw_colored_polygon(UiStyle.slanted(Rect2(0, y, W, 30)), UiStyle.slab(0.55))
-	draw_colored_polygon(UiStyle.slanted(Rect2(0, y, 13, 30)), UiStyle.RED_LIT if penalty > 0.0 else UiStyle.dim(0.7))
-	draw_string(_med, Vector2(22, y + 22), "LIMITS", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UiStyle.dim(0.75))
-	var text := "+%d s" % roundi(penalty) if penalty > 0.0 else "warning %d / %d" % [n, limits.warnings]
-	draw_string(_med, Vector2(100, y + 22), text, HORIZONTAL_ALIGNMENT_RIGHT, W - 122.0, 20,
-			UiStyle.RED_LIT if penalty > 0.0 else UiStyle.WHITE)
+	var text := "+%d s" % roundi(penalty) if penalty > 0.0 else "%d / %d" % [n, limits.warnings]
+	_row(y, "TRACK LIMITS", text, UiStyle.RED_LIT if penalty > 0.0 else UiStyle.WHITE)
 
 
-## The three bars under the running time, and the last sector against the best at the top right.
-func _draw_sectors() -> void:
-	var x0 := 36.0
-	var each := (W - 26.0 - x0 - 2.0 * sector_gap) / 3.0
+## The three lines under the times, and the last sector against the best below them.
+func _draw_sectors(y: float) -> void:
+	var each := (W - 2.0 * sector_gap) / 3.0
 	for s in 3:
-		var colour: Color = [UiStyle.dim(0.16), UiStyle.WHITE, UiStyle.RED_LIT, UiStyle.dim(0.7)][_bars[s]]
-		draw_colored_polygon(UiStyle.slanted(Rect2(x0 + s * (each + sector_gap), 72.0 - 4.0 - sector_bar_height, each, sector_bar_height)), colour)
+		var colour: Color = [UiStyle.dim(0.22), UiStyle.YELLOW, UiStyle.RED_LIT, UiStyle.WHITE][_bars[s]]
+		var r := Rect2(s * (each + sector_gap), y, each, sector_bar_height)
+		draw_rect(Rect2(r.position + Vector2(0, 1), r.size), UiStyle.SHADOW)
+		draw_rect(r, colour)
 	if _note_left > 0.0:
 		var a := clampf(_note_left / 0.4, 0.0, 1.0)       # fades out at the end
-		var c := UiStyle.RED_LIT if _note_slower else UiStyle.WHITE
-		draw_string(_med, Vector2(0, 30), _note, HORIZONTAL_ALIGNMENT_RIGHT, W - 26.0, 17, Color(c, a))
+		var c := UiStyle.RED_LIT if _note_slower else UiStyle.YELLOW
+		UiStyle.text(self, _med, Vector2(0, y + 24.0), _note, 17, Color(c, a), HORIZONTAL_ALIGNMENT_RIGHT, W)
 
 
-## Time behind (+, with a red mark) or ahead (-) of the best lap, at this place on the track.
-func _gap_row(y: float) -> void:
-	_shown_gap = lerpf(_shown_gap, ghost.gap, 0.2)      # or the last digits are only a flicker
-	draw_colored_polygon(UiStyle.slanted(Rect2(0, y, W, 30)), UiStyle.slab(0.55))
-	if _shown_gap > 0.005:
-		draw_colored_polygon(UiStyle.slanted(Rect2(0, y, 13, 30)), UiStyle.RED_LIT)
-	draw_string(_med, Vector2(22, y + 22), "GAP", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UiStyle.dim(0.75))
-	draw_string(_med, Vector2(100, y + 22), "%+.2f" % _shown_gap, HORIZONTAL_ALIGNMENT_RIGHT, W - 122.0, 20)
-
-
-## `highlight` = this time was just set
-func _row(y: float, label: String, t: float, highlight: bool) -> void:
-	draw_colored_polygon(UiStyle.slanted(Rect2(0, y, W, 30)), UiStyle.RED if highlight else UiStyle.slab(0.55))
-	draw_string(_med, Vector2(22, y + 22), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UiStyle.dim(0.75))
-	draw_string(_med, Vector2(100, y + 22), Circuit.format_time(t), HORIZONTAL_ALIGNMENT_RIGHT, W - 122.0, 20)
+## A small spaced label and its value, both ending at the right edge.
+func _row(y: float, label: String, value: String, colour: Color) -> void:
+	UiStyle.text(self, _med, Vector2(0, y), value, 25, colour, HORIZONTAL_ALIGNMENT_RIGHT, W)
+	UiStyle.text(self, _label, Vector2(0, y - 2.0), label, 12, UiStyle.dim(0.7), HORIZONTAL_ALIGNMENT_RIGHT, W - 118.0)

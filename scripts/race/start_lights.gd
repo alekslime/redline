@@ -61,7 +61,7 @@ func _on_out() -> void:
 
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * scale_factor)
-	draw_colored_polygon(UiStyle.slanted(Rect2(Vector2.ZERO, BOX)), UiStyle.slab(0.8))
+	draw_rect(Rect2(Vector2.ZERO, BOX), UiStyle.slab(0.55))
 	for i in Race.LIGHTS:
 		var c := Vector2(BOX.x * 0.5 + (i - 2) * GAP, BOX.y * 0.5)
 		if i < _lit:

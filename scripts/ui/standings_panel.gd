@@ -1,32 +1,34 @@
 class_name StandingsPanel
 extends Control
-## Your place and the order of the race, top left. Only there when you race against opponents.
-## Set `rivals` (game.gd does). Drawing numbers are pixels of the 1672x941 design.
+## Your place, top left, large, and the gaps to the cars just ahead and just behind with their names.
+## Only there when you race against opponents. Set `rivals` (game.gd does). Drawing numbers are pixels of the
+## 1672x941 design.
 
 @export var rivals: Rivals
 @export var player := 0                  ## whose place it shows (split screen has one panel per player)
 @export var scale_factor := 648.0 / 941.0
-@export var rows := 0                    ## how many cars are listed, those around you; 0 = all
+@export var rows := 0                    ## kept for older callers; the panel always shows the car ahead and behind
 @export var refresh := 0.4               ## seconds between new gaps, or the digits only flicker
 
-const W := 290.0
-const ROW := 29.0
-
-var _gaps: Array[String] = []
+var _ahead := ""                         # "+0.84"
+var _behind := ""
+var _ahead_name := ""
+var _behind_name := ""
 var _timer := 0.0
-var _shown: Array = []                   # the order that is drawn now; empty = draw it again
 var _place := 0
 var _flash := 0.0                        # right after you win or lose a place
+var _big: Font
 var _med: Font
-var _bold: Font
+var _label: Font
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	offset_left = 40.0 * scale_factor
-	offset_top = 36.0 * scale_factor
-	_med = UiStyle.font(500, true)
-	_bold = UiStyle.font(700, true)
+	offset_top = 30.0 * scale_factor
+	_big = UiStyle.font(600)
+	_med = UiStyle.font(400)
+	_label = UiStyle.label_font()
 
 
 func _process(delta: float) -> void:
@@ -41,32 +43,37 @@ func _process(delta: float) -> void:
 		_flash = 1.0 if _place > 0 else 0.0
 		_place = now
 		_timer = 0.0
-	if _timer <= 0.0 or _gaps.size() != rivals.order.size():
+	if _timer <= 0.0 and _place >= 1 and _place <= rivals.order.size():
 		_timer = refresh
-		_gaps.clear()
-		for i in rivals.order.size():
-			_gaps.append("" if i == 0 else "+%.1f" % rivals.seconds_between(rivals.order[0], rivals.order[i]))
-		_shown = []
-	if _flash > 0.0 or rivals.order != _shown:
-		_shown = [] if _flash > 0.0 else rivals.order.duplicate()      # once more when the flash is over
-		queue_redraw()
+		var i := _place - 1
+		var me := rivals.order[i]
+		_ahead = ""
+		_behind = ""
+		if i > 0:
+			_ahead = "+%.2f" % rivals.seconds_between(rivals.order[i - 1], me)
+			_ahead_name = rivals.order[i - 1].name.to_upper()
+		if i < rivals.order.size() - 1:
+			_behind = "-%.2f" % rivals.seconds_between(me, rivals.order[i + 1])
+			_behind_name = rivals.order[i + 1].name.to_upper()
+	queue_redraw()
 
 
 func _draw() -> void:
+	if _place == 0:
+		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * scale_factor)
-	draw_colored_polygon(UiStyle.slanted(Rect2(0, 0, W, 72)), UiStyle.slab(0.68).lerp(UiStyle.RED, _flash))
-	draw_colored_polygon(UiStyle.slanted(Rect2(0, 0, 22, 72)), UiStyle.RED)
-	draw_string(_bold, Vector2(42, 57), str(_place), HORIZONTAL_ALIGNMENT_LEFT, -1, 58)
-	var wide := _bold.get_string_size(str(_place), HORIZONTAL_ALIGNMENT_LEFT, -1, 58).x
-	draw_string(_med, Vector2(52 + wide, 57), "/ %d" % rivals.order.size(), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UiStyle.dim(0.7))
-	var y := 78.0
-	var n := rivals.order.size()
-	var count := mini(rows, n) if rows > 0 else n
-	var from := clampi(_place - 1 - count / 2, 0, n - count)
-	for i in range(from, from + count):
-		var r := rivals.order[i]
-		draw_colored_polygon(UiStyle.slanted(Rect2(0, y, W, ROW - 2.0)), UiStyle.RED if r.player == player else UiStyle.slab(0.55))
-		draw_string(_med, Vector2(16, y + 20), str(i + 1), HORIZONTAL_ALIGNMENT_RIGHT, 24, 18, UiStyle.dim(0.75))
-		draw_string(_med, Vector2(56, y + 20), r.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18)
-		draw_string(_med, Vector2(170, y + 20), _gaps[i] if i < _gaps.size() else "", HORIZONTAL_ALIGNMENT_RIGHT, W - 188.0, 18, UiStyle.dim(0.85))
-		y += ROW
+	var place := str(_place)
+	var colour := UiStyle.WHITE.lerp(UiStyle.YELLOW, _flash)
+	UiStyle.text(self, _big, Vector2(0, 74), place, 82, colour)
+	var w := UiStyle.text_width(_big, place, 82)
+	UiStyle.text(self, _med, Vector2(w + 4, 30), "/%d" % rivals.order.size(), 28, UiStyle.dim(0.8))
+	var x := w + 70.0
+	var rows_drawn := [[_ahead, _ahead_name, -1.0], [_behind, _behind_name, 1.0]]
+	var y := 30.0
+	for r: Array in rows_drawn:
+		if r[0] != "":
+			var tip := Vector2(x + 5.0, y - 8.0 + 5.0 * r[2])          # up for the car ahead, down for the one behind
+			draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-5.0, -8.0 * r[2]), tip + Vector2(5.0, -8.0 * r[2])]), UiStyle.dim(0.7))
+			UiStyle.text(self, _med, Vector2(x + 22, y), r[0], 23)
+			UiStyle.text(self, _label, Vector2(x + 30 + UiStyle.text_width(_med, r[0], 23), y - 1), r[1], 13, UiStyle.dim(0.75))
+		y += 41.0
