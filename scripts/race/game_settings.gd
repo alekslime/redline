@@ -113,7 +113,10 @@ const CARS: Array[String] = ["res://cars/maserati_gt3.tres", "res://cars/opel_za
 		"res://cars/smart_fortwo.tres", "res://cars/renault_twingo.tres",
 		"res://cars/lamborghini_aventador.tres", "res://cars/derby_car.tres", "res://cars/mazda_mx5.tres",
 		"res://cars/daf_cf.tres", "res://cars/lct_3000.tres", "res://cars/scania_bus.tres",
-		"res://cars/ferrari_f40.tres", "res://cars/ferrari_enzo.tres"]
+		"res://cars/ferrari_f40.tres", "res://cars/ferrari_enzo.tres",
+		"res://cars/dodge_demon.tres", "res://cars/mercedes_s65.tres", "res://cars/mercedes_amg_gt3.tres",
+		"res://cars/dodge_charger_hellcat.tres", "res://cars/toyota_corolla_runx.tres", "res://cars/bugatti_veyron.tres",
+		"res://cars/mitsubishi_evo9.tres", "res://cars/dodge_viper_patrol.tres", "res://cars/mazda_rx7_veilside.tres"]
 const BLUR_NAMES := ["Off", "Light", "Strong"]
 const LAP_CHOICES: Array[int] = [0, 1, 3, 5, 10]           ## 0 = practice
 const LAP_NAMES := ["Practice", "1 lap", "3 laps", "5 laps", "10 laps"]
@@ -156,7 +159,7 @@ static var reopen := ""         ## a menu to show once the game has loaded again
 static var level := 1           ## how good they are, index into LEVEL_NAMES
 static var car := 0             ## index into CARS
 static var car2 := 4            ## player two's car in split screen
-static var paints: Array[int] = [0, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]      ## colour of each car, index into PAINTS
+static var paints: Array[int] = [0, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]      ## colour of each car, index into PAINTS
 static var quality := 2     ## graphics quality, index into QUALITY_NAMES
 static var resolution := 100        ## one of RESOLUTIONS
 # action -> Array of physical keycodes

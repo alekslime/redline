@@ -5,7 +5,7 @@ Usage: tools/prepare_cars.py <folder with the downloads> [name, name, ...]. Run 
 The meshes and pictures themselves are not touched; only the description in the file changes. Pictures that
 only the removed parts used are left out."""
 import os
-import json, struct, sys
+import json, math, struct, sys
 import detail_twingo
 
 # download -> (file here, materials to leave out)
@@ -21,12 +21,28 @@ CARS = {
     "lb-works_ferrari_f40_-__free": ("ferrari_f40", set()),
     "1987_ferrari_f40_-_patrol": ("ferrari_f40_patrol", set()),
     "2002_ferrari_enzo": ("ferrari_enzo", set()),
+    "2018_dodge_challenger_srt_demon": ("dodge_demon", set()),
+    "2015_mercedes-benz_s65_amg_coupe": ("mercedes_s65", set()),
+    "mercedes-amg_gt3_red_bull_racing": ("mercedes_amg_gt3", {"WorldGridMaterial"}),
+    "dodge_charger_srt_hellcat__high_quality": ("dodge_charger_hellcat", set()),
+    "2001_toyota_corolla_runx": ("toyota_corolla_runx", set()),
+    "2011_bugatti_veyron_16.4_super_sport": ("bugatti_veyron", set()),
+    "mitsubishi_lancer_evo_ix__www.vecarz.com": ("mitsubishi_evo9", set()),
+    "2013_dodge_srt_viper_gts_-_patrol": ("dodge_viper_patrol", set()),
+    "1997_veilside_fortune_mazda_rx-7_fd_tokyo_drift": ("mazda_rx7_veilside", set()),
 }
+# Models that lie along x: turned this many degrees about the upright axis first, so their length runs along z
+TURN = {"mercedes_amg_gt3": 90.0}
 # Real wheelbase in metres, and the tyre material it is measured by
 SIZE = {"bmw_m3_gtr": (2.731, "tireprotector"), "hoonicorn": (2.743, "Tire"), "ford_raptor_r": (3.692, "tire"),
         "smart_fortwo": (1.812, "Pneus"), "renault_twingo": (2.347, "object_0"),
         "ferrari_f40": (2.450, "Tires"), "ferrari_f40_patrol": (2.450, "tire"),
-        "ferrari_enzo": (2.650, "Ferrari_Enzo_2002_Wheel1A_3D_3DWheel1A_Material")}
+        "ferrari_enzo": (2.650, "Ferrari_Enzo_2002_Wheel1A_3D_3DWheel1A_Material"),
+        "dodge_demon": (2.946, "dDodge_ChallengerSRTDemonRewardRecycled_2018_Wheel1A_3D__ccf7a3f1"),
+        "mercedes_s65": (2.945, "wMercedesAMG_S63CoupeRewardRecycled_2020_Wheel1A_3D_3DWh_c96cb19"),
+        "mercedes_amg_gt3": (2.630, "MI_Mercedes_AMG_GT3_Evo_Tyre_Inst"), "dodge_charger_hellcat": (3.052, "pzero_black"),
+        "toyota_corolla_runx": (2.600, "tyre1"), "bugatti_veyron": (2.710, "tire"), "mitsubishi_evo9": (2.625, "tyre_good_year"),
+        "dodge_viper_patrol": (2.510, "Tire"), "mazda_rx7_veilside": (2.425, "ext_tyres")}
 
 
 def read(path):
@@ -137,7 +153,7 @@ def measure(j, blob, material):
     half = [p for p in front if p[0] > centre]
     return (hub(rear, 2) - hub(front, 2), 2 * (hub(half, 0) - centre),
             (max(p[1] for p in front) - min(p[1] for p in front)) / 2, hub(front, 1),
-            (hub(front, 2) + hub(rear, 2)) / 2)
+            (hub(front, 2) + hub(rear, 2)) / 2, centre)
 
 
 def prune(j, blob):
@@ -191,13 +207,23 @@ def main(folder, only=()):
             if "mesh" in node:
                 node["mesh"] = kept.index(node["mesh"])
         j["meshes"] = [j["meshes"][i] for i in kept]
+        # Bones and animations: a car needs neither, and prune() would leave them pointing at nothing
+        for node in j["nodes"]:
+            node.pop("skin", None)
+        j.pop("skins", None)
+        j.pop("animations", None)
         blob = own_points(j, blob)
+        if name in TURN:
+            a = math.radians(TURN[name]) / 2
+            scene = j["scenes"][j.get("scene", 0)]
+            j["nodes"].append({"name": "turn", "rotation": [0, math.sin(a), 0, math.cos(a)], "children": scene["nodes"]})
+            scene["nodes"] = [len(j["nodes"]) - 1]
         wheelbase, tyre = SIZE[name]
         now = measure(j, blob, tyre)
         k = wheelbase / now[0]
-        print(name, "scale %.4f wheelbase %.3f track %.3f radius %.4f hub %.4f middle %.3f" % (k, *[v * k for v in now]))
+        print(name, "scale %.4f wheelbase %.3f track %.3f radius %.4f hub %.4f middle %.3f side %.3f" % (k, *[v * k for v in now]))
         scene = j["scenes"][j.get("scene", 0)]
-        j["nodes"].append({"name": "size", "scale": [k] * 3, "translation": [0, 0, -now[4] * k], "children": scene["nodes"]})
+        j["nodes"].append({"name": "size", "scale": [k] * 3, "translation": [-now[5] * k, 0, -now[4] * k], "children": scene["nodes"]})
         scene["nodes"] = [len(j["nodes"]) - 1]
         if name == "renault_twingo":
             blob = detail_twingo.finish(j, blob, sys.modules[__name__])

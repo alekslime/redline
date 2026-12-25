@@ -6,13 +6,13 @@
 </p>
 
 <p align="center"><b>A racing game at Silverstone and Suzuka, made with Godot.</b><br>
-23 cars, twelve kinds of time and weather, opponents, a championship, split screen and online.</p>
+32 cars, twelve kinds of time and weather, opponents, a championship, split screen and online.</p>
 
 ![Opel Astra V8 DTM at Suzuka in the rain](screenshots/cinematic/suzuka_rain_astra.jpg)
 
 ## What is in it
 - **Two circuits**: Silverstone (2024 layout) and Suzuka (2001 layout, with the bridge where the track crosses itself).
-- **23 cars** in three classes, from DTM and GT3 cars and two Ferraris to a Smart, a Twingo, a lorry and a city bus. Each has its own engine sound, colours and a race livery.
+- **32 cars** in three classes, from DTM and GT3 cars, Ferraris and a Veyron to a Smart, a Twingo, a lorry and a city bus. Each has its own engine sound, colours and a race livery.
 - **Time and weather**: midday, golden hour and night, each clear, overcast, in rain or in snow. Wet and snowy roads have less grip, rain throws spray, and at night the floodlights and headlamps come on. In a race the weather can change: rain comes and the road gets wet, or it stops and the road dries.
 - **Opponents** on three levels, in your car, your class or all cars.
 - **Championship** over several rounds, **time trial** with medals for every car, track and weather, and a ghost of your best lap.
@@ -85,6 +85,8 @@ Choose one in the garage: left and right change the car, up and down switch betw
 | **Race cars** | | | |
 | Mercedes C DTM | rear | 1,120 kg | 2:11.4 |
 | Opel Astra V8 DTM | rear | 1,080 kg | 2:13.0 |
+| Mercedes-AMG GT3 | rear | 1,285 kg | 2:13.4 |
+| Bugatti Veyron Super Sport | all four | 1,838 kg | 2:17.2 |
 | Lamborghini Aventador | all four | 1,650 kg | 2:17.3 |
 | Maserati GT3 | rear | 1,800 kg | 2:17.4 |
 | Hoonicorn | all four | 1,360 kg | 2:17.6 |
@@ -92,7 +94,13 @@ Choose one in the garage: left and right change the car, up and down switch betw
 | Porsche 911 GT3 RS | rear | 1,450 kg | 2:20.2 |
 | Ferrari Enzo | rear | 1,365 kg | 2:20.3 |
 | Ferrari F40 | rear | 1,250 kg | 2:24.6 |
+| Dodge Viper GTS Patrol | rear | 1,530 kg | 2:25.0 |
 | **Road cars** | | | |
+| Dodge Challenger SRT Demon | rear | 1,940 kg | 2:28.3 |
+| Mazda RX-7 VeilSide Fortune | rear | 1,280 kg | 2:31.1 |
+| Mercedes S65 AMG Coupe | rear | 2,150 kg | 2:31.4 |
+| Dodge Charger SRT Hellcat | rear | 2,075 kg | 2:32.4 |
+| Mitsubishi Lancer Evo IX | all four | 1,400 kg | 2:35.2 |
 | Dodge Challenger | rear | 1,700 kg | 2:36.5 |
 | Derby Car | rear | 1,550 kg | 2:41.7 |
 | Ford F-150 Raptor R | all four | 2,710 kg | 2:44.4 |
@@ -101,6 +109,7 @@ Choose one in the garage: left and right change the car, up and down switch betw
 | Range Rover Evoque | all four | 1,640 kg | 2:48.9 |
 | VW Golf GTI Mk2 | front | 1,035 kg | 2:49.9 |
 | Renault Twingo | front | 820 kg | 2:53.0 |
+| Toyota Corolla RunX | front | 1,150 kg | 2:53.7 |
 | Hyundai Tucson L | front | 1,550 kg | 2:54.5 |
 | Smart Fortwo | rear | 750 kg | 2:56.3 |
 | Opel Zafira | front | 1,450 kg | 2:57.5 |
@@ -109,7 +118,7 @@ Choose one in the garage: left and right change the car, up and down switch betw
 | LCT 3000 Box Van | rear | 3,000 kg | 3:12.5 |
 | Scania City Bus | rear | 9,500 kg | 3:18.4 |
 
-**The bus is not in the repository.** Its model's licence (Sketchfab Standard) does not allow passing it on, so a fresh copy of the game has 22 cars, and the bus appears only once you build it yourself:
+**The bus is not in the repository.** Its model's licence (Sketchfab Standard) does not allow passing it on, so a fresh copy of the game has 31 cars, and the bus appears only once you build it yourself:
 1. Download "Brisbane City Scania L94UB Bus (RHD) [Free]" from Sketchfab (link in the credits) as glTF binary (`.glb`), and put it in a folder of its own, named `brisbane_city_scania_l94ub_bus_rhd_free.glb`.
 2. In the project folder: `python tools/build_cars.py <that folder> scania_bus`, then `python tools/make_liveries.py bus`.
 3. Open the project in Godot once, so it imports the new files.
@@ -191,6 +200,15 @@ The cars and circuits are other people's models from Sketchfab, under their own 
 - Car: "LB-WORKS Ferrari F40 - FREE" by bohmerang, https://sketchfab.com/3d-models/lb-works-ferrari-f40-free-44e64fd0ed6d45188512e8ab08c89272, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: size, glass, paint colours
 - Livery "Patrol" of that car, a model of its own: "1987 Ferrari F40 - Patrol" by Ddiaz Design, https://sketchfab.com/3d-models/1987-ferrari-f40-patrol-f0f9c39aafd24e6bb36e225ed10688a4, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: size, lights
 - Car: "2002 Ferrari Enzo" by Ddiaz Design, https://sketchfab.com/3d-models/2002-ferrari-enzo-9e790860a49d4594a6eef87cab190bba, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: size, paint colours, lights
+- Car: "2018 Dodge Challenger SRT Demon" by VTX, https://sketchfab.com/3d-models/2018-dodge-challenger-srt-demon-a3ac2fa2d4b84bdc90e32b383c46ecb8, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: size, paint colours, lights
+- Car: "2015 Mercedes-Benz S65 AMG Coupe" by Ddiaz Design, https://sketchfab.com/3d-models/2015-mercedes-benz-s65-amg-coupe-a9a2e24df28049ce83e9c35cc1a2b3fa, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: size, its bones removed, paint colours, lights
+- Car: "Mercedes-AMG GT3 Red Bull Racing" by VTX, https://sketchfab.com/3d-models/mercedes-amg-gt3-red-bull-racing-035f061cb6624effbc483d5f9b5ecaba, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: turned, a test material removed, paint colours, lights
+- Car: "Dodge Charger SRT Hellcat | High Quality" by takeover, https://sketchfab.com/3d-models/dodge-charger-srt-hellcat-high-quality-b222b6cb1d2c485293546b4157f48ecf, CC BY 4.0. Changed: size, paint colours, lights
+- Car: "2001 Toyota Corolla RunX" by OUTPISTON, https://sketchfab.com/3d-models/2001-toyota-corolla-runx-44614da6a9ab49d2814a31f754f6685c, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: size, paint colours, lights
+- Car: "2011 Bugatti Veyron 16.4 Super Sport" by OUTPISTON, https://sketchfab.com/3d-models/2011-bugatti-veyron-164-super-sport-a05711401f484a749674c1314bf7ef20, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: paint colours, lights
+- Car: "Mitsubishi Lancer Evo IX | www.vecarz.com" by vecarz, https://sketchfab.com/3d-models/mitsubishi-lancer-evo-ix-wwwvecarzcom-a2b8c329bb76426ab0081f77ba852c0f, **CC BY-NC 4.0: not for commercial use**. Changed: paint colours, lights
+- Car: "2013 Dodge SRT Viper GTS - Patrol" by Ddiaz Design, https://sketchfab.com/3d-models/2013-dodge-srt-viper-gts-patrol-5038af7f107d48258156de1c70476269, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: size, paint colours, lights
+- Car: "1997 VeilSide Fortune Mazda RX-7 FD Tokyo Drift" by VTDAT23, https://sketchfab.com/3d-models/1997-veilside-fortune-mazda-rx-7-fd-tokyo-drift-25c8f83edab0404db891436c537d7087, CC BY 4.0. Changed: size, paint colours, lights
 - Engine sounds: computed with the engine simulator at https://keir.is/revving by @probabletrain, used with permission (`tools/make_engine_sounds.js`). The exhaust cracks are cut from a recording of it
 - Sounds beside the engines: made from nothing by `tools/make_sounds.py` (tyre roar, wind, kerbs, spray, grass, gear whine, turbo, shifts, handbrake, air brakes, menus and signals), or cut from these recordings on freesound.org, all **CC0 1.0** (public domain, credit not required but given):
   - "Car Crash" by squareal, https://freesound.org/s/237375/

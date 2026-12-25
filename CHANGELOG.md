@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-25, step 46: nine more cars
+- **Race cars**: Mercedes-AMG GT3 in its Red Bull livery (or six plain colours), Bugatti Veyron Super Sport (all-wheel drive, black top over the colour you choose, orange first), Dodge Viper GTS Patrol (the police car, or six colours).
+- **Road cars**: Dodge Challenger SRT Demon, Dodge Charger SRT Hellcat, Mercedes S65 AMG Coupe, Mitsubishi Lancer Evo IX (all-wheel drive, turbo), Mazda RX-7 VeilSide Fortune in Tokyo orange, and a Toyota Corolla RunX.
+- Each has seven colours, its weight, power and gearbox from the real car, an engine sound borrowed from a car like it, and its laps measured on both circuits in the dry, wet and snow. 32 cars in all.
+- `tools/prepare_cars.py` can turn a model that lies along the wrong axis, removes bones and animations a car does not need, and centres a model sideways on its wheels (the Corolla stood 1 m to one side, and the game took all its wheels for right ones).
+
 ## 2026-12-25, step 45: Ferrari F40 and Ferrari Enzo
 - Two new race cars. The **F40** (twin-turbo V8, about 470 hp, 1,250 kg, five gears) comes in six colours, Rosso Corsa first, and two versions of its own: **LB-Works**, the widebody with its Japanese livery, and **Patrol**, a police F40 with its light bar, which is a whole other model. The **Enzo** (V12, about 650 hp, 1,365 kg, six gears) comes in Rosso Corsa and six more colours.
 - A livery can now be another car file (`cars/*.tres`): choosing it builds the car again around that model. The car keeps its place in the list, its records and its rivals (`Car.base_spec`); the version only changes the looks and drives the same. The versions are prepared in the background with the other cars.
