@@ -17,7 +17,8 @@ const HELP := {
 	"Gearbox": "Automatic shifts for you. Manual: you shift up and down yourself, and can hold a gear through a corner.",
 	"Speed": "The unit of the speed on the screen while you drive.",
 	"Ghost of your best lap": "A see-through car drives your best lap beside you, in practice and time trials.",
-	"Gamepad vibration": "The gamepad shakes over kerbs, in slides and in crashes.",
+	"Gamepad vibration": "How hard the gamepad shakes: the engine and gear changes, the road, kerbs and gravel, sliding and locking tyres, landings and crashes.",
+	"Damage": "Crashes dent and crumple the cars. Full: a damaged car also loses power, pulls to one side and smokes, until the race restarts.",
 	"Time of day": "The look of the menus and of the next race.",
 	"Weather": "The look of the menus and of the next race.",
 	"Graphics quality": "Shadows, reflections and how far you can see. Lower it if the game does not run smoothly.",
@@ -146,7 +147,8 @@ func _build_driving(page: Control) -> void:
 	_toggles["manual"] = _add_choice(page, "Gearbox", ["Automatic", "Manual"], 0, _on_toggle.bind("manual"))
 	_toggles["mph"] = _add_choice(page, "Speed", ["km/h", "mph"], 0, _on_toggle.bind("mph"))
 	_add_toggle(page, "Ghost of your best lap", "ghost")
-	_add_toggle(page, "Gamepad vibration", "vibration")
+	_add_choice(page, "Gamepad vibration", GameSettings.VIBRATION_NAMES, GameSettings.vibration, _on_choice.bind("vibration"))
+	_add_choice(page, "Damage", GameSettings.DAMAGE_NAMES, GameSettings.damage, _on_choice.bind("damage"))
 	_add_note(page, "Keys 1, 2 and 3 switch the driver aids during a race. What you set here is how every race starts.")
 
 
@@ -245,7 +247,6 @@ func _value_of(key: String) -> bool:
 		"manual": return car.manual if car else GameSettings.manual
 		"mph": return GameSettings.use_mph
 		"ghost": return GameSettings.ghost
-		"vibration": return GameSettings.vibration
 		"fullscreen": return GameSettings.fullscreen
 		"vsync": return GameSettings.vsync
 	return false
@@ -266,7 +267,6 @@ func _on_toggle(i: int, key: String) -> void:
 		"manual": GameSettings.manual = v
 		"mph": GameSettings.use_mph = v
 		"ghost": GameSettings.ghost = v
-		"vibration": GameSettings.vibration = v
 		"fullscreen": GameSettings.fullscreen = v
 		"vsync": GameSettings.vsync = v
 	GameSettings.save_all()
@@ -295,6 +295,8 @@ func _on_choice(i: int, key: String) -> void:
 			key = "look"
 		"quality": GameSettings.quality = i
 		"blur": GameSettings.motion_blur = i
+		"damage": GameSettings.damage = i as GameSettings.Damage
+		"vibration": GameSettings.vibration = i
 		"resolution": GameSettings.resolution = GameSettings.RESOLUTIONS[i]
 	GameSettings.save_all()
 	option_changed.emit(key, i)

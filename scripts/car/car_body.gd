@@ -95,6 +95,19 @@ func _is_cabin(mname: String) -> bool:
 	return _spec.cabin_materials.any(func(start: String) -> bool: return mname.begins_with(start))
 
 
+## The parts that dent in a crash (car_damage.gd), and where they sit on the car: all but the cabin and the lamps
+## that swing up. The wheels and what turns with them hang under the physics wheels, not here.
+func outside_parts() -> Dictionary:
+	var out := {}
+	for node in find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		var mat := mi.get_active_material(0)
+		if (mat and _is_cabin(mat.resource_name)) or (_popup and (mi == _popup or _popup.is_ancestor_of(mi))):
+			continue
+		out[mi] = CarParts.to_car(mi, _car)
+	return out
+
+
 ## The garage and the cockpit camera want every detail.
 func set_cabin_detail(full: bool) -> void:
 	for mi in _cabin:

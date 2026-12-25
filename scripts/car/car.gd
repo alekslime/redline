@@ -29,7 +29,10 @@ var base_spec: CarSpec
 
 @export_group("Surface")
 ## What each surface does is in Circuit.FEEL. Ground without an entry counts as dry asphalt.
-@export_range(0.0, 1.0) var spin_loss := 0.85    ## traction left once the driven wheels spin on a slippery surface; TC avoids it
+@export_range(0.0, 1.0) var spin_loss := 0.85    ## traction left once the driven wheels spin; TC avoids it
+@export_range(0.0, 1.0) var spin_side := 0.4     ## sideways grip left on a wheel that spins: too much power slides the tail out
+## Share of its cornering grip (corner_accel) a tyre also gives when it pushes the car forward
+@export_range(0.3, 1.2) var traction_share := 1.0
 @export_range(0.0, 1.0) var lock_loss := 0.8     ## braking left once wheels lock on a slippery surface; ABS avoids it
 @export var surface_blend := 10.0             ## how fast grip follows the ground (1/s); lower = softer over kerb edges
 
@@ -41,6 +44,7 @@ var base_spec: CarSpec
 @export var drift_grip_loss := 0.5           ## rear grip lost while the handbrake is held (higher = slidier)
 @export var drift_recovery := 1.5             ## how fast rear grip returns after releasing the handbrake
 @export var spin_guard := 8.0                 ## resists spinning past drift_max_angle (0 = off)
+@export_range(0.0, 1.0) var spin_guard_you := 0.2   ## share of it left when you drive: you can spin, as in a real car
 @export var drift_max_angle := 40.0           ## degrees
 
 @export_group("Driver aids (1 = TC, 2 = ABS, 3 = ESP)")
@@ -147,6 +151,10 @@ var _read_for := Vector2(-1.0, -1.0)                      # wetness and snow _wa
 var _body: CarBody                            # what it looks like
 var _lights_on := false
 var _last_velocity := Vector3.ZERO
+var damage: CarDamage                  ## dents, and what they do to the engine and steering
+var _accel := 0.0                      # forward acceleration, smoothed (m/s²): it moves weight onto the rear wheels
+var _side_grip := PackedFloat32Array([1.0, 1.0, 1.0, 1.0])     # sideways grip left beside the push of the engine
+var spinning := false                  ## a driven wheel spins (the HUD and sounds may use it)
 var _moved := 2                        ## steps in which a jump in speed means it was put somewhere, not hit
 
 
@@ -238,6 +246,9 @@ func _build() -> void:
 	add_child(motion)
 	motion.setup(self, model)
 	_body.finish(model)
+	damage = CarDamage.new()
+	add_child(damage)
+	damage.setup(self, _body.outside_parts())
 	# The garage shows the car while time stands still, so it can't sink onto its springs by itself
 	for w in _wheels:
 		w.position.y = axle_height - SUSPENSION_REST + 9.8 / (4.0 * suspension_stiffness)
@@ -357,6 +368,8 @@ func _physics_process(delta: float) -> void:
 
 	# --- Wheel Contacts + Drive Force ---
 	contacts = 0
+	_side_grip.fill(1.0)
+	spinning = false
 
 	var driven := _driven()
 	# Front wheels pull where they point, so the nose runs wide when there is too much power
@@ -381,8 +394,8 @@ func _physics_process(delta: float) -> void:
 	_handbrake_amount = move_toward(_handbrake_amount, loose, delta * loose_rate)
 
 	for i in 2:
-		_front[i].wheel_friction_slip = front_grip * _grip[i]
-		_rear[i].wheel_friction_slip = rear_grip * (1.0 - drift_grip_loss * _handbrake_amount) * _grip[i + 2] * (1.0 - shaken_grip * minf(shaken, 1.0))
+		_front[i].wheel_friction_slip = front_grip * _grip[i] * _side_grip[i]
+		_rear[i].wheel_friction_slip = rear_grip * (1.0 - drift_grip_loss * _handbrake_amount) * _grip[i + 2] * (1.0 - shaken_grip * minf(shaken, 1.0)) * _side_grip[i + 2]
 
 	# --- ESP: catches any slide that is not a handbrake drift ---
 	esp_active = false
@@ -410,7 +423,8 @@ func _physics_process(delta: float) -> void:
 			turn = 0.0
 
 		var push := turn + signf(angle) * maxf(excess, 0.0) * 4.0
-		apply_torque(Vector3.UP * -push * spin_guard * mass * (1.0 - minf(shaken, 1.0)))
+		var guard := spin_guard * (1.0 if driver else spin_guard_you)
+		apply_torque(Vector3.UP * -push * guard * mass * (1.0 - minf(shaken, 1.0)))
 
 	# --- Speed-Sensitive Steering ---
 	var limit := steer_limit(speed)
@@ -418,7 +432,7 @@ func _physics_process(delta: float) -> void:
 	if sliding:
 		limit = max_steer
 
-	var target := steer_in * limit
+	var target := steer_in * limit + damage.steer_pull()     # a knocked front wheel points off line
 	var rate := steer_speed if absf(target) > absf(steering) else steer_return_speed
 	if driver == null:
 		rate *= lerpf(1.0, 1.0 - steer_calm, clampf(speed / steer_fade_speed, 0.0, 1.0))
@@ -443,7 +457,11 @@ func steer_limit(speed: float) -> float:
 ## Notices crashes by the speed that is gone from one step to the next. Up and down is only landing.
 func _feel_hits(delta: float) -> void:
 	shaken = maxf(shaken - delta, 0.0)
-	var jolt := (linear_velocity - _last_velocity).slide(Vector3.UP)
+	var change := linear_velocity - _last_velocity
+	var jolt := change.slide(Vector3.UP)
+	if _moved <= 0 and damage:
+		damage.take(global_basis.inverse() * (change - Vector3.DOWN * 9.8 * delta))      # roofs dent on landing too
+	_accel = lerpf(_accel, clampf(-global_basis.z.dot(linear_velocity - _last_velocity) / maxf(delta, 0.001), -20.0, 20.0), 1.0 - exp(-8.0 * delta))
 	_last_velocity = linear_velocity
 	if _moved > 0:
 		_moved -= 1
@@ -635,19 +653,28 @@ func _driven() -> Array[VehicleWheel3D]:
 	return _front if front_wheel_drive else _rear
 
 
-## The push one driven wheel can put down. On dry asphalt that is everything the engine gives, as it always was.
+## The push one driven wheel can put down: its grip times the weight on it, and under power weight moves onto the
+## rear wheels. Near the limit it has less grip left sideways, and a wheel that spins has little. Traction control,
+## and a computer driver's foot, keep it at the limit instead.
 func _traction(i: int, force: float, hand: float) -> float:
-	var g := _grip[i]
-	if g > 0.99:
+	var front := i < 2
+	var shift := clampf(_accel * (center_of_mass.y + axle_height + 0.25) / (9.8 * wheelbase), -0.25, 0.25)
+	# +z is backwards: a centre of mass further back puts more weight on the rear wheels
+	var rear := clampf(0.5 + center_of_mass.z / wheelbase + shift, 0.2, 0.8)
+	var share := 1.0 - rear if front else rear
+	var load := mass * 9.8 + downforce * linear_velocity.length_squared()        # the wings press it down too
+	var most := spec.corner_accel / 9.8 * traction_share * _grip[i] * load * share * 0.5
+	var used := absf(force) / maxf(most, 1.0)
+	if used <= 1.0:
+		_side_grip[i] = 1.0 - 0.25 * smoothstep(0.75, 1.0, used)
 		return force
-	var most := (front_grip if i < 2 else rear_grip) * g * mass * 9.8 * 0.28
-	if absf(force) <= most:
-		return force
-	if tc_on and hand == 0.0:
-		tc_active = true
-	else:
-		most *= spin_loss
-	return signf(force) * most
+	if (tc_on and hand == 0.0) or driver:
+		tc_active = tc_active or driver == null
+		_side_grip[i] = 0.75
+		return signf(force) * most
+	spinning = true
+	_side_grip[i] = spin_side
+	return signf(force) * most * spin_loss
 
 
 ## TC: 1 = full power. Lower when the driven tyres spin or the car is sliding sideways.
@@ -692,7 +719,7 @@ func _engine_force() -> float:
 	if gear == 1:
 		lookup = maxf(rpm, launch_rpm)
 	var torque := peak_torque * _torque_factor(lookup)
-	return throttle_in * torque * _total_ratio(gear) / wheel_radius * drivetrain_efficiency
+	return throttle_in * torque * _total_ratio(gear) / wheel_radius * drivetrain_efficiency * damage.power()
 
 
 func _torque_factor(r: float) -> float:
@@ -730,9 +757,11 @@ func reset_upright() -> void:
 	_lying = 0.0
 
 
-## Back to standing still in first gear. Used when the race restarts.
+## Back to standing still in first gear, and as new. Used when the race restarts.
 func reset_state() -> void:
 	was_moved()
+	if damage:
+		damage.repair()
 	gear = 1
 	rpm = idle_rpm
 	in_reverse = false

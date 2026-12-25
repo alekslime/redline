@@ -14,13 +14,15 @@
 - **Three circuits**: Silverstone (2024 layout), Suzuka (2001 layout, with the bridge where the track crosses itself) and Spa-Francorchamps (2022 layout, with Eau Rouge and the climb to Raidillon).
 - **32 cars** in three classes, from DTM and GT3 cars, Ferraris and a Veyron to a Smart, a Twingo, a lorry and a city bus. Each has its own engine sound, colours and a race livery.
 - **Crashes** with weight: a hard hit spins the car, a car sliding sideways into gravel digs in and rolls over, and a big one tumbles until it lies still, then it is put back on its wheels.
+- **Damage**: crashes dent and crumple the bodywork where the car was hit, bonnet, bumpers, lamps and all, and a damaged car loses power, pulls to one side and smokes until the race restarts. Off, looks only or full in the settings.
+- **Traction**: the tyres can only put down as much as their grip and the weight on them allow. Without traction control too much throttle spins the driven wheels and slides the tail out, and you can spin the car.
 - **Time and weather**: midday, golden hour and night, each clear, overcast, in rain or in snow. Wet and snowy roads have less grip, rain throws spray, and at night the floodlights and headlamps come on. In a race the weather can change: rain comes and the road gets wet, or it stops and the road dries.
 - **Opponents** on three levels, in your car, your class or all cars.
 - **Championship** over several rounds, **time trial** with medals for every car, track and weather, and a ghost of your best lap.
 - **Qualifying** for your place on the grid, **track limits** with warnings and time penalties, and **replays** of every race from the cinematic camera, with pause, rewind and slow motion.
 - **Split screen** for two on one computer, with keyboard or gamepads, and **online** races over the network.
 - **Sound** beside the engines: tyres on asphalt, kerbs, grass, gravel and snow, wind, spray, turbos and gearboxes, recorded crashes, a crowd in the grandstands, rain, thunder, birds and crickets. Four volume sliders.
-- **Photo mode** in the pause menu, and **gamepad vibration**.
+- **Photo mode** in the pause menu, and **gamepad vibration** in four strengths: the engine, gear changes, the road, kerb stripes, gravel, sliding and locking tyres, ABS, landings, scrapes and crashes.
 - Driver aids (traction control, ABS, stability control), manual or automatic gears, seven cameras including the cockpit and a **cinematic** one that films you like television: from beside the road, a crane, a helicopter, a car alongside.
 
 ## Pictures
@@ -159,7 +161,7 @@ The tools in `tools/` make what the game loads from the downloaded models and fr
 
 | Folder | What is in it |
 |---|---|
-| `scripts/car` | the car: physics, specs, driver aids, crashes, ghost car |
+| `scripts/car` | the car: physics, specs, driver aids, crashes and damage, vibration, ghost car |
 | `scripts/sound` | engines, tyres and everything else a car sounds like |
 | `scripts/race` | the game itself (`game.gd`), races, opponents and their drivers, laps and medals, settings, online, split screen, camera |
 | `scripts/track` | circuits, racing lines and everything at the trackside |

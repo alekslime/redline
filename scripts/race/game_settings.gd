@@ -118,6 +118,10 @@ const CARS: Array[String] = ["res://cars/maserati_gt3.tres", "res://cars/opel_za
 		"res://cars/dodge_charger_hellcat.tres", "res://cars/toyota_corolla_runx.tres", "res://cars/bugatti_veyron.tres",
 		"res://cars/mitsubishi_evo9.tres", "res://cars/dodge_viper_patrol.tres", "res://cars/mazda_rx7_veilside.tres"]
 const BLUR_NAMES := ["Off", "Light", "Strong"]
+const DAMAGE_NAMES := ["Off", "Looks only", "Full"]
+const VIBRATION_NAMES := ["Off", "Light", "Normal", "Strong"]
+const VIBRATION_STRENGTH := [0.0, 0.55, 1.0, 1.5]     ## of each choice above, for rumble.gd
+enum Damage { OFF, LOOKS, FULL }
 const LAP_CHOICES: Array[int] = [0, 1, 3, 5, 10]           ## 0 = practice
 const LAP_NAMES := ["Practice", "1 lap", "3 laps", "5 laps", "10 laps"]
 const RIVAL_CHOICES: Array[int] = [0, 3, 6, 9]
@@ -135,7 +139,8 @@ static var esp := false
 static var manual := false
 static var use_mph := false
 static var ghost := true        ## show the best lap as a see-through car
-static var vibration := true    ## gamepads shake in crashes, on kerbs and off the road (rumble.gd)
+static var vibration := 2       ## how strongly gamepads shake, index into VIBRATION_NAMES (rumble.gd)
+static var damage := Damage.FULL   ## crashes dent the cars; FULL: and they drive worse (car_damage.gd)
 static var qualifying := false  ## before a race with opponents: three laps alone decide your place on the grid
 static var changing_weather := false   ## in a race the sky can cloud over and rain, or the rain stop (weather_change.gd)
 ## The gamepad of each player, set by setup_inputs(): -1 = every gamepad, -2 = none
@@ -312,7 +317,9 @@ static func load_all() -> void:
 	manual = cfg.get_value("driving", "manual", false)
 	use_mph = cfg.get_value("driving", "mph", false)
 	ghost = cfg.get_value("driving", "ghost", true)
-	vibration = cfg.get_value("driving", "vibration", true)
+	var shake: Variant = cfg.get_value("driving", "vibration", 2)
+	vibration = (2 if shake else 0) if shake is bool else clampi(int(shake), 0, VIBRATION_NAMES.size() - 1)   # was on / off
+	damage = clampi(int(cfg.get_value("driving", "damage", Damage.FULL)), 0, DAMAGE_NAMES.size() - 1) as Damage
 	qualifying = cfg.get_value("race", "qualifying", false)
 	changing_weather = cfg.get_value("race", "changing_weather", false)
 	master_volume = clampf(float(cfg.get_value("audio", "master", 0.8)), 0.0, 1.0)
@@ -361,6 +368,7 @@ static func save_all() -> void:
 	cfg.set_value("driving", "mph", use_mph)
 	cfg.set_value("driving", "ghost", ghost)
 	cfg.set_value("driving", "vibration", vibration)
+	cfg.set_value("driving", "damage", damage)
 	cfg.set_value("race", "qualifying", qualifying)
 	cfg.set_value("race", "changing_weather", changing_weather)
 	cfg.set_value("audio", "master", master_volume)

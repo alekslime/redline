@@ -609,7 +609,7 @@ func _notification(what: int) -> void:
 ## the window's close button both come here.
 func close_game() -> void:
 	CarParts.stop()
-	while CarParts.busy():
+	while CarParts.busy() or CarDamage.busy():
 		await get_tree().process_frame
 	get_tree().quit()
 
