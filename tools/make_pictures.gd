@@ -110,6 +110,7 @@ func _car_cards(from := 0) -> void:
 		var paints := GameSettings.colours(spec)
 		_game._enter_showroom(false)
 		_game._enter_showroom(true)
+		_game.showroom.show_stripes(false)       # clean black behind the small pictures
 		_game.menu.visible = false
 		var last := paints.size() - 1
 		for p in paints.size():
@@ -136,6 +137,7 @@ func _car_cards(from := 0) -> void:
 			if p == last:
 				img.save_webp(GaragePanel.picture_path(i), true, 0.9)
 			print("CARD ", i, " ", p)
+	_game.showroom.show_stripes(true)
 	_game._enter_showroom(false)
 	cam.queue_free()
 	_game.menu.visible = true

@@ -476,16 +476,16 @@ func _wake() -> void:
 func _draw_idle_tag() -> void:
 	var h := _idle_tag.size.y
 	var name := car.spec.label.to_upper() if car else ""
-	UiStyle.text(_idle_tag, UiStyle.label_font(), Vector2(MARGIN, h - 92.0), "CAR SELECTION", 8, Color(UiStyle.INK, 0.65))
-	UiStyle.text(_idle_tag, UiStyle.font(600, false, 1), Vector2(MARGIN, h - 64.0), name, 28, UiStyle.INK)
+	UiStyle.text(_idle_tag, UiStyle.label_font(), Vector2(MARGIN, h - 92.0), "CAR SELECTION", 8, UiStyle.dim(0.65))
+	UiStyle.text(_idle_tag, UiStyle.font(600, false, 1), Vector2(MARGIN, h - 64.0), name, 28, UiStyle.WHITE)
 	var key := UiStyle.font(500, false, 1)
 	var w := _idle_tag.size.x - MARGIN
 	var words := "SHOW MENU"
 	var ww := UiStyle.text_width(UiStyle.label_font(), words, 8)
-	UiStyle.text(_idle_tag, UiStyle.label_font(), Vector2(w - ww, h - 35.0), words, 8, Color(UiStyle.INK, 0.8))
+	UiStyle.text(_idle_tag, UiStyle.label_font(), Vector2(w - ww, h - 35.0), words, 8, UiStyle.dim(0.8))
 	var kw := UiStyle.text_width(key, "ANY KEY", 8) + 9.0
-	_idle_tag.draw_rect(Rect2(w - ww - kw - 6.0, h - 45.0, kw, 14.0), Color(UiStyle.INK, 0.55), false, 1.0)
-	UiStyle.text(_idle_tag, key, Vector2(w - ww - kw - 1.5, h - 35.0), "ANY KEY", 8, UiStyle.INK)
+	_idle_tag.draw_rect(Rect2(w - ww - kw - 6.0, h - 45.0, kw, 14.0), UiStyle.dim(0.55), false, 1.0)
+	UiStyle.text(_idle_tag, key, Vector2(w - ww - kw - 1.5, h - 35.0), "ANY KEY", 8, UiStyle.WHITE)
 
 
 # ------------------------------------------------------------------ actions
@@ -582,7 +582,7 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 	_online.show_lobby(view == View.LOBBY)
 	_foot.visible = view in [View.CONDITIONS, View.WEATHER, View.CHAMPIONSHIP]
 	_head.visible = _foot.visible
-	_shade.visible = not _foot.visible and view != View.GARAGE          # the studio is light: no shades
+	_shade.visible = not _foot.visible and view != View.GARAGE          # the dark studio needs no shades
 	_list.clear()
 	_list.row_height = 30.0 if entries.size() < 7 else 27.0         # the main menu is long
 	_list.font_size = 18 if entries.size() < 7 else 17
@@ -734,7 +734,7 @@ func _draw_status() -> void:
 func _draw_brand() -> void:
 	# On the main menu a title over the choices, not a header: big, and lower down
 	var h := 64.0 if _big_brand else 13.0
-	var tex := UiStyle.logo(screen == View.GARAGE, h)
+	var tex := UiStyle.logo(false, h)
 	_brand.draw_texture_rect(tex, Rect2(-16.0 if _big_brand else 0.0, 50.0 if _big_brand else -3.0, h * tex.get_width() / tex.get_height(), h), false)
 
 
@@ -800,7 +800,7 @@ func _refresh_hint() -> void:
 			keys = [["↑ ↓", "Choose"], ["ENTER", "Select"], ["ESC", "Back"]]
 		_:
 			keys = [["↑ ↓", "Choose"], ["ENTER", "Select"]]
-	_hint.dark = screen == View.GARAGE
+	_hint.dark = false
 	_hint.show_keys(keys)
 
 

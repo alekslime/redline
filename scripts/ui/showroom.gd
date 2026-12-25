@@ -1,19 +1,21 @@
 class_name Showroom
 extends Node3D
-## The studio of the car selection: an empty grey room with no walls to see. The background is a soft gradient,
-## lightest just above the floor and darker high up, and the floor melts into it, so the car stands in endless grey
-## under a soft light from above, with a soft shadow below it; long lamps that are never seen give the paint its reflections. It is set up around the car where it
-## stands, and the world outside is hidden, so the car never moves and nothing has to load. game.gd opens and closes it.
+## The studio of the car selection: a black room with no walls to see. Two red stripes, leaning like the slashes of
+## the logo, glow on the backdrop behind the car, and a dark, slightly glossy floor melts into the black. There is
+## little light everywhere and a soft light from above with a soft shadow; long bright strip lamps that are never seen
+## draw white streaks along the paint. It is set up around the car where it stands, and the world outside is hidden,
+## so the car never moves and nothing has to load. game.gd opens and closes it.
 
 @export var radius := 9.5                        ## metres from the car to where the camera may stand (make_pictures.gd)
-@export var grey := 0.47                         ## the floor around the car, 0 = black, 1 = white
-@export var horizon_grey := 0.52                 ## the background just above the floor
-@export var top_grey := 0.26                     ## the background high up
-@export var low_grey := 0.44                     ## the floor far away
-@export var top_light := 0.6                     ## from above, with the shadow
-@export var side_light := 0.35                   ## from the front right, for the shape of the body
-@export var air_light := 0.55                    ## everywhere, so nothing is black
-@export var strip_light := 8.0                   ## long soft lamps, only seen as reflections in the paint
+@export var grey := 0.035                        ## the floor around the car, 0 = black, 1 = white
+@export var horizon_grey := 0.035                ## the background just above the floor
+@export var top_grey := 0.006                    ## the background high up
+@export var low_grey := 0.02                     ## the floor far away
+@export var stripe_light := 1.6                  ## the red stripes on the backdrop
+@export var top_light := 0.75                    ## from above, with the shadow
+@export var side_light := 0.3                    ## from the front right, for the shape of the body
+@export var air_light := 0.09                    ## everywhere, so the shadows are not quite black
+@export var strip_light := 9.0                   ## long bright lamps, only seen as reflections in the paint
 @export var fade_from := 3.5                     ## metres; from here the floor fades into the background
 @export var fade_to := 16.0
 
@@ -23,6 +25,7 @@ var _floor: MeshInstance3D
 var _floor_mat := ShaderMaterial.new()
 var _top: DirectionalLight3D
 var _side: DirectionalLight3D
+var _lamps: ShaderMaterial
 
 
 func _ready() -> void:
@@ -40,13 +43,18 @@ func _ready() -> void:
 		m.set_shader_parameter("horizon", Color(horizon_grey, horizon_grey, horizon_grey))
 		m.set_shader_parameter("top", Color(top_grey, top_grey, top_grey))
 		m.set_shader_parameter("low", Color(low_grey, low_grey, low_grey))
+		m.set_shader_parameter("stripe_light", stripe_light)
+	_lamps = lamps
 	environment.sky = Sky.new()
 	environment.sky.sky_material = lamps
 	environment.sky.process_mode = Sky.PROCESS_MODE_QUALITY
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR      # so the grey stays the grey asked for
+	environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR      # so the black stays black and the red stays the red asked for
 	environment.ssao_enabled = true
 	environment.ssao_radius = 1.2
+	environment.ssr_enabled = false                                # the car in the glossy floor
+	environment.ssr_max_steps = 48
+	environment.ssr_fade_out = 1.5
 
 
 ## Puts the studio under the car.
@@ -69,8 +77,22 @@ func open(car: Car) -> void:
 	_side.global_transform = Transform3D(Basis.IDENTITY, at).looking_at(at + car.global_basis * Vector3(0.6, -0.5, 1.0), Vector3.UP)
 	_floor_mat.set_shader_parameter("fade_from", fade_from * room)
 	_floor_mat.set_shader_parameter("fade_to", fade_to * room)
+	_fit_screen()
 	visible = true
 	environment.sky_rotation = global_basis.get_euler()      # the lamps stand along the car
+
+
+## The red stripes on or off (off for the small pictures of the cars, tools/make_pictures.gd).
+func show_stripes(on: bool) -> void:
+	for m: ShaderMaterial in [_lamps, _floor_mat]:
+		m.set_shader_parameter("stripe_light", stripe_light if on else 0.0)
+
+
+## The stripes are drawn on the screen, so they need its shape.
+func _fit_screen() -> void:
+	var size := get_viewport().get_visible_rect().size
+	for m: ShaderMaterial in [_lamps, _floor_mat]:
+		m.set_shader_parameter("aspect", size.x / maxf(size.y, 1.0))
 
 
 func close() -> void:
@@ -103,3 +125,4 @@ func _build() -> void:
 	_side.light_specular = 0.3
 	_side.top_level = true
 	add_child(_side)
+	get_viewport().size_changed.connect(_fit_screen)

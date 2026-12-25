@@ -34,7 +34,7 @@ func _init() -> void:
 		var c := MenuCard.new("", Vector2(30, 30))
 		c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		c.paint = true
-		c.dark = true
+		c.dark = false             # light letters in the dark studio
 		c.focus_entered.connect(func() -> void: _paint_name.queue_redraw())
 		c.focus_entered.connect(func() -> void: paint_previewed.emit(i))
 		c.pressed.connect(_choose_paint.bind(i))
@@ -51,7 +51,7 @@ func _init() -> void:
 	for i in GameSettings.CARS.size():
 		var c := MenuCard.new((load(GameSettings.CARS[i]) as CarSpec).label, Vector2(124, 92))
 		c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		c.dark = true
+		c.dark = false             # light letters in the dark studio
 		c.picture = picture_of(i)
 		c.focus_entered.connect(_preview_car.bind(i))
 		c.pressed.connect(_choose_car.bind(i))
@@ -64,7 +64,7 @@ func _init() -> void:
 	_who.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_who.draw.connect(func() -> void:
 		if player == 1:
-			UiStyle.text(_who, UiStyle.label_font(), Vector2(0, 11), "PLAYER TWO", 9, UiStyle.INK))
+			UiStyle.text(_who, UiStyle.label_font(), Vector2(0, 11), "PLAYER TWO", 9, UiStyle.YELLOW))
 	add_child(_who)
 
 
@@ -195,4 +195,4 @@ func _draw_paint_name() -> void:
 		if (_paints.get_child(k) as Control).has_focus():
 			n = k
 	if n < colours.size():
-		UiStyle.text(_paint_name, UiStyle.label_font(), Vector2(0, 8), "PAINT      %s" % (colours[n][0] as String).to_upper(), 8, Color(UiStyle.INK, 0.75))
+		UiStyle.text(_paint_name, UiStyle.label_font(), Vector2(0, 8), "PAINT      %s" % (colours[n][0] as String).to_upper(), 8, UiStyle.dim(0.75))

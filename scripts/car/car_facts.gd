@@ -8,7 +8,7 @@ const ROW := 14.0
 
 var _spec: CarSpec
 var count := ""             ## "7 / 21", over the name
-var dark := true            ## dark letters, on the light grey of the studio
+var dark := false           ## dark letters, for a light background
 var _bars := {}              # name -> 0..1
 var _shown := {}             # what is drawn now, on its way there
 static var _ranges := {}     # name -> [worst, best] of all cars

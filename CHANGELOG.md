@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-25, step 54: a dark garage
+- **A black studio** in place of the grey one: two red stripes, leaning like the slashes of the logo, glow on the backdrop behind the car and fade out at both ends; a dark floor melts into the black.
+- **Studio lighting**: little light everywhere, a soft light from above, and long bright strip lamps that draw white streaks along the paint.
+- Light letters in the car selection, and new pictures of every car in every colour, taken in the dark studio (without the stripes).
+- Fixed: the Dodge Challenger SRT Demon failed to build one of its parts when it loaded (an extra data channel in the model).
+
 ## 2026-12-25, step 53: a new logo
 - **REDLINE in very wide, heavy italic letters** under a red line that starts from two red slashes on the left and comes down to a point on the right. Drawn from the game's own Saira font (at its widest and heaviest), as outlines.
 - **A square icon**: a big R under the same line, its slashes running off the edge of a black rounded square. It still reads at 32 pixels.

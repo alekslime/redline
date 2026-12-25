@@ -180,7 +180,8 @@ static func _sub_mesh(arrays: Array, indices: PackedInt32Array, mat: Material, c
 	if made != null:
 		return made
 	arrays[Mesh.ARRAY_INDEX] = indices
-	arrays[Mesh.ARRAY_CUSTOM0] = null    # unused extra UVs on the Maserati's rim
+	for k in [Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM1, Mesh.ARRAY_CUSTOM2, Mesh.ARRAY_CUSTOM3]:
+		arrays[k] = null    # unused extra channels (the Maserati's rim, the Demon), which the new mesh would refuse
 	var tmp := ArrayMesh.new()
 	tmp.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var st := SurfaceTool.new()
