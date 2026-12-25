@@ -4,6 +4,7 @@
 - **A black studio** in place of the grey one: two red stripes, leaning like the slashes of the logo, glow on the backdrop behind the car and fade out at both ends; a dark floor melts into the black.
 - **Studio lighting**: little light everywhere, a soft light from above, and long bright strip lamps that draw white streaks along the paint.
 - Light letters in the car selection, and new pictures of every car in every colour, taken in the dark studio (without the stripes).
+- **A new app icon**: the Maserati GT3 in black, close and low from the front, in the dark studio with the red stripes top left, taken in the game by `tools/make_icon.gd`.
 - Fixed: the Dodge Challenger SRT Demon failed to build one of its parts when it loaded (an extra data channel in the model).
 
 ## 2026-12-25, step 53: a new logo

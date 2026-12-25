@@ -10,6 +10,7 @@ uniform vec3 low : source_color = vec3(0.02);
 uniform vec3 stripe : source_color = vec3(0.89, 0.06, 0.12);
 uniform float stripe_light = 1.6;
 uniform float aspect = 1.778;
+uniform vec2 stripe_move = vec2(0.0);                // shifts the stripes on the screen (the icon, tools/make_icon.gd)
 uniform float fade_from = 3.5;       // metres from the car where the floor starts to fade
 uniform float fade_to = 16.0;        // and where only the background is left
 uniform float gloss = 0.06;          // how much the floor mirrors, near the car
@@ -18,7 +19,7 @@ varying vec3 world_pos;
 
 // The same as the screen part of stage_lamps.gdshader
 float stripes(vec2 uv) {
-	vec2 q = vec2(uv.x * aspect, uv.y);
+	vec2 q = vec2(uv.x * aspect, uv.y) + stripe_move;
 	float s = q.x + q.y;
 	float t = q.x - q.y;
 	float edge = 0.004;

@@ -13,6 +13,7 @@ uniform vec3 low : source_color = vec3(0.02);          // the floor far away
 uniform vec3 stripe : source_color = vec3(0.89, 0.06, 0.12);
 uniform float stripe_light = 1.6;
 uniform float aspect = 1.778;                          // width / height of the screen, from showroom.gd
+uniform vec2 stripe_move = vec2(0.0);                // shifts the stripes on the screen (the icon, tools/make_icon.gd)
 
 // A soft-edged rectangle, `size` from the middle to the edge
 float box(vec2 p, vec2 size, float soft) {
@@ -22,7 +23,7 @@ float box(vec2 p, vec2 size, float soft) {
 
 // The two stripes, fixed on the screen like a printed backdrop
 float stripes(vec2 uv) {
-	vec2 q = vec2(uv.x * aspect, uv.y);
+	vec2 q = vec2(uv.x * aspect, uv.y) + stripe_move;
 	float s = q.x + q.y;              // across the stripes
 	float t = q.x - q.y;              // along them
 	float edge = 0.004;

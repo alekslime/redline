@@ -88,6 +88,12 @@ func show_stripes(on: bool) -> void:
 		m.set_shader_parameter("stripe_light", stripe_light if on else 0.0)
 
 
+## Moves the stripes on the screen, in screen heights (tools/make_icon.gd puts them top left).
+func move_stripes(by: Vector2) -> void:
+	for m: ShaderMaterial in [_lamps, _floor_mat]:
+		m.set_shader_parameter("stripe_move", by)
+
+
 ## The stripes are drawn on the screen, so they need its shape.
 func _fit_screen() -> void:
 	var size := get_viewport().get_visible_rect().size

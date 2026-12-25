@@ -1,9 +1,9 @@
 extends SceneTree
 ## Draws the logo: REDLINE in very wide, heavy Saira italic, under a red line that starts from two red slashes on the
-## left and ends in a point coming down on the right. The square icon is the same with only the R.
+## left and ends in a point coming down on the right. The app icon is made by tools/make_icon.gd.
 ## The letters become plain outlines, so the files look the same on machines without the font.
 ## Run:  godot --headless --path . -s res://tools/make_logo.gd
-## Writes logo/*.svg, logo/*.png, icon.svg, and scripts/ui/logo_art.gd (the logo as text, so the menus can draw it sharp at any size).
+## Writes logo/*.svg, logo/*.png and scripts/ui/logo_art.gd (the logo as text, so the menus can draw it sharp at any size).
 
 const RED := "#e3101e"
 const WHITE := "#f4f4f2"
@@ -27,16 +27,7 @@ func _initialize() -> void:
 			_save("logo/splash", logo[0], logo[1], 0.8)    # shown while the game starts
 		var mark := _logo("R", v[1])
 		_save("logo/mark_%s" % v[0], mark[0], mark[1], 4.0)
-	# App icon: a big R under the line, its slashes running off the left edge of the black rounded square
-	var m := _logo("R", WHITE)
-	var r_w: float = _word("R", 900, 0.0, 125)[1]
-	var k := 150.0 / (FOOT - LINE_TOP)
-	var at := Vector2(138.0 - (r_w * 0.5 - CAP * 0.1) * k, 128.0 - (LINE_TOP + FOOT) * 0.5 * k)
-	var icon := ('<defs><clipPath id="sq"><rect width="256" height="256" rx="52"/></clipPath></defs>' +
-		'<rect width="256" height="256" rx="52" fill="%s"/><g clip-path="url(#sq)"><g transform="translate(%.2f %.2f) scale(%.4f)">%s</g></g>') % [
-		BLACK, at.x, at.y, k, m[0]]
-	_save("icon", icon, Rect2(0, 0, 256, 256), 0.0)
-	_save("logo/icon", icon, Rect2(0, 0, 256, 256), 2.0)
+	# The app icon is a picture of a car in the studio now: tools/make_icon.gd
 	var f := FileAccess.open("res://scripts/ui/logo_art.gd", FileAccess.WRITE)
 	f.store_string("class_name LogoArt\n## The logo as SVG text, written by tools/make_logo.gd: do not change it by hand.\n\nconst LIGHT := %s\nconst DARK := %s\n" % [
 		JSON.stringify(art.light), JSON.stringify(art.dark)])
@@ -138,7 +129,7 @@ func _svg(body: String, box: Rect2) -> String:
 
 func _save(path: String, body: String, box: Rect2, png_scale: float) -> void:
 	var svg := _svg(body, box)
-	if path == "icon" or path.begins_with("logo/") and not path in ["logo/icon", "logo/splash"]:
+	if path.begins_with("logo/") and path != "logo/splash":
 		var f := FileAccess.open("res://%s.svg" % path, FileAccess.WRITE)
 		f.store_string(svg)
 		f.close()
