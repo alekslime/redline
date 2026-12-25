@@ -53,7 +53,7 @@ var _logo: TextureRect
 var _title: Label
 var _sub: Label
 var _hint: KeyHints
-var _brand: Control              # the small REDLINE with its bars, top left
+var _brand: Control              # the logo, top left
 var _big_brand := false
 var _status: Control             # the next race and the car, top right of the main menu
 var _list: MenuList
@@ -730,33 +730,17 @@ func _draw_status() -> void:
 		y += 38.0
 
 
-## REDLINE beside a small rev counter, its needle in the red: the logo (tools/make_logo.gd). Large on the main menu.
+## The logo, small in the corner, large on the main menu; dark letters in the light car selection.
 func _draw_brand() -> void:
-	var k := 3.4 if _big_brand else 1.0
-	var ink := UiStyle.INK if screen == View.GARAGE else UiStyle.WHITE
-	var red := Color("#c8102e")
-	var r := 6.2 * k
-	var c := Vector2(r, 9.6 * k - r * 0.707)
-	var ticks := 9 if _big_brand else 5          # fewer, thicker marks when small, so they stay apart
-	var along := func(t: float) -> float: return deg_to_rad(135.0 + 270.0 * t)
-	var band := r * (0.16 if _big_brand else 0.22)
-	_brand.draw_arc(c, r - band * 0.5, along.call(0.78), along.call(1.0), 12, red, band, true)
-	for i in ticks:
-		var t := float(i) / (ticks - 1)
-		var d := Vector2.from_angle(along.call(t))
-		var long := i % 2 == 0 or not _big_brand
-		_brand.draw_line(c + d * (r - band - r * (0.3 if long else 0.18)), c + d * (r - band - r * 0.05),
-				red if t >= 0.78 else ink, maxf(r * (0.14 if long else 0.1) * (1.0 if _big_brand else 1.4), 1.2), true)
-	var nd := Vector2.from_angle(along.call(0.89))
-	var side := Vector2(-nd.y, nd.x) * r * 0.08
-	_brand.draw_colored_polygon(PackedVector2Array([c - nd * r * 0.18 + side, c + nd * r * 0.84, c - nd * r * 0.18 - side]), red)
-	_brand.draw_circle(c, r * 0.15, ink, true, -1.0, true)
-	UiStyle.text(_brand, UiStyle.font(600, false, roundi(3 * k)), Vector2(17.5 * k, 9.0 * k), "REDLINE", roundi(10 * k), ink)
+	var h := 44.0 if _big_brand else 14.0
+	var tex := UiStyle.logo(screen == View.GARAGE, h)
+	_brand.draw_texture_rect(tex, Rect2(0.0, -3.0 if not _big_brand else -8.0, h * tex.get_width() / tex.get_height(), h), false)
 
 
 func _logo_rect(width: float) -> TextureRect:
 	var r := TextureRect.new()
-	r.texture = load("res://logo/redline_light.png")
+	var probe := UiStyle.logo(false, 100.0)
+	r.texture = UiStyle.logo(false, width * probe.get_height() / probe.get_width())
 	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS

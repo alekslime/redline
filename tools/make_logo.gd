@@ -1,88 +1,83 @@
 extends SceneTree
-## Draws the logo: a rev counter with its needle in the red zone, next to the name in light, widely spaced Saira italic.
+## Draws the logo: REDLINE in very wide, heavy Saira italic, under a red line that starts from two red slashes on the
+## left and ends in a point coming down on the right. The square icon is the same with only the R.
 ## The letters become plain outlines, so the files look the same on machines without the font.
-## Run:  godot --headless --path . -s res://tools/make_logo.gd     (writes logo/*.svg, logo/*.png, icon.svg)
+## Run:  godot --headless --path . -s res://tools/make_logo.gd
+## Writes logo/*.svg, logo/*.png, icon.svg, and scripts/ui/logo_art.gd (the logo as text, so the menus can draw it sharp at any size).
 
-const RED := "#c8102e"
+const RED := "#e3101e"
 const WHITE := "#f4f4f2"
 const BLACK := "#0a0a0b"
+const INK := "#121315"           ## the letters on the light grey of the car selection
 const CAP := 100.0               ## height of the capitals; everything else is measured from this
-const FROM := 135.0              ## the scale starts down on the left (degrees, clockwise from the right)...
-const SWEEP := 270.0             ## ...and goes three quarters of the way round
-const RED_FROM := 0.78           ## where the red zone starts, along the scale
-const NEEDLE := 0.89             ## where the needle points: in the red
+const LEAN := 0.2                ## leaning the letters a little further than the font does
+const RISE := 0.72               ## how far the slashes lean: sideways per unit up
+const LINE_TOP := -30.0          ## the red line over the letters
+const LINE_LOW := -17.0
+const FOOT := 102.0              ## where the slashes and the point end, just under the letters
 
 
 func _initialize() -> void:
-	var word := _word("REDLINE", 520, 0.16)
-	for v in [["light", WHITE], ["dark", BLACK]]:
-		# The gauge a little taller than the letters, its middle level with theirs
-		var r := CAP * 0.72
-		var c := Vector2(r, CAP * 0.5 + r * 0.146)
-		var mark := _gauge(c, r, v[1], 11)
-		var gap := r * 2.0 + 58.0
-		var body: String = mark + '<path fill="%s" transform="translate(%.2f 0)" d="%s"/>' % [v[1], gap, word[0]]
-		var box := Rect2(-r * 0.08, c.y - r * 1.06, gap + word[1] + r * 0.16, r * 1.85)
-		_save("logo/redline_%s" % v[0], body, box, 2.0)
+	var art := {}
+	for v in [["light", WHITE], ["dark", INK]]:
+		var logo := _logo("REDLINE", v[1])
+		_save("logo/redline_%s" % v[0], logo[0], logo[1], 2.0)
+		art[v[0]] = _svg(logo[0], logo[1])
 		if v[0] == "light":
-			_save("logo/splash", body, box, 0.8)    # shown while the game starts
-		# The mark alone, as in the corner of the menus: fewer ticks, so it stays clear when small
-		var small := _gauge(Vector2(r, r * 1.06), r, v[1], 7)
-		_save("logo/mark_%s" % v[0], small, Rect2(-r * 0.08, 0, r * 2.16, r * 1.85), 4.0)
-	# App icon: the gauge on a black rounded square
-	var icon := '<rect width="256" height="256" rx="52" fill="%s"/>' % BLACK + _gauge(Vector2(128, 140), 92.0, WHITE, 9)
+			_save("logo/splash", logo[0], logo[1], 0.8)    # shown while the game starts
+		var mark := _logo("R", v[1])
+		_save("logo/mark_%s" % v[0], mark[0], mark[1], 4.0)
+	# App icon: a big R under the line, its slashes running off the left edge of the black rounded square
+	var m := _logo("R", WHITE)
+	var r_w: float = _word("R", 900, 0.0, 125)[1]
+	var k := 150.0 / (FOOT - LINE_TOP)
+	var at := Vector2(138.0 - (r_w * 0.5 - CAP * 0.1) * k, 128.0 - (LINE_TOP + FOOT) * 0.5 * k)
+	var icon := ('<defs><clipPath id="sq"><rect width="256" height="256" rx="52"/></clipPath></defs>' +
+		'<rect width="256" height="256" rx="52" fill="%s"/><g clip-path="url(#sq)"><g transform="translate(%.2f %.2f) scale(%.4f)">%s</g></g>') % [
+		BLACK, at.x, at.y, k, m[0]]
 	_save("icon", icon, Rect2(0, 0, 256, 256), 0.0)
 	_save("logo/icon", icon, Rect2(0, 0, 256, 256), 2.0)
+	var f := FileAccess.open("res://scripts/ui/logo_art.gd", FileAccess.WRITE)
+	f.store_string("class_name LogoArt\n## The logo as SVG text, written by tools/make_logo.gd: do not change it by hand.\n\nconst LIGHT := %s\nconst DARK := %s\n" % [
+		JSON.stringify(art.light), JSON.stringify(art.dark)])
+	f.close()
 	quit()
 
 
-## Where along the scale t (0 to 1) lies, as a direction from the middle.
-func _along(t: float) -> Vector2:
-	var a := deg_to_rad(FROM + SWEEP * t)
-	return Vector2(cos(a), sin(a))
+## The word under the red line, with the two slashes before it and the point after it. Returns [svg, box].
+func _logo(text: String, color: String) -> Array:
+	var word := _word(text, 900, 0.0, 125)
+	var w: float = word[1]
+	var low_right := w - CAP * (0.2126 + LEAN)        # the bottom right corner of the last letter
+	var s := '<path fill="%s" transform="matrix(1 0 %.4f 1 %.2f 0)" d="%s"/>' % [color, -LEAN, CAP * LEAN, word[0]]
+	var up := FOOT - LINE_TOP
+	var thick := 40.0
+	# Two slashes; the second runs into the line
+	# The second slash as close to the first letter at the top as the letters are to each other
+	var x2 := CAP * (0.2126 + LEAN) - 20.0 - thick - FOOT * RISE
+	var x1 := x2 - thick - 30.0
+	s += _shape([Vector2(x1, FOOT), Vector2(x1 + up * RISE, LINE_TOP), Vector2(x1 + up * RISE + thick, LINE_TOP), Vector2(x1 + thick, FOOT)])
+	var end := w + CAP * (1.05 if text.length() > 1 else 0.62)
+	var point := Vector2(low_right + 26.0, FOOT)
+	s += _shape([Vector2(x2, FOOT), Vector2(x2 + up * RISE, LINE_TOP), Vector2(end, LINE_TOP), point,
+		Vector2(w + CAP * (0.42 if text.length() > 1 else 0.3), LINE_LOW), Vector2(x2 + thick + (FOOT - LINE_LOW) * RISE, LINE_LOW), Vector2(x2 + thick, FOOT)])
+	var box := Rect2(x1 - 4.0, LINE_TOP - 4.0, end - x1 + 8.0, FOOT - LINE_TOP + 8.0)
+	return [s, box]
 
 
-## A rev counter round c: `ticks` marks (every other one longer), a solid red zone along the outside,
-## and a slim needle pointing into it from a hub.
-func _gauge(c: Vector2, r: float, color: String, ticks: int) -> String:
-	var s := ""
-	# The red zone: a band along the outer edge, from RED_FROM to the end of the scale
-	var steps := 24
-	var band := r * 0.14
-	var outer := PackedStringArray()
-	var inner := PackedStringArray()
-	for i in steps + 1:
-		var t := lerpf(RED_FROM, 1.0, float(i) / steps)
-		var d := _along(t)
-		outer.append("%.2f %.2f" % [c.x + d.x * r, c.y + d.y * r])
-		inner.insert(0, "%.2f %.2f" % [c.x + d.x * (r - band), c.y + d.y * (r - band)])
-	s += '<path fill="%s" d="M%sL%sZ"/>' % [RED, "L".join(outer), "L".join(inner)]
-	# The marks, inside the band
-	for i in ticks:
-		var t := float(i) / (ticks - 1)
-		var d := _along(t)
-		var long := i % 2 == 0
-		var a := c + d * (r - band - r * (0.26 if long else 0.15))
-		var b := c + d * (r - band - r * 0.04)
-		s += '<line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="%s" stroke-width="%.2f"/>' % [
-			a.x, a.y, b.x, b.y, RED if t >= RED_FROM else color, r * (0.12 if long else 0.08)]
-	# The needle: long and thin, a short tail behind the hub
-	var nd := _along(NEEDLE)
-	var side := Vector2(-nd.y, nd.x)
-	var tip := c + nd * r * 0.84
-	var tail := c - nd * r * 0.18
-	s += '<path fill="%s" d="M%.2f %.2fL%.2f %.2fL%.2f %.2fZ"/>' % [RED, tail.x + side.x * r * 0.07, tail.y + side.y * r * 0.07,
-		tip.x, tip.y, tail.x - side.x * r * 0.07, tail.y - side.y * r * 0.07]
-	s += '<circle cx="%.2f" cy="%.2f" r="%.2f" fill="%s"/>' % [c.x, c.y, r * 0.13, color]
-	return s
+func _shape(points: Array) -> String:
+	var d := ""
+	for i in points.size():
+		d += ("M" if i == 0 else "L") + "%.2f %.2f" % [points[i].x, points[i].y]
+	return '<path fill="%s" d="%sZ"/>' % [RED, d]
 
 
 ## The text as one SVG path, capitals from y = 0 to CAP. Returns [path data, width].
-func _word(text: String, weight: int, air := 0.012) -> Array:
+func _word(text: String, weight: int, air := 0.012, width := 100) -> Array:
 	var ts := TextServerManager.get_primary_interface()
 	var font := FontVariation.new()
 	font.base_font = load("res://fonts/Saira-Italic.ttf")
-	font.variation_opentype = {ts.name_to_tag("wght"): weight}
+	font.variation_opentype = {ts.name_to_tag("wght"): weight, ts.name_to_tag("wdth"): width}
 	var rid: RID = font.get_rids()[0]
 	var size := 256
 	var cap := 0.0
@@ -136,9 +131,13 @@ func _contour(loop: Array) -> String:
 	return d + "Z"
 
 
-func _save(path: String, body: String, box: Rect2, png_scale: float) -> void:
-	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="%.0f" height="%.0f" viewBox="%.2f %.2f %.2f %.2f">%s</svg>\n' % [
+func _svg(body: String, box: Rect2) -> String:
+	return '<svg xmlns="http://www.w3.org/2000/svg" width="%.0f" height="%.0f" viewBox="%.2f %.2f %.2f %.2f">%s</svg>\n' % [
 		box.size.x, box.size.y, box.position.x, box.position.y, box.size.x, box.size.y, body]
+
+
+func _save(path: String, body: String, box: Rect2, png_scale: float) -> void:
+	var svg := _svg(body, box)
 	if path == "icon" or path.begins_with("logo/") and not path in ["logo/icon", "logo/splash"]:
 		var f := FileAccess.open("res://%s.svg" % path, FileAccess.WRITE)
 		f.store_string(svg)

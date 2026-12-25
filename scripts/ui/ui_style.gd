@@ -104,3 +104,20 @@ static func _round_picture(outer: float, thick: float) -> ImageTexture:
 static func slanted(r: Rect2) -> PackedVector2Array:
 	var s := r.size.y * SLANT
 	return PackedVector2Array([r.position + Vector2(s, 0), Vector2(r.end.x, r.position.y), r.end - Vector2(s, 0), Vector2(r.position.x, r.end.y)])
+
+
+static var _logos := {}
+
+
+## The logo drawn from its outlines (LogoArt), `height` pixels tall at the design size of the menus. Drawn at twice
+## that and with mipmaps, so it stays sharp on bigger screens and when shown smaller. Kept once made.
+static func logo(dark: bool, height: float) -> Texture2D:
+	var key := "%s%d" % [dark, roundi(height)]
+	if not _logos.has(key):
+		var svg: String = LogoArt.DARK if dark else LogoArt.LIGHT
+		var tall := float(svg.get_slice('height="', 1).get_slice('"', 0))
+		var img := Image.new()
+		img.load_svg_from_string(svg, maxf(height * 2.0 / tall, 0.05))
+		img.generate_mipmaps()
+		_logos[key] = ImageTexture.create_from_image(img)
+	return _logos[key]

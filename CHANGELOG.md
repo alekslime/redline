@@ -1,8 +1,9 @@
 # Changelog
 
 ## 2026-12-25, step 53: a new logo
-- **A rev counter** in place of the four rising bars: white marks, a solid red zone, and the needle in the red, next to REDLINE in light, widely spaced Saira italic. White and red only, so the yellow stays the colour of what you choose.
-- The same gauge everywhere: the logo files, the picture while the game starts, the app icon, and the corner of the menus (with fewer, thicker marks there, so it stays clear when small).
+- **REDLINE in very wide, heavy italic letters** under a red line that starts from two red slashes on the left and comes down to a point on the right. Drawn from the game's own Saira font (at its widest and heaviest), as outlines.
+- **A square icon**: a big R under the same line, its slashes running off the edge of a black rounded square. It still reads at 32 pixels.
+- The menus draw the logo from its outlines at the size they need (`scripts/ui/logo_art.gd`, written by `tools/make_logo.gd`), so it stays sharp in the corner, large on the main menu, and in dark letters in the car selection.
 
 ## 2026-12-25, step 52: player two
 - **Their own car and colour**: PLAYER TWO on the race screen opens the garage for player two, with their car on the stage and colours of their own for every car. Only when both drive the same car in the same colour does player two get the next one.
