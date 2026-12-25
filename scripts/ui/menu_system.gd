@@ -567,7 +567,7 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 	_sub.text = sub
 	_sub.position.y = 96.0 if head != "" else 66.0
 	_sub.visible = sub != "" and view != View.MAIN
-	_list.position.y = 232.0 if view == View.MAIN else 150.0     # under the big title on the main menu
+	_list.position.y = 214.0 if view == View.MAIN else 150.0     # under the big title on the main menu
 	if view == View.RESULTS or view == View.GRID:
 		_list.position.y = _table.position.y + _table.size.y + 18.0
 	_table.visible = view == View.RESULTS or view == View.GRID or (view == View.CHAMPIONSHIP and Championship.running)
@@ -735,7 +735,7 @@ func _draw_brand() -> void:
 	# On the main menu a title over the choices, not a header: big, and lower down
 	var h := 64.0 if _big_brand else 13.0
 	var tex := UiStyle.logo(screen == View.GARAGE, h)
-	_brand.draw_texture_rect(tex, Rect2(0.0, 74.0 if _big_brand else -3.0, h * tex.get_width() / tex.get_height(), h), false)
+	_brand.draw_texture_rect(tex, Rect2(0.0, 50.0 if _big_brand else -3.0, h * tex.get_width() / tex.get_height(), h), false)
 
 
 func _logo_rect(width: float) -> TextureRect:
