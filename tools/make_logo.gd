@@ -53,8 +53,8 @@ func _logo(text: String, color: String) -> Array:
 	var up := FOOT - LINE_TOP
 	var thick := 40.0
 	# Two slashes; the second runs into the line
-	# The second slash as close to the first letter at the top as the letters are to each other
-	var x2 := CAP * (0.2126 + LEAN) - 20.0 - thick - FOOT * RISE
+	# The second slash well clear of the first letter, even at the top where they come closest
+	var x2 := CAP * (0.2126 + LEAN) - 38.0 - thick - FOOT * RISE
 	var x1 := x2 - thick - 30.0
 	s += _shape([Vector2(x1, FOOT), Vector2(x1 + up * RISE, LINE_TOP), Vector2(x1 + up * RISE + thick, LINE_TOP), Vector2(x1 + thick, FOOT)])
 	var end := w + CAP * (1.05 if text.length() > 1 else 0.62)
