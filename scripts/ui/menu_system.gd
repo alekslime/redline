@@ -735,7 +735,7 @@ func _draw_brand() -> void:
 	# On the main menu a title over the choices, not a header: big, and lower down
 	var h := 64.0 if _big_brand else 13.0
 	var tex := UiStyle.logo(screen == View.GARAGE, h)
-	_brand.draw_texture_rect(tex, Rect2(0.0, 50.0 if _big_brand else -3.0, h * tex.get_width() / tex.get_height(), h), false)
+	_brand.draw_texture_rect(tex, Rect2(-16.0 if _big_brand else 0.0, 50.0 if _big_brand else -3.0, h * tex.get_width() / tex.get_height(), h), false)
 
 
 func _logo_rect(width: float) -> TextureRect:
