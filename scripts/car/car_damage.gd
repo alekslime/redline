@@ -10,13 +10,13 @@ extends Node3D
 ## shared by all cars: the metal folds over a few frames instead of the game stopping for it. The light is bent with
 ## the surface, so a dent shows in the reflections and not only in the outline.
 
-@export var dent_from := 2.5          ## m/s lost at once before the bodywork gives
-@export var dent_per := 0.015         ## metres of dent for every m/s above that
-@export var dent_most := 0.26         ## deepest single dent, metres
-@export var crush_most := 0.4         ## deepest any point can go, all dents together
-@export var reach := 0.45             ## radius of a dent at dent_from, metres; harder hits dent a wider area
-@export var reach_per := 0.025        ## extra radius for every m/s above dent_from
-@export var reach_most := 1.0
+@export var dent_from := 1.8          ## m/s lost at once before the bodywork gives
+@export var dent_per := 0.026         ## metres of dent for every m/s above that
+@export var dent_most := 0.42         ## deepest single dent, metres
+@export var crush_most := 0.6         ## deepest any point can go, all dents together
+@export var reach := 0.55             ## radius of a dent at dent_from, metres; harder hits dent a wider area
+@export var reach_per := 0.04        ## extra radius for every m/s above dent_from
+@export var reach_most := 1.4
 @export var power_lost := 0.35        ## share of the power gone with the engine wrecked
 @export var pull_most := 0.035        ## radians the steering pulls with the front wheels knocked out of line
 @export var smoke_from := 0.35        ## engine damage at which it starts to smoke
@@ -72,7 +72,9 @@ func setup(car: Car, parts: Dictionary) -> void:
 	_lock.unlock()
 	# Read the meshes back on another thread, so the first crash does not hold up a frame
 	var todo := _parts.map(func(p: Dictionary) -> Array: return [p.key, p.mi.mesh, p.xf])
-	var inner := _box.grow(-(crush_most + 0.2))     # deeper in than any dent reaches: those points never move
+	# Deeper in than any dent reaches: those points never move
+	var half := (_box.size * 0.5 - Vector3.ONE * (crush_most + 0.2)).max(Vector3.ZERO)
+	var inner := AABB(_box.get_center() - half, half * 2.0)
 	_tasks.append(WorkerThreadPool.add_task(func() -> void:
 		for t: Array in todo:
 			_shape(t[0], t[1], t[2], inner), false, "car damage"))
@@ -329,7 +331,9 @@ func _bend(job: Dictionary, p: Dictionary, start: int) -> void:
 				if d2 >= r2 or (v - middle).dot(push) > 0.0:      # the far side of the car stays as it was
 					continue
 				var k := 1.0 - d2 / r2
-				var crumple := 0.75 + 0.25 * sin(v.x * 23.0 + v.y * 17.0) * cos(v.z * 19.0 - v.y * 11.0)
+				# Metal folds in creases, not in a smooth bowl: some places go in much further than others
+				var crease := sin(v.x * 23.0 + v.y * 17.0) * cos(v.z * 19.0 - v.y * 11.0) + 0.3 * sin(v.x * 41.0 - v.z * 37.0 + v.y * 29.0)
+				var crumple := clampf(0.6 + 0.4 * crease, 0.1, 1.4)
 				var now := pos[i] + to_mesh * (push * (depth * k * k * crumple))
 				var total := now - orig[i]
 				if total.length() * scale > crush_most:
@@ -338,7 +342,7 @@ func _bend(job: Dictionary, p: Dictionary, start: int) -> void:
 				# Bend the light: the sides of the dent face its middle
 				var n := (to_car * nor[i]).normalized()
 				var slope := depth * crumple * 4.0 * k / r2 * push.dot(n)
-				n = (n + (d - n * n.dot(d)) * slope).normalized()
+				n = (n + ((d - n * n.dot(d)) * slope).limit_length(0.9)).normalized()      # never so far it faces away
 				nor[i] = (to_mesh * n).normalized()
 				mv.append(i)
 			pos_of[s] = pos

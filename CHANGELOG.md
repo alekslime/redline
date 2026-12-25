@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-25, step 51: reversing, deeper dents and an engine you feel
+- **Reversing works**: holding the brake to reverse also held the wheel brakes on, so a car hardly moved backwards (1 or 2 km/h). Now it reverses up to about 25 km/h, steers, and the accelerator stops a car that rolls backwards. The stability aids keep out while you reverse, instead of shoving the car as if it slid sideways.
+- **Damage shows much more**: dents start at smaller knocks, go deeper (42 cm at once, 60 cm in all) and wider (up to 1.4 m), and fold in uneven creases instead of a smooth bowl. The light never bends so far that a dent turns black.
+- **Engine vibration**: only a faint hum at idle that builds toward the redline, with a deep shake near the top under throttle.
+
 ## 2026-12-25, step 50: damage, traction and a gamepad you can feel
 - **Damage**: a crash dents and crumples the car where it was hit. Every outside part bends the same way, so the bonnet, bumpers, grille and lamps fold in together and nothing pokes through, and the light bends with the metal. A harder hit dents deeper (up to 26 cm at once, 40 cm in all) and wider. The parts are read once per kind of car on another thread and the metal folds over a few frames within a small time budget, so a crash never stops the game (at most 7 ms a frame, even on the 750,000-point Hellcat). On **Full** a damaged car also loses up to 35 % of its power, pulls to one side with a front wheel knocked out of line and smokes, grey and then black; **Looks only** keeps the dents alone, **Off** neither. It all stays until the race restarts.
 - **Traction**: the driven tyres can only put down what their grip (the car's own cornering grip, with the wings at speed) and the weight on them allow, and under power weight moves onto the rear wheels. Without traction control too much throttle spins them, and a spinning tyre has little grip left sideways, so the tail steps out. The aid that stopped spins now helps you only a fifth as much, so a car you drive can spin. The computer drivers keep to the limit and lap as before.

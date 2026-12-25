@@ -23,7 +23,8 @@ extends Node
 @export_range(0.0, 1.0) var rough := 0.55             ## gravel, grass and snow at speed
 
 @export_group("Engine and tyres")
-@export_range(0.0, 1.0) var engine_hum := 0.1         ## weak motor at full revs and throttle
+@export_range(0.0, 1.0) var idle_hum := 0.05          ## weak motor at idle: only just there
+@export_range(0.0, 1.0) var engine_hum := 0.4         ## weak motor at the redline
 @export_range(0.0, 1.0) var limiter := 0.45           ## stutter on the rev limiter
 @export_range(0.0, 1.0) var shift_kick := 0.5         ## strong motor for a moment on a gear change
 @export_range(0.0, 1.0) var slide := 0.6              ## weak motor with the tyres fully sliding or spinning
@@ -78,7 +79,10 @@ func _process(delta: float) -> void:
 
 	# --- Engine ---
 	var revs := clampf((car.rpm - car.idle_rpm) / maxf(car.redline_rpm - car.idle_rpm, 1.0), 0.0, 1.0)
-	weak = _add(weak, engine_hum * (0.35 + 0.65 * car.throttle_in) * (0.3 + 0.7 * revs))
+	# A faint hum at idle that builds toward the redline, most of all under throttle
+	var hum := lerpf(idle_hum, engine_hum, pow(revs, 1.6)) * (0.75 + 0.25 * car.throttle_in)
+	weak = _add(weak, hum * (0.9 + 0.1 * sin(Time.get_ticks_msec() * 0.001 * car.rpm / 60.0 * TAU)))
+	strong = _add(strong, engine_hum * 0.35 * pow(revs, 3.0) * car.throttle_in)     # a deep shake near the top
 	if car.throttle_in > 0.5 and car.rpm > car.redline_rpm * 0.98:
 		weak = _add(weak, limiter * (0.5 + 0.5 * signf(sin(now * TAU * 14.0))))
 	if car.damage and car.damage.engine > 0.3:

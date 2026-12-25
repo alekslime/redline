@@ -322,7 +322,12 @@ func _physics_process(delta: float) -> void:
 		return
 
 	# --- Wheel Brakes (ABS eases off any wheel that starts to lock) ---
-	var braking := brake_in * brake_strength
+	# Held at a standstill or rolling back, the brake pedal is reverse: then it must not brake as well. The
+	# accelerator stops a car that rolls backwards.
+	var reversing := brake_in > 0.0 and fwd_speed <= 1.0
+	var braking := 0.0 if reversing else brake_in * brake_strength
+	if throttle_in > 0.0 and fwd_speed < -1.0:
+		braking = throttle_in * brake_strength
 	abs_active = false
 
 	for i in 4:
@@ -334,7 +339,7 @@ func _physics_process(delta: float) -> void:
 	_body.show_brakes(brake_in > 0.0 and fwd_speed > -1.0)
 
 	# --- Gearbox ---
-	in_reverse = brake_in > 0.0 and fwd_speed <= 1.0
+	in_reverse = reversing
 	rpm = maxf(speed / wheel_radius * _total_ratio(gear) * 60.0 / TAU, idle_rpm)
 	_shift_timer = maxf(_shift_timer - delta, 0.0)
 
@@ -364,7 +369,7 @@ func _physics_process(delta: float) -> void:
 			drive = _engine_force() * _tc_factor(hand)
 
 	if brake_in > 0.0 and fwd_speed <= 1.0:
-		drive = -brake_in * reverse_power_n * clampf(1.0 - speed / 25.0, 0.0, 1.0)
+		drive = -brake_in * reverse_power_n * clampf(1.0 - speed / 10.0, 0.0, 1.0)     # reverse is short: about 30 km/h at most
 
 	# --- Wheel Contacts + Drive Force ---
 	contacts = 0
@@ -386,7 +391,8 @@ func _physics_process(delta: float) -> void:
 
 	# --- Drift: only the handbrake loosens the rear end ---
 	var side := global_transform.basis.x.dot(linear_velocity)
-	var angle := atan2(side, maxf(fwd_speed, 0.0)) if speed > 8.0 else 0.0
+	# Reversing, the aids keep out: they are made for a car sliding forwards (a spin backwards they still catch)
+	var angle := atan2(side, maxf(fwd_speed, 0.0)) if speed > 8.0 and not reversing else 0.0
 	var sliding := absf(angle) > 0.2
 
 	var loose := hand
