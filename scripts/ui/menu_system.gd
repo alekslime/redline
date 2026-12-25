@@ -730,15 +730,28 @@ func _draw_status() -> void:
 		y += 38.0
 
 
-## REDLINE with four rising bars, the last one red. Large on the main menu.
+## REDLINE beside a small rev counter, its needle in the red: the logo (tools/make_logo.gd). Large on the main menu.
 func _draw_brand() -> void:
 	var k := 3.4 if _big_brand else 1.0
 	var ink := UiStyle.INK if screen == View.GARAGE else UiStyle.WHITE
-	for i in 4:
-		var h := (3.0 + i * 2.0) * k
-		var r := Rect2(i * 3.6 * k, 9.0 * k - h, 2.4 * k, h)
-		_brand.draw_rect(r, UiStyle.RED_LIT if i == 3 else ink)
-	UiStyle.text(_brand, UiStyle.font(600, false, roundi(3 * k)), Vector2(19.0 * k, 9.0 * k), "REDLINE", roundi(10 * k), ink)
+	var red := Color("#c8102e")
+	var r := 6.2 * k
+	var c := Vector2(r, 9.6 * k - r * 0.707)
+	var ticks := 9 if _big_brand else 5          # fewer, thicker marks when small, so they stay apart
+	var along := func(t: float) -> float: return deg_to_rad(135.0 + 270.0 * t)
+	var band := r * (0.16 if _big_brand else 0.22)
+	_brand.draw_arc(c, r - band * 0.5, along.call(0.78), along.call(1.0), 12, red, band, true)
+	for i in ticks:
+		var t := float(i) / (ticks - 1)
+		var d := Vector2.from_angle(along.call(t))
+		var long := i % 2 == 0 or not _big_brand
+		_brand.draw_line(c + d * (r - band - r * (0.3 if long else 0.18)), c + d * (r - band - r * 0.05),
+				red if t >= 0.78 else ink, maxf(r * (0.14 if long else 0.1) * (1.0 if _big_brand else 1.4), 1.2), true)
+	var nd := Vector2.from_angle(along.call(0.89))
+	var side := Vector2(-nd.y, nd.x) * r * 0.08
+	_brand.draw_colored_polygon(PackedVector2Array([c - nd * r * 0.18 + side, c + nd * r * 0.84, c - nd * r * 0.18 - side]), red)
+	_brand.draw_circle(c, r * 0.15, ink, true, -1.0, true)
+	UiStyle.text(_brand, UiStyle.font(600, false, roundi(3 * k)), Vector2(17.5 * k, 9.0 * k), "REDLINE", roundi(10 * k), ink)
 
 
 func _logo_rect(width: float) -> TextureRect:
