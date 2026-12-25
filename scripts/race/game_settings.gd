@@ -103,7 +103,7 @@ static var last_address := ""        ## of the race joined last
 static var players := 1             ## 2 = split screen; chosen on the main menu each time, not saved
 ## Saved as a number, so add new cars at the end
 ## The circuits, in the order of the race screen. Add new ones at the end: the choice is saved as a number.
-const TRACKS: Array[String] = ["res://tracks/silverstone.tres", "res://tracks/suzuka.tres"]
+const TRACKS: Array[String] = ["res://tracks/silverstone.tres", "res://tracks/suzuka.tres", "res://tracks/spa.tres"]
 const CARS: Array[String] = ["res://cars/maserati_gt3.tres", "res://cars/opel_zafira.tres",
 		"res://cars/dodge_challenger.tres", "res://cars/mercedes_s500.tres",
 		"res://cars/porsche_911.tres", "res://cars/range_rover_evoque.tres",

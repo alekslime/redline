@@ -40,6 +40,9 @@ func _ready() -> void:
 	for mname in circuit.spec.seat_slopes:
 		for mi in circuit.parts(mname):
 			_read_slope(mi)
+	for mname in circuit.spec.seat_benches:
+		for mi in circuit.parts(mname):
+			_read_benches(mi)
 	_fill()
 	_seats.clear()
 
@@ -142,6 +145,60 @@ func _read_slope(mi: MeshInstance3D) -> void:
 			for k in range(ceili(x0 / SEAT), floori(x1 / SEAT) + 1):
 				var d := Vector2(k * SEAT, row * ROW) - q0
 				_take(Transform3D(facing, p0 + (p1 - p0) * (d.cross(e2) / area) + (p2 - p0) * (e1.cross(d) / area) + Vector3.UP * 0.4))
+
+
+## A stand with its seats modelled (Spa's main stand): the flat tops of the benches and seats, people facing the road.
+func _read_benches(mi: MeshInstance3D) -> void:
+	var xf := mi.global_transform
+	var a := mi.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	for t in range(0, ix.size(), 3):
+		var p: Array[Vector3] = [xf * v[ix[t]], xf * v[ix[t + 1]], xf * v[ix[t + 2]]]
+		var up := (p[1] - p[0]).cross(p[2] - p[0])
+		if up.length() < 0.0001 or absf(up.normalized().y) < 0.97:
+			continue
+		# The edges from long to short. A bench is a long thin strip cut in two along its diagonal: its second
+		# edge is a long side. A seat is small, and both its halves share the diagonal, so its middle counts once.
+		var edges := [[p[0], p[1]], [p[1], p[2]], [p[2], p[0]]]
+		edges.sort_custom(func(m: Array, n: Array) -> bool: return (m[0] as Vector3).distance_to(m[1]) > (n[0] as Vector3).distance_to(n[1]))
+		var y := (p[0].y + p[1].y + p[2].y) / 3.0
+		var road := _road_near(p[0])
+		if (edges[1][0] as Vector3).distance_to(edges[1][1]) < 1.5:
+			if up.length() * 0.5 > 0.03 and up.length() * 0.5 < 0.15:
+				var mid: Vector3 = ((edges[0][0] as Vector3) + (edges[0][1] as Vector3)) * 0.5
+				_take(Transform3D(Basis.looking_at(_towards(road - mid), Vector3.UP), mid + Vector3.UP * 0.03))
+			continue
+		var along: Vector3 = (edges[1][1] as Vector3) - (edges[1][0] as Vector3)
+		along.y = 0.0
+		along = along.normalized()
+		var across := along.cross(Vector3.UP)
+		var lo := INF
+		var hi := -INF
+		for q: Vector3 in p:
+			lo = minf(lo, q.dot(across))
+			hi = maxf(hi, q.dot(across))
+		var middle := (lo + hi) * 0.5
+		# Where the middle of the bench crosses this half of it
+		var x0 := INF
+		var x1 := -INF
+		for e: Array in edges:
+			var s: Vector3 = e[0]
+			var f: Vector3 = e[1]
+			var ds := s.dot(across) - middle
+			var df := f.dot(across) - middle
+			if ds * df <= 0.0 and ds != df:
+				var x := lerpf(s.dot(along), f.dot(along), ds / (ds - df))
+				x0 = minf(x0, x)
+				x1 = maxf(x1, x)
+		var facing := Basis.looking_at(across if (road - p[0]).dot(across) > 0.0 else -across, Vector3.UP)
+		for k in range(ceili(x0 / SEAT), floori(x1 / SEAT) + 1):
+			_take(Transform3D(facing, along * (k * SEAT) + across * middle + Vector3.UP * (y + 0.03)))
+
+
+static func _towards(d: Vector3) -> Vector3:
+	d.y = 0.0
+	return d.normalized() if d.length() > 0.01 else Vector3.FORWARD
 
 
 ## The road beside a stand. One answer serves all seats within 20 m, as looking through the whole lap takes time.

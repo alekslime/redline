@@ -39,6 +39,7 @@ const FEEL := {
 	"top2": {kind = "grass", dry = 0.5, wet = 0.36, snow = 0.3, roll = 0.8, plough = 0.05, hard = false},
 	"sand-bordini": {dry = 1.0, wet = 0.62, snow = 0.42, roll = 0.0, plough = 0.0, hard = true},       # the concrete edge of the road
 	"sand": {kind = "sand", dry = 0.45, wet = 0.42, snow = 0.36, roll = 1.5, plough = 0.16, hard = false},
+	"paint": {dry = 0.96, wet = 0.6, snow = 0.42, roll = 0.0, plough = 0.0, hard = true},     # painted run-off and lines (Spa)
 }
 ## How much snow stays lying on each drawn ground: 1 = all white, less = the road shows through.
 const SNOW_HOLD := {"asphalt": 0.40, "asph_pitlane": 0.5, "curb_new": 0.35, "sand-bordini": 0.8}
@@ -51,18 +52,19 @@ static func grip_on(feel: Dictionary, wetness: float, snow: float) -> float:
 
 
 ## Painted or rubbered surfaces that keep their own material but turn shiny when wet.
-const WET := ["groove", "curb", "walls", "jersey", "barriers"]
+const WET := ["groove", "curb", "walls", "jersey", "barriers", "paint"]
 ## Flat on the ground or too small to matter: casting a shadow would only cost time.
-const NO_SHADOW := ["asph", "grass", "top2", "sand", "groove", "curb", "cameraman", "misc", "hotellogo", "adv_add", "flag", "distanz"]
+const NO_SHADOW := ["asph", "grass", "top2", "sand", "groove", "curb", "paint", "cameraman", "misc", "hotellogo", "adv_add", "flag", "distanz"]
 ## Glass that lights up at night.
 const WINDOWS := ["hotel.glasses", "newbridge.glasses"]
 ## Leaves drawn cut out instead of blended: soft blended edges show a pale rim against a dark sky (night, rain),
 ## and blended leaves can be drawn in the wrong order behind each other.
-const CUT_OUT := ["merged_materials"]
+const CUT_OUT := ["merged_materials", "trees1_2022", "trees2_2022", "treesline", "bushesb"]
 ## Other see-through parts whose holes have hard edges: drawn cut out too, which is far cheaper than blending
 ## (blended parts are sorted and drawn one by one after everything else). Silverstone's trees, stands and fences,
-## and Suzuka's numbered ones that have almost no half-clear pixels.
-const HARD_EDGES := ["trees", "structures", "fences", "282_70", "282_82", "282_83", "282_85", "282_96", "282_97"]
+## Suzuka's numbered ones that have almost no half-clear pixels, and Spa's gates, beams and fences.
+const HARD_EDGES := ["trees", "structures", "fences", "282_70", "282_82", "282_83", "282_85", "282_96", "282_97",
+		"fence2_at", "transp-alpha_test", "metal_beam"]
 const LEAF_FROST := 0.55              ## how white trees turn in the snow
 const LEAF_ROUGHNESS := 0.95
 const LEAF_SPECULAR := 0.1            ## leaves that shine catch the sky at a low angle and turn pale blue far away

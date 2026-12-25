@@ -4,7 +4,7 @@ extends SceneTree
 ##
 ##   godot --path . --resolution 1920x1080 -s tools/cinematic.gd -- track=0 out=<folder> [shots=name,name]
 ##
-## It runs the shots of one circuit (track=0 Silverstone, 1 Suzuka), and the garage shots with track=0. Your
+## It runs the shots of one circuit (track=0 Silverstone, 1 Suzuka, 2 Spa), and the garage shots with track=0. Your
 ## settings are put back afterwards.
 
 ## Each shot:
@@ -92,6 +92,13 @@ const SHOTS := {
 			off = Vector3(-3.0, 0.7, 5.0), aim = Vector3(0, 0.6, -0.5), fov = 36.0},
 	"suzuka_smart": {track = 1, car = 13, paint = 6, look = 0, at = 440, drive = 13.0, cam = "follow",
 			off = Vector3(2.2, 0.4, -3.4), aim = Vector3(0, 0.45, 0), fov = 38.0, roll = 5.0},
+	# ---------------------------------------------------------------- Spa
+	"spa_eau_rouge_f40": {track = 2, car = 21, paint = 0, look = 1, at = 120, drive = 4.6, cam = "follow",
+			off = Vector3(-1.2, 0.9, 7.5), aim = Vector3(0, 1.6, -25.0), fov = 32.0},
+	"spa_raidillon_pan_veyron": {track = 2, car = 28, paint = 0, look = 2, at = 120, drive = 6.5, cam = "pan",
+			lead = 1.2, off = Vector3(-14.0, 1.0, 0.0), fov = 18.0},
+	"spa_rain_amg": {track = 2, car = 25, paint = 0, look = 4, at = 230, drive = 6.0, cam = "follow",
+			off = Vector3(-2.8, 0.8, 5.4), aim = Vector3(0, 0.5, -0.5), fov = 38.0},
 }
 
 var _out := "user://cinematic"

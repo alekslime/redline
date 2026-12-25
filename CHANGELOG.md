@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-25, step 48: Spa-Francorchamps
+- **A third circuit**: Spa-Francorchamps in its 2022 layout, 7 km through the Ardennes with more than 100 m between its lowest and highest point: La Source, Eau Rouge and the climb to Raidillon, the Kemmel straight, Les Combes, Pouhon, Blanchimont and the Bus Stop chicane. It has every time and weather, medal times for every car in the dry, wet and snow, and works online and in split screen. It is also round 3 of the championship, which now has six races.
+- The model's sponsor boards and flags are painted over with the game's name, like Suzuka's (`tools/spa_boards.py`, called by `tools/fix_spa.py`).
+- **Racing line**: `tools/make_line_spa.py` walks between the edges of the asphalt like the Suzuka tool. Spa's model draws the rubber of the racing line all the way round, so a quick walk along that rubber guides it past the run-offs and the pit lane. Only two points round La Source had to be given by hand. The computer drivers go round without leaving the road in the dry and the wet. In the snow the Ford Raptor, S65 AMG and Evo IX slide out of La Source, which drops steeply downhill, and their snow medal times were measured with traction control on.
+- **Surfaces**: the grid, pit lanes and service roads are asphalt; the painted run-offs and lines are a new hard surface, "paint", with a little less grip, which turns shiny in the rain. The gravel, the grass and the armco barriers are solid. Trees and bushes are drawn cut out and frost over in the snow, grass blades grow on its grass, and spectators fill the Raidillon grandstand and the main stand.
+- Spa's three README pictures: up Eau Rouge in an F40, a Veyron through Raidillon, and the AMG GT3 in the rain on the Kemmel straight.
+
 ## 2026-12-25, step 47: smoother, and a seamless studio
 - **HUD**: Godot's draw_circle, draw_arc and draw_colored_polygon each cost 50 to 90 microseconds of CPU time, and the speedometer and minimap used dozens of them every frame (2.6 and 1.8 ms). Dots and rings are now drawn from a small picture and the rev bar from single primitives (`UiStyle.disc`, `ring`, `shape`), about 1 microsecond each. In a ten-car race on a laptop CPU the frame went from 17.3 to 13.7 ms when the graphics card is not the limit.
 - **Track**: Silverstone's trees, stands and fences, and Suzuka's hard-edged see-through parts, are drawn cut out instead of blended (0.6 to 1.5 ms less graphics time at 1080p). The tyre walls, which are wholly clear and only there to be driven into, are no longer drawn at all.

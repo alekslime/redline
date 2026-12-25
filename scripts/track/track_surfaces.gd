@@ -14,6 +14,19 @@ const ALIASES := {
 	"282_1": "walls2", "282_2": "walls2", "282_5": "walls2", "282_27": "walls2", "282_52": "walls2", "282_53": "walls2",
 	"282_38": "walls2", "282_90": "walls2",     # the bridge's side walls on the road below, the pit wall
 	"282_8": "barriers1", "282_6": "tyreswall",
+	# Spa. Its grass at the edges and its gravel run-offs are pictures laid along the road, so they keep their own
+	# layout (grass_nm); only the plain grass and gravel are laid out evenly. "paint" is the painted run-off and lines.
+	"asph.001": "asphalt", "asph_new.001": "asphalt",     # asph-grv: the grid
+	"asph-pitlane-old.001": "asph_pitlane", "asph_pitlane_old.001": "asph_pitlane", "asph-pitlane-old-red.001": "asph_pitlane",
+	"asph-grv.001": "asphalt", "road-ext-tile.001": "asph_pitlane", "parking.001": "asph_pitlane",
+	"grass.001": "grass", "grass-ext-shad.001": "grass", "grass-side1.001": "grass_nm", "grass-side1b.001": "grass_nm",
+	"grass-side2.001": "grass_nm", "grass-side4.001": "grass_nm", "sbancamento_d.001": "grass_nm", "top-ext.001": "top2",
+	"sand_new.001": "sand", "sand.001": "paint", "construction_dirt.001": "grass_nm",
+	"carpet.001": "paint", "carpet-full.001": "paint", "carpet-blue.001": "paint", "line.001": "paint",
+	"doted_line.001": "paint", "diss2.001": "paint",
+	"kerb_new.001": "curb", "curb_b.001": "curb",
+	"walls.001": "walls2", "concrete-barrie-raw.001": "walls2", "concrete-barrie-red.001": "walls2",
+	"jersey.001": "jersey", "barriers.001": "barriers1", "grails.001": "barriers1",
 }
 
 ## The name circuit.gd's tables know a material by.
@@ -24,5 +37,5 @@ static func surface(material_name: String) -> String:
 
 # Surfaces that get collision, matched against the start of the material name (by tools/split_track.gd, so
 # import the models again after a change).
-const SOLID := ["asphalt", "asph_pitlane", "curb", "grass", "sand", "top2", "barriers1", "tyreswall", "walls2", "jersey"]
+const SOLID := ["asphalt", "asph_pitlane", "curb", "grass", "sand", "top2", "barriers1", "tyreswall", "walls2", "jersey", "paint"]
 const NOT_SOLID := ["top2_refl"]

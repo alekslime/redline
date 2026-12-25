@@ -36,7 +36,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS      # the menu stops the game, but should show the grass
 	# Looking through the ground takes a few seconds, so it is done beside the game
 	var jobs := []
-	for mname in ["grass", "282_56", "282_57", "282_60", "282_61", "282_62"]:
+	for mname in ["grass", "282_56", "282_57", "282_60", "282_61", "282_62", "grass-ext-shad"]:
 		for mi in circuit.parts(mname):
 			var sm := mi.get_surface_override_material(0) as ShaderMaterial
 			if sm:

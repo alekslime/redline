@@ -1,11 +1,11 @@
 class_name Championship
 extends RefCounted
-## A season of five races against the same nine drivers, with points for each place. It is saved after every race,
+## A season of six races against the same nine drivers, with points for each place. It is saved after every race,
 ## so it can go on another day. While one of its races runs, it lends GameSettings its own circuit, weather, car and
 ## so on; what you chose for single races comes back afterwards.
 
 const PATH := "user://championship.cfg"
-const ROUNDS := [[0, 0], [1, 1], [0, 4], [1, 3], [0, 5]]           ## [circuit, look]: GameSettings.TRACKS, LOOK_NAMES
+const ROUNDS := [[0, 0], [1, 1], [2, 2], [0, 4], [1, 3], [0, 5]]           ## [circuit, look]: GameSettings.TRACKS, LOOK_NAMES
 const POINTS: Array[int] = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
 const RIVALS := 3                        ## index into GameSettings.RIVAL_CHOICES: a full grid
 const YOU := "YOU"

@@ -3,7 +3,7 @@ extends SceneTree
 ## screenshots in the README (screenshots/*.jpg). Run it again when the look of the game changes:
 ##   CAP_SCRIPT=res://tools/make_pictures.gd CAP_MSAA=2 CAP_TIMEOUT=200 tools/capture.sh <any folder> [cards|shots]
 ## Without Linux: godot --path . -s tools/make_pictures.gd -- shots=cars from=15 (only the cards of the cars from number 15 on)
-## CAP_TRACK=1 makes the cards and README pictures of Suzuka (the garage card stays Silverstone's).
+## CAP_TRACK=1 makes the cards and README pictures of Suzuka, 2 of Spa (the garage card stays Silverstone's).
 
 const CARD := Vector2i(480, 270)
 
@@ -29,10 +29,11 @@ const SHOTS := [
 	["menu_championship", 1, 6, -4, 0.0, "show_championship", 0.0, false],
 	["menu_settings", 1, 1, -4, 0.0, "show_settings", 0.0, false],
 	["menu_pause", 1, 1, 440, 30.0, "show_pause", 0.0, false],
-	# Taken on Suzuka (CAP_TRACK=1); the ones above on Silverstone
+	# Taken on the circuit their name starts with (its TrackSpec.records); the ones above on Silverstone
 	["suzuka", 1, 6, 150, 0.0, Vector3(4.0, 1.0, -5.0), 42.0, false, 4],
 	["suzuka_bridge", 0, 0, 420, 40.0, "game", 0.0, true],
 ]
+const OTHER_TRACKS := ["suzuka", "spa"]
 
 var _game: Node
 
@@ -65,6 +66,9 @@ func _run() -> void:
 	if "cards" in want:
 		for i in GameSettings.LOOK_NAMES.size():
 			var img := await _take(["", i, 0, -4, 0.0, Vector3(-2.2, 1.5, 6.4), 60.0, false])
+			var tall := roundi(img.get_width() * float(CARD.y) / CARD.x)     # a window with borders is not quite 16:9
+			if tall < img.get_height():
+				img = img.get_region(Rect2i(0, (img.get_height() - tall) / 2, img.get_width(), tall))
 			img.resize(CARD.x, CARD.y, Image.INTERPOLATE_LANCZOS)
 			img.save_webp(_game.circuit.spec.cards % i, true, 0.9)
 		if GameSettings.track != 0:
@@ -73,10 +77,21 @@ func _run() -> void:
 		await _car_cards()
 	if not want == "cards":
 		for s in SHOTS:
-			if (only == "" or s[0] in only.split(",")) and s[0].begins_with("suzuka") == (GameSettings.track == 1):
+			if (only == "" or s[0] in only.split(",")) and _taken_here(s[0]):
 				(await _take(s)).save_jpg("res://screenshots/%s.jpg" % s[0], 0.92)
 				print("PICTURE ", s[0])
 	quit()
+
+
+## Whether a picture is taken on the circuit that is loaded.
+func _taken_here(file: String) -> bool:
+	var records: String = _game.circuit.spec.records
+	if records in OTHER_TRACKS:
+		return file == records or file.begins_with(records + "_")
+	for t: String in OTHER_TRACKS:
+		if file == t or file.begins_with(t + "_"):
+			return false
+	return true
 
 
 ## Every car in every colour on the stage of the showroom, for the cards of the car selection.

@@ -5,13 +5,13 @@
   </picture>
 </p>
 
-<p align="center"><b>A racing game at Silverstone and Suzuka, made with Godot.</b><br>
+<p align="center"><b>A racing game at Silverstone, Suzuka and Spa-Francorchamps, made with Godot.</b><br>
 32 cars, twelve kinds of time and weather, opponents, a championship, split screen and online.</p>
 
 ![Opel Astra V8 DTM at Suzuka in the rain](screenshots/cinematic/suzuka_rain_astra.jpg)
 
 ## What is in it
-- **Two circuits**: Silverstone (2024 layout) and Suzuka (2001 layout, with the bridge where the track crosses itself).
+- **Three circuits**: Silverstone (2024 layout), Suzuka (2001 layout, with the bridge where the track crosses itself) and Spa-Francorchamps (2022 layout, with Eau Rouge and the climb to Raidillon).
 - **32 cars** in three classes, from DTM and GT3 cars, Ferraris and a Veyron to a Smart, a Twingo, a lorry and a city bus. Each has its own engine sound, colours and a race livery.
 - **Time and weather**: midday, golden hour and night, each clear, overcast, in rain or in snow. Wet and snowy roads have less grip, rain throws spray, and at night the floodlights and headlamps come on. In a race the weather can change: rain comes and the road gets wet, or it stops and the road dries.
 - **Opponents** on three levels, in your car, your class or all cars.
@@ -30,6 +30,7 @@
 | ![VW Golf GTI, a panning shot](screenshots/cinematic/silverstone_side_pan_golf.jpg) | ![Ford Raptor R, night and snow](screenshots/cinematic/suzuka_night_snow_raptor.jpg) | ![Range Rover Evoque, golden hour in the rain](screenshots/cinematic/suzuka_golden_rain_evoque.jpg) |
 | ![The grid at night](screenshots/cinematic/silverstone_night_grid.jpg) | ![Mercedes C DTM at the chicane](screenshots/cinematic/suzuka_chicane_dtm.jpg) | ![Scania city bus at Silverstone](screenshots/cinematic/silverstone_bus.jpg) |
 | ![Lamborghini Aventador at the hairpin](screenshots/cinematic/suzuka_hairpin_aventador.jpg) | ![From above](screenshots/cinematic/silverstone_above_c63.jpg) | ![The garage](screenshots/cinematic/garage_aventador.jpg) |
+| ![Ferrari F40 into Eau Rouge](screenshots/cinematic/spa_eau_rouge_f40.jpg) | ![Bugatti Veyron through Raidillon](screenshots/cinematic/spa_raidillon_pan_veyron.jpg) | ![Mercedes-AMG GT3 in the rain at Spa](screenshots/cinematic/spa_rain_amg.jpg) |
 
 More in [`screenshots/cinematic`](screenshots/cinematic). They are made in the game by `tools/cinematic.gd`.
 
@@ -136,8 +137,8 @@ The tools in `tools/` make what the game loads from the downloaded models and fr
 | `make_wraps.py`, `make_liveries.py` | draw the race liveries and recolour the cars that have painted bodies |
 | `make_sounds.py` | every other sound: tyres on each ground, wind, kerbs, turbo, gearbox, crashes, crowd, weather, menus. Makes some from nothing and cuts the rest from CC0 recordings it downloads (needs scipy and ffmpeg) |
 | `make_engine_sounds.js` | computes every engine's sound with the simulator (with gjs, or Node: `node --import ./tools/gjs_for_node.mjs tools/make_engine_sounds.js`) |
-| `make_line.py`, `make_line_suzuka.py`, `check_line.gd` | the racing lines the computer drivers follow, and a check that they stay on the asphalt |
-| `fix_suzuka.py`, `suzuka_boards.py`, `split_track.gd` | prepare the Suzuka model; cut a circuit into pieces when Godot imports it |
+| `make_line.py`, `make_line_suzuka.py`, `make_line_spa.py`, `check_line.gd` | the racing lines the computer drivers follow, and a check that they stay on the asphalt |
+| `fix_suzuka.py`, `suzuka_boards.py`, `fix_spa.py`, `spa_boards.py`, `split_track.gd` | prepare the Suzuka and Spa models; cut a circuit into pieces when Godot imports it |
 | `measure_laps.gd`, `measure_all.py` | lets the computer drive every car in the dry, wet and snow, for the medal times. `python tools/measure_all.py --godot <godot> --write` does every car, circuit and weather on all cores at once (about half an hour) and writes the times into the game |
 | `measure_brakes.gd` | how hard each car really stops when the computer brakes, dry and wet; with `-- write` it sets `driver_brake` in the car's file where the car stops shorter than its numbers say. Run it for a new car |
 | `off_road.gd` | where the computer drivers leave the road, car by car (`track= look= cars= laps=`) |
@@ -150,7 +151,7 @@ The tools in `tools/` make what the game loads from the downloaded models and fr
 
 **A new car**: copy a file in `cars/`, fill in its numbers (each is explained in `scripts/car/car_spec.gd`), add it to `CARS` in `scripts/race/game_settings.gd`, then run `measure_brakes.gd -- cars=<its number> write` and measure its laps with `python tools/measure_all.py --godot <godot> --cars <its number> --write`.
 
-**A new circuit**: copy a file in `tracks/`, point it at the model and a racing line (see `tools/make_line_suzuka.py`), map the model's material names onto the known surfaces in `Circuit.ALIASES`, and add it to `TRACKS` in `scripts/race/game_settings.gd`.
+**A new circuit**: copy a file in `tracks/`, point it at the model and a racing line (see `tools/make_line_suzuka.py`, or `tools/make_line_spa.py` for a model with rubber drawn on the racing line), map the model's material names onto the known surfaces in `ALIASES` in `scripts/track/track_surfaces.gd`, add it to `TRACKS` in `scripts/race/game_settings.gd` and an empty block for it to `TIMES` in `scripts/race/lap_targets.gd`, then measure its laps with `python tools/measure_all.py --godot <godot> --tracks <its number> --write`.
 
 ## Project layout
 
@@ -232,4 +233,5 @@ The cars and circuits are other people's models from Sketchfab, under their own 
   - "Rain_06.wav" by Q.K., https://freesound.org/s/56311/
 - Track: "Silverstone Circuit 2024 layout" by Dave Love SketchFab, https://sketchfab.com/3d-models/silverstone-circuit-2024-layout-bbaf4b12d5244c76998fd44f771fc0b3, CC BY 4.0
 - Track: "Suzuka Circuit 2001 layout" by Dave Bored SketchFab, https://sketchfab.com/3d-models/suzuka-circuit-2001-layout-0b1085d93dfa4e81aab2c83c26bf185b, CC BY 4.0. Changed: holes in the road filled (`tools/fix_suzuka.py`), sponsor boards repainted with the game's name (`tools/suzuka_boards.py`), trees drawn cut out
+- Track: "Circuit de Spa-Francorchamps 2022 layout" by Dave Love SketchFab, https://sketchfab.com/3d-models/circuit-de-spa-francorchamps-2022-layout-ac681fbf548144498c130c3aa0adeb54, CC BY 4.0. Changed: sponsor boards and flags repainted with the game's name (`tools/spa_boards.py`), trees drawn cut out
 - Font: Saira, SIL Open Font License (fonts/Saira-OFL.txt)

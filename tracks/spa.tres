@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TrackSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/track/track_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+label = "Spa-Francorchamps"
+model_path = "res://models/tracks/spa/spa.glb"
+line_path = "res://tracks/spa_line.gd"
+records = "spa"
+cards = "res://ui/spa_look_%d.webp"
+ray_height = 5.0
+seat_slopes = Array[String](["raidillon-grandstand"])
+seat_benches = Array[String](["seat1"])
