@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-25, step 47: smoother, and a seamless studio
+- **HUD**: Godot's draw_circle, draw_arc and draw_colored_polygon each cost 50 to 90 microseconds of CPU time, and the speedometer and minimap used dozens of them every frame (2.6 and 1.8 ms). Dots and rings are now drawn from a small picture and the rev bar from single primitives (`UiStyle.disc`, `ring`, `shape`), about 1 microsecond each. In a ten-car race on a laptop CPU the frame went from 17.3 to 13.7 ms when the graphics card is not the limit.
+- **Track**: Silverstone's trees, stands and fences, and Suzuka's hard-edged see-through parts, are drawn cut out instead of blended (0.6 to 1.5 ms less graphics time at 1080p). The tyre walls, which are wholly clear and only there to be driven into, are no longer drawn at all.
+- **Car selection**: the background is a soft gradient, darker high up and lightest behind the car, and the floor melts into it with no line. The floor no longer mirrors the studio lamps, which had lit its far edge and shown where it ended. Every car picture was taken again.
+
 ## 2026-12-25, step 46: nine more cars
 - **Race cars**: Mercedes-AMG GT3 in its Red Bull livery (or six plain colours), Bugatti Veyron Super Sport (all-wheel drive, black top over the colour you choose, orange first), Dodge Viper GTS Patrol (the police car, or six colours).
 - **Road cars**: Dodge Challenger SRT Demon, Dodge Charger SRT Hellcat, Mercedes S65 AMG Coupe, Mitsubishi Lancer Evo IX (all-wheel drive, turbo), Mazda RX-7 VeilSide Fortune in Tokyo orange, and a Toyota Corolla RunX.

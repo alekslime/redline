@@ -59,6 +59,10 @@ const WINDOWS := ["hotel.glasses", "newbridge.glasses"]
 ## Leaves drawn cut out instead of blended: soft blended edges show a pale rim against a dark sky (night, rain),
 ## and blended leaves can be drawn in the wrong order behind each other.
 const CUT_OUT := ["merged_materials"]
+## Other see-through parts whose holes have hard edges: drawn cut out too, which is far cheaper than blending
+## (blended parts are sorted and drawn one by one after everything else). Silverstone's trees, stands and fences,
+## and Suzuka's numbered ones that have almost no half-clear pixels.
+const HARD_EDGES := ["trees", "structures", "fences", "282_70", "282_82", "282_83", "282_85", "282_96", "282_97"]
 const LEAF_FROST := 0.55              ## how white trees turn in the snow
 const LEAF_ROUGHNESS := 0.95
 const LEAF_SPECULAR := 0.1            ## leaves that shine catch the sky at a low angle and turn pale blue far away
@@ -154,6 +158,10 @@ func _load_model() -> void:
 func _dress(tiles: Array[MeshInstance3D], mat: BaseMaterial3D, mname: String) -> void:
 	if mat == null:
 		return
+	if mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED and mat.albedo_texture == null and mat.albedo_color.a < 0.01:
+		for mi in tiles:              # wholly clear (Silverstone's tyre walls): only there to be driven into
+			mi.visible = false
+		return
 	for key in NO_SHADOW:
 		if mname.begins_with(key):
 			for mi in tiles:
@@ -187,6 +195,12 @@ func _dress(tiles: Array[MeshInstance3D], mat: BaseMaterial3D, mname: String) ->
 			mat.metallic_specular = LEAF_SPECULAR
 			_leaves.append(mat)
 			return
+	for key in HARD_EDGES:
+		if mname.begins_with(key) and mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			mat.alpha_scissor_threshold = 0.5
+			mat.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
+			break
 	if not mname.contains("glass") and mname != "top2_refl.001":
 		mat.roughness = maxf(mat.roughness, SMOOTHEST)
 		mat.metallic = minf(mat.metallic, MOST_METALLIC)

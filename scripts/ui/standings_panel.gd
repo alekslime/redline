@@ -73,7 +73,7 @@ func _draw() -> void:
 	for r: Array in rows_drawn:
 		if r[0] != "":
 			var tip := Vector2(x + 5.0, y - 8.0 + 5.0 * r[2])          # up for the car ahead, down for the one behind
-			draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-5.0, -8.0 * r[2]), tip + Vector2(5.0, -8.0 * r[2])]), UiStyle.dim(0.7))
+			UiStyle.shape(self, PackedVector2Array([tip, tip + Vector2(-5.0, -8.0 * r[2]), tip + Vector2(5.0, -8.0 * r[2])]), UiStyle.dim(0.7))
 			UiStyle.text(self, _med, Vector2(x + 22, y), r[0], 23)
 			UiStyle.text(self, _label, Vector2(x + 30 + UiStyle.text_width(_med, r[0], 23), y - 1), r[1], 13, UiStyle.dim(0.75))
 		y += 41.0

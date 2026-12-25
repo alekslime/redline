@@ -38,4 +38,4 @@ func say(words: String) -> void:
 
 func _draw() -> void:
 	if _warn:
-		draw_circle(Vector2(5.0, size.y * 0.5), 3.5, UiStyle.RED_LIT, true, -1.0, true)
+		UiStyle.disc(self, Vector2(5.0, size.y * 0.5), 3.5, UiStyle.RED_LIT)

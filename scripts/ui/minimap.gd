@@ -152,9 +152,9 @@ func _draw() -> void:
 		for r in rivals.field:
 			if r.car != car:                  # in split screen the other player is a dot too
 				var at := _map(r.car.global_position)
-				draw_circle(at + Vector2(0, 1), 4.5, UiStyle.SHADOW, true, -1.0, true)
-				draw_circle(at, 3.5, UiStyle.WHITE, true, -1.0, true)
+				UiStyle.disc(self, at + Vector2(0, 1), 4.5, UiStyle.SHADOW)
+				UiStyle.disc(self, at, 3.5, UiStyle.WHITE)
 	var c := _map(car.global_position)
-	draw_circle(c + Vector2(0, 1), 8.0, UiStyle.SHADOW, true, -1.0, true)
-	draw_circle(c, 7.0, UiStyle.YELLOW, false, 2.0, true)
-	draw_circle(c, 3.5, UiStyle.YELLOW, true, -1.0, true)
+	UiStyle.disc(self, c + Vector2(0, 1), 8.0, UiStyle.SHADOW)
+	UiStyle.ring(self, c, 7.0, 2.0, UiStyle.YELLOW)
+	UiStyle.disc(self, c, 3.5, UiStyle.YELLOW)

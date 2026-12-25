@@ -110,7 +110,7 @@ func _draw() -> void:
 	var at := right - (14.0 if arrows else 0.0) - w
 	UiStyle.text(self, font, Vector2(at, y), value, 15, Color(ink, 0.85 + 0.15 * _glow))
 	if value == "On":
-		draw_circle(Vector2(at - 8.0, size.y * 0.5), 2.6, UiStyle.YELLOW, true, -1.0, true)
+		UiStyle.disc(self, Vector2(at - 8.0, size.y * 0.5), 2.6, UiStyle.YELLOW)
 	if arrows:
 		var a := Color(ink, 0.8 * _glow)
 		UiStyle.text(self, font, Vector2(right - 7.0, y), "›", 15, a)

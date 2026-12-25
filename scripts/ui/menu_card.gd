@@ -62,9 +62,9 @@ func _draw() -> void:
 		var c := Vector2(size.x * 0.5, size.y * 0.5)
 		var r := minf(size.x, size.y) * 0.32
 		if _glow > 0.05 or marked:
-			draw_circle(c, r + 4.5, Color(ink, maxf(_glow, 0.55)), false, 1.5, true)
-		draw_circle(c, r, swatch, true, -1.0, true)
-		draw_circle(c, r, Color(ink, 0.3), false, 1.0, true)
+			UiStyle.ring(self, c, r + 4.5, 1.5, Color(ink, maxf(_glow, 0.55)))
+		UiStyle.disc(self, c, r, swatch)
+		UiStyle.ring(self, c, r, 1.0, Color(ink, 0.3))
 		return
 	var font := UiStyle.font(500 if _glow > 0.5 or marked else 400)
 	if go:

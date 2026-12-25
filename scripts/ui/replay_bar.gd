@@ -33,8 +33,8 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	var w := size.x / scale_factor
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * scale_factor)
-	draw_colored_polygon(UiStyle.slanted(Rect2(0, 0, w, H)), UiStyle.slab(0.68))
-	draw_colored_polygon(UiStyle.slanted(Rect2(0, 0, 22, H)), UiStyle.RED)
+	UiStyle.shape(self, UiStyle.slanted(Rect2(0, 0, w, H)), UiStyle.slab(0.68))
+	UiStyle.shape(self, UiStyle.slanted(Rect2(0, 0, 22, H)), UiStyle.RED)
 	var length := maxf(replay.end_time() - replay.start_time(), 0.01)
 	var now := replay.clock - replay.start_time()
 	draw_string(_bold, Vector2(40, 28), "REPLAY", HORIZONTAL_ALIGNMENT_LEFT, -1, 20)

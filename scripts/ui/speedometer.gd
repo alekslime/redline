@@ -86,8 +86,8 @@ func _draw_rev_bar(red: float) -> void:
 			colour = redline_color if rpm >= warn else UiStyle.WHITE
 		var r := Rect2(i * (each + gap), 0.0, each, bar_height)
 		var shade := UiStyle.slanted(Rect2(r.position + Vector2(0, 1.5), r.size))
-		draw_colored_polygon(shade, Color(UiStyle.SHADOW, 0.35))
-		draw_colored_polygon(UiStyle.slanted(r), colour)
+		UiStyle.shape(self, shade, Color(UiStyle.SHADOW, 0.35))
+		UiStyle.shape(self, UiStyle.slanted(r), colour)
 
 
 ## The gear in its yellow box (it flashes red when it is time to shift up), the speed, and its unit.
