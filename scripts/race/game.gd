@@ -427,12 +427,13 @@ func _on_option(key: String, value) -> void:
 			if trackside:
 				trackside.set_quality(value)
 		"resolution": atmosphere.set_resolution(GameSettings.resolution)
-	if not two.is_empty():               # the settings are for both players
+	if not two.is_empty():               # player two has aids of their own; the rest is for both
 		match key:
-			"tc": two.car.tc_on = value
-			"abs": two.car.abs_on = value
-			"esp": two.car.esp_on = value
-			"manual": two.car.manual = value
+			"tc2": two.car.tc_on = value
+			"abs2": two.car.abs_on = value
+			"esp2": two.car.esp_on = value
+			"manual2": two.car.manual = value
+			"layout": split.refit()
 			"mph":
 				two.gauge.use_mph = value
 				two.top_bar.use_mph = value
@@ -965,7 +966,10 @@ func _add_player_two() -> void:
 	film.target = c
 	film.circuit = circuit
 	add_child(film)
-	film.set_mode(GameSettings.camera)
+	film.set_mode(GameSettings.camera2)
+	film.view_changed.connect(func(_label: String) -> void:
+		GameSettings.camera2 = film.mode
+		GameSettings.save_all())
 	ears.append(Hearing.new(c, film))
 	add_child(ears[1])
 	var fx := _add_effects(c, ears[1])
@@ -979,10 +983,10 @@ func _add_player_two() -> void:
 	film.view_changed.connect((parts.notice as Notice).say)
 	(parts.map as Minimap).rivals = rivals
 	crashes.watch(c)
-	c.tc_on = GameSettings.tc
-	c.abs_on = GameSettings.abs_aid
-	c.esp_on = GameSettings.esp
-	c.manual = GameSettings.manual
+	c.tc_on = GameSettings.tc2
+	c.abs_on = GameSettings.abs2
+	c.esp_on = GameSettings.esp2
+	c.manual = GameSettings.manual2
 	two = parts
 	two.car = c
 	two.clock = k

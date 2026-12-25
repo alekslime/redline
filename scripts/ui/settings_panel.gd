@@ -18,6 +18,12 @@ const HELP := {
 	"Speed": "The unit of the speed on the screen while you drive.",
 	"Ghost of your best lap": "A see-through car drives your best lap beside you, in practice and time trials.",
 	"Gamepad vibration": "How hard the gamepad shakes: the engine and gear changes, the road, kerbs and gravel, sliding and locking tyres, landings and crashes.",
+	"Split screen": "How two players share the screen: one above the other, or side by side.",
+	"Player two: traction control": "Player two's own aids, gearbox and vibration in split screen. Numpad 1, 2 and 3 switch the aids during a race.",
+	"Player two: ABS": "Player two's own aids, gearbox and vibration in split screen. Numpad 1, 2 and 3 switch the aids during a race.",
+	"Player two: ESP": "Player two's own aids, gearbox and vibration in split screen. Numpad 1, 2 and 3 switch the aids during a race.",
+	"Player two: gearbox": "Player two's own aids, gearbox and vibration in split screen.",
+	"Player two: vibration": "How hard player two's gamepad shakes.",
 	"Damage": "Crashes dent and crumple the cars. Full: a damaged car also loses power, pulls to one side and smokes, until the race restarts.",
 	"Time of day": "The look of the menus and of the next race.",
 	"Weather": "The look of the menus and of the next race.",
@@ -91,7 +97,7 @@ func show_page(i: int, enter: bool) -> void:
 	stop_capture()
 	_refresh_keys()
 	if enter:
-		var first: Control = _key_rows[GameSettings.ACTIONS[0][0]] if i == 1 else _pages[i].get_child(0) as Control
+		var first: Control = _key_rows[GameSettings.ACTIONS[0][0]] if i == 1 else _toggles["tc"] if i == 0 else _pages[i].get_child(0) as Control
 		if first:
 			first.grab_focus()
 
@@ -141,15 +147,31 @@ func _refresh_keys() -> void:
 # ------------------------------------------------------------------ pages
 
 func _build_driving(page: Control) -> void:
-	_add_toggle(page, "Traction control (TC)", "tc")
-	_add_toggle(page, "Anti-lock brakes (ABS)", "abs")
-	_add_toggle(page, "Stability control (ESP)", "esp")
-	_toggles["manual"] = _add_choice(page, "Gearbox", ["Automatic", "Manual"], 0, _on_toggle.bind("manual"))
-	_toggles["mph"] = _add_choice(page, "Speed", ["km/h", "mph"], 0, _on_toggle.bind("mph"))
-	_add_toggle(page, "Ghost of your best lap", "ghost")
-	_add_choice(page, "Gamepad vibration", GameSettings.VIBRATION_NAMES, GameSettings.vibration, _on_choice.bind("vibration"))
-	_add_choice(page, "Damage", GameSettings.DAMAGE_NAMES, GameSettings.damage, _on_choice.bind("damage"))
-	_add_note(page, "Keys 1, 2 and 3 switch the driver aids during a race. What you set here is how every race starts.")
+	# More lines than fit: they scroll, the note under them stays
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	page.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	_add_toggle(list, "Traction control (TC)", "tc")
+	_add_toggle(list, "Anti-lock brakes (ABS)", "abs")
+	_add_toggle(list, "Stability control (ESP)", "esp")
+	_toggles["manual"] = _add_choice(list, "Gearbox", ["Automatic", "Manual"], 0, _on_toggle.bind("manual"))
+	_toggles["mph"] = _add_choice(list, "Speed", ["km/h", "mph"], 0, _on_toggle.bind("mph"))
+	_add_toggle(list, "Ghost of your best lap", "ghost")
+	_add_choice(list, "Gamepad vibration", GameSettings.VIBRATION_NAMES, GameSettings.vibration, _on_choice.bind("vibration"))
+	_add_choice(list, "Damage", GameSettings.DAMAGE_NAMES, GameSettings.damage, _on_choice.bind("damage"))
+	_add_note(list, "PLAYER TWO, IN SPLIT SCREEN")
+	_add_choice(list, "Split screen", GameSettings.SPLIT_NAMES, GameSettings.split_layout, _on_choice.bind("layout"))
+	_add_toggle(list, "Player two: traction control", "tc2")
+	_add_toggle(list, "Player two: ABS", "abs2")
+	_add_toggle(list, "Player two: ESP", "esp2")
+	_toggles["manual2"] = _add_choice(list, "Player two: gearbox", ["Automatic", "Manual"], 0, _on_toggle.bind("manual2"))
+	_add_choice(list, "Player two: vibration", GameSettings.VIBRATION_NAMES, GameSettings.vibration2, _on_choice.bind("vibration2"))
+	_add_note(page, "Keys 1, 2 and 3 switch the driver aids during a race (numpad 1, 2 and 3 for player two; on a gamepad d-pad up for TC and down for ABS). What you set here is how every race starts.")
 
 
 func _build_controls(page: Control) -> void:
@@ -247,6 +269,10 @@ func _value_of(key: String) -> bool:
 		"manual": return car.manual if car else GameSettings.manual
 		"mph": return GameSettings.use_mph
 		"ghost": return GameSettings.ghost
+		"tc2": return GameSettings.tc2
+		"abs2": return GameSettings.abs2
+		"esp2": return GameSettings.esp2
+		"manual2": return GameSettings.manual2
 		"fullscreen": return GameSettings.fullscreen
 		"vsync": return GameSettings.vsync
 	return false
@@ -267,6 +293,10 @@ func _on_toggle(i: int, key: String) -> void:
 		"manual": GameSettings.manual = v
 		"mph": GameSettings.use_mph = v
 		"ghost": GameSettings.ghost = v
+		"tc2": GameSettings.tc2 = v
+		"abs2": GameSettings.abs2 = v
+		"esp2": GameSettings.esp2 = v
+		"manual2": GameSettings.manual2 = v
 		"fullscreen": GameSettings.fullscreen = v
 		"vsync": GameSettings.vsync = v
 	GameSettings.save_all()
@@ -297,6 +327,8 @@ func _on_choice(i: int, key: String) -> void:
 		"blur": GameSettings.motion_blur = i
 		"damage": GameSettings.damage = i as GameSettings.Damage
 		"vibration": GameSettings.vibration = i
+		"vibration2": GameSettings.vibration2 = i
+		"layout": GameSettings.split_layout = i
 		"resolution": GameSettings.resolution = GameSettings.RESOLUTIONS[i]
 	GameSettings.save_all()
 	option_changed.emit(key, i)

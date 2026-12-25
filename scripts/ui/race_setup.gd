@@ -6,11 +6,12 @@ extends Control
 ## the place of the race choices; in split screen player two chooses a car here; online the host chooses for all.
 
 signal car_wanted                 ## the car was pressed
+signal car_two_wanted             ## player two's car was pressed (split screen)
 signal weather_wanted
 signal start_wanted
 signal track_chosen               ## GameSettings.track changed: the world has to be built again
 
-enum Focus { CAR, WEATHER, START }
+enum Focus { CAR, WEATHER, START, CAR_TWO }
 
 const LEFT_W := 330.0
 const MAP_BOX := Vector2(430.0, 270.0)
@@ -24,8 +25,8 @@ var _laps: OptionRow
 var _field: OptionRow
 var _quali: OptionRow
 var _weather_row: OptionRow
-var _car_of_two: OptionRow
 var _car: Summary
+var _car2: Summary                   # player two's, in split screen
 var _sky: Summary
 var _start: MenuCard
 var _medals := MedalPanel.new()
@@ -78,9 +79,6 @@ func _init() -> void:
 	_left.add_child(_rows)
 
 	var tracks := GameSettings.TRACKS.map(func(p: String) -> String: return (load(p) as TrackSpec).label)
-	_car_of_two = _row("Player two drives", GameSettings.CARS.map(func(p: String) -> String: return (load(p) as CarSpec).label),
-			GameSettings.car2, func(i: int) -> void: GameSettings.car2 = i)
-	_car_of_two.skip = GameSettings.missing_cars()
 	_track = _row("Circuit", tracks, GameSettings.track, _choose_track)
 	_rivals = _row("Opponents", GameSettings.RIVAL_NAMES, GameSettings.rivals, func(i: int) -> void: GameSettings.rivals = i)
 	_level = _row("Difficulty", GameSettings.LEVEL_NAMES, GameSettings.level, func(i: int) -> void: GameSettings.level = i)
@@ -102,6 +100,14 @@ func _init() -> void:
 	_sky = Summary.new("CONDITIONS")
 	_sky.pressed.connect(weather_wanted.emit)
 	pair.add_child(_sky)
+	var gap_two := Control.new()
+	gap_two.custom_minimum_size.y = 10.0
+	_left.add_child(gap_two)
+	_car2 = Summary.new("PLAYER TWO")
+	_car2.pressed.connect(car_two_wanted.emit)
+	_car2.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_left.add_child(_car2)
+	_car2.set_meta("gap", gap_two)
 	var gap2 := Control.new()
 	gap2.custom_minimum_size.y = 14.0
 	_left.add_child(gap2)
@@ -139,7 +145,9 @@ func _row(text: String, names: Array, current: int, apply: Callable) -> OptionRo
 func open(focus: Focus, online: bool, circuit: Circuit = null) -> void:
 	var trial := _is_trial()
 	var split := GameSettings.players == 2
-	_car_of_two.visible = split
+	_car2.visible = split
+	(_car2.get_meta("gap") as Control).visible = split
+	_car.label = "PLAYER ONE" if split else "CAR"
 	for r: OptionRow in [_rivals, _level, _field, _quali]:
 		r.visible = not trial and not online
 	_laps.visible = not trial
@@ -152,6 +160,8 @@ func open(focus: Focus, online: bool, circuit: Circuit = null) -> void:
 		_medals.show_for(load(GameSettings.TRACKS[GameSettings.track]), GameSettings.CARS[GameSettings.car], look.road())
 	_car.value = (load(GameSettings.CARS[GameSettings.car]) as CarSpec).label
 	_car.picture = GaragePanel.picture_of(GameSettings.car)
+	_car2.value = (load(GameSettings.CARS[GameSettings.car2]) as CarSpec).label
+	_car2.picture = GaragePanel.picture_of(GameSettings.car2, GameSettings.paint_of_two())
 	_sky.value = GameSettings.LOOK_NAMES[GameSettings.look]
 	_sky.picture = WeatherPicker.picture(GameSettings.look)
 	if circuit and _map == null:
@@ -159,13 +169,17 @@ func open(focus: Focus, online: bool, circuit: Circuit = null) -> void:
 	_note_facts()
 	var rows := _rows.get_children().filter(func(c: Control) -> bool: return c.visible)
 	(rows.back() as Control).focus_neighbor_bottom = rows.back().get_path_to(_car)
+	var below: Control = _car2 if split else _start
 	for s: Control in [_car, _sky]:
 		s.focus_neighbor_top = s.get_path_to(rows.back())
-		s.focus_neighbor_bottom = s.get_path_to(_start)
+		s.focus_neighbor_bottom = s.get_path_to(below)
+	_car2.focus_neighbor_top = _car2.get_path_to(_car)
+	_car2.focus_neighbor_bottom = _car2.get_path_to(_start)
+	_car2.focus_neighbor_right = _car2.get_path_to(_start)
 	_start.focus_neighbor_top = _start.get_path_to(_sky)
-	_start.focus_neighbor_left = _start.get_path_to(_sky)
+	_start.focus_neighbor_left = _start.get_path_to(_car2 if split else _sky)
 	_sky.focus_neighbor_right = _sky.get_path_to(_start)
-	([_car, _sky, _start][focus] as Control).grab_focus()
+	([_car, _sky, _start, _car2 if split else _car][focus] as Control).grab_focus()
 
 
 ## The circuit large, in the middle of the right half.

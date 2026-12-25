@@ -49,15 +49,18 @@ const DEFAULT_KEYS := {
 	"p2_shift_up": [KEY_PERIOD],
 	"p2_shift_down": [KEY_COMMA],
 	"p2_toggle_manual": [KEY_SEMICOLON],
+	"p2_toggle_tc": [KEY_KP_1],
+	"p2_toggle_abs": [KEY_KP_2],
+	"p2_toggle_esp": [KEY_KP_3],
 	"p2_change_camera": [KEY_SLASH],
 	"p2_look_back": [KEY_APOSTROPHE],
 	"p2_reset_car": [KEY_BRACKETRIGHT],
 	"p2_reset_track": [KEY_BACKSLASH],
 }
 
-## The controls player two has (the driver aids follow the settings, as there are no keys left for them).
+## The controls player two has.
 const P2_ACTIONS := ["accelerate", "brake", "steer_left", "steer_right", "handbrake", "shift_up", "shift_down",
-		"toggle_manual", "change_camera", "look_back", "reset_car", "reset_track"]
+		"toggle_manual", "toggle_tc", "toggle_abs", "toggle_esp", "change_camera", "look_back", "reset_car", "reset_track"]
 
 ## Gamepad buttons and sticks of each control: [kind, number, direction]. Kind "axis" is a stick or trigger.
 const PAD := {
@@ -69,6 +72,8 @@ const PAD := {
 	"shift_up": [["button", JOY_BUTTON_RIGHT_SHOULDER]],
 	"shift_down": [["button", JOY_BUTTON_LEFT_SHOULDER]],
 	"toggle_manual": [["button", JOY_BUTTON_LEFT_STICK]],
+	"toggle_tc": [["button", JOY_BUTTON_DPAD_UP]],
+	"toggle_abs": [["button", JOY_BUTTON_DPAD_DOWN]],
 	"change_camera": [["button", JOY_BUTTON_Y]],
 	"look_back": [["button", JOY_BUTTON_RIGHT_STICK]],
 	"reset_car": [["button", JOY_BUTTON_X]],
@@ -120,6 +125,7 @@ const CARS: Array[String] = ["res://cars/maserati_gt3.tres", "res://cars/opel_za
 const BLUR_NAMES := ["Off", "Light", "Strong"]
 const DAMAGE_NAMES := ["Off", "Looks only", "Full"]
 const VIBRATION_NAMES := ["Off", "Light", "Normal", "Strong"]
+const SPLIT_NAMES := ["Top and bottom", "Side by side"]
 const VIBRATION_STRENGTH := [0.0, 0.55, 1.0, 1.5]     ## of each choice above, for rumble.gd
 enum Damage { OFF, LOOKS, FULL }
 const LAP_CHOICES: Array[int] = [0, 1, 3, 5, 10]           ## 0 = practice
@@ -140,6 +146,14 @@ static var manual := false
 static var use_mph := false
 static var ghost := true        ## show the best lap as a see-through car
 static var vibration := 2       ## how strongly gamepads shake, index into VIBRATION_NAMES (rumble.gd)
+static var split_layout := 0    ## how the screen is shared in split screen, index into SPLIT_NAMES
+# Player two's own choices in split screen
+static var tc2 := false
+static var abs2 := false
+static var esp2 := false
+static var manual2 := false
+static var vibration2 := 2
+static var camera2 := 0
 static var damage := Damage.FULL   ## crashes dent the cars; FULL: and they drive worse (car_damage.gd)
 static var qualifying := false  ## before a race with opponents: three laps alone decide your place on the grid
 static var changing_weather := false   ## in a race the sky can cloud over and rain, or the rain stop (weather_change.gd)
@@ -164,6 +178,7 @@ static var reopen := ""         ## a menu to show once the game has loaded again
 static var level := 1           ## how good they are, index into LEVEL_NAMES
 static var car := 0             ## index into CARS
 static var car2 := 4            ## player two's car in split screen
+static var paints2: Array[int] = []    ## player two's colour of each car; filled from paints the first time
 static var paints: Array[int] = [0, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]      ## colour of each car, index into PAINTS
 static var quality := 2     ## graphics quality, index into QUALITY_NAMES
 static var resolution := 100        ## one of RESOLUTIONS
@@ -236,10 +251,12 @@ static func action(name: String, p := 0) -> String:
 	return name if p == 0 else "p2_" + name
 
 
-## Player two's colour: the one kept for that car, or the next one if player one drives the same car in it.
+## Player two's colour: the one they chose for that car, or the next one if player one drives the same car in it.
 static func paint_of_two() -> int:
-	var p := paints[car2]
-	if car2 == car:
+	if paints2.size() != paints.size():
+		paints2.assign(paints)
+	var p := paints2[car2]
+	if car2 == car and p == paints[car]:
 		p = (p + 1) % colours(load(CARS[car2])).size()
 	return p
 
@@ -345,6 +362,16 @@ static func load_all() -> void:
 	paints[0] = clampi(int(cfg.get_value("car", "paint", 0)), 0, PAINTS.size() - 1)
 	for i in range(1, CARS.size()):
 		paints[i] = clampi(int(cfg.get_value("car", "paint_%d" % i, paints[i])), 0, colours(load(CARS[i])).size() - 1)
+	paints2.assign(paints)
+	for i in CARS.size():
+		paints2[i] = clampi(int(cfg.get_value("car", "paint_p2_%d" % i, paints2[i])), 0, colours(load(CARS[i])).size() - 1)
+	tc2 = cfg.get_value("player_two", "tc", false)
+	abs2 = cfg.get_value("player_two", "abs", false)
+	esp2 = cfg.get_value("player_two", "esp", false)
+	manual2 = cfg.get_value("player_two", "manual", false)
+	vibration2 = clampi(int(cfg.get_value("player_two", "vibration", 2)), 0, VIBRATION_NAMES.size() - 1)
+	camera2 = int(cfg.get_value("player_two", "camera", 0))
+	split_layout = clampi(int(cfg.get_value("player_two", "layout", 0)), 0, SPLIT_NAMES.size() - 1)
 	player_name = str(cfg.get_value("online", "name", "DRIVER")).left(12)
 	last_address = str(cfg.get_value("online", "address", ""))
 	keys = {}
@@ -368,6 +395,15 @@ static func save_all() -> void:
 	cfg.set_value("driving", "mph", use_mph)
 	cfg.set_value("driving", "ghost", ghost)
 	cfg.set_value("driving", "vibration", vibration)
+	cfg.set_value("player_two", "tc", tc2)
+	cfg.set_value("player_two", "abs", abs2)
+	cfg.set_value("player_two", "esp", esp2)
+	cfg.set_value("player_two", "manual", manual2)
+	cfg.set_value("player_two", "vibration", vibration2)
+	cfg.set_value("player_two", "camera", camera2)
+	cfg.set_value("player_two", "layout", split_layout)
+	for i in paints2.size():
+		cfg.set_value("car", "paint_p2_%d" % i, paints2[i])
 	cfg.set_value("driving", "damage", damage)
 	cfg.set_value("race", "qualifying", qualifying)
 	cfg.set_value("race", "changing_weather", changing_weather)

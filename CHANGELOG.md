@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-25, step 52: player two
+- **Their own car and colour**: PLAYER TWO on the race screen opens the garage for player two, with their car on the stage and colours of their own for every car. Only when both drive the same car in the same colour does player two get the next one.
+- **Their own settings**: aids, gearbox, camera and gamepad vibration for player two, in a part of their own on the Driving page (which now scrolls). The camera player two last used is kept.
+- **Aids during a race**: numpad 1, 2 and 3 for player two, like 1, 2 and 3 for player one; on a gamepad d-pad up for traction control and down for ABS, for both.
+- **Side by side**: the screen can be shared left and right as well as top and bottom. Each half gets a view that fits its shape: as much picture as the full screen, so a wide, flat half no longer shows a small car in a lot of sky and road.
+
 ## 2026-12-25, step 51: reversing, deeper dents and an engine you feel
 - **Reversing works**: holding the brake to reverse also held the wheel brakes on, so a car hardly moved backwards (1 or 2 km/h). Now it reverses up to about 25 km/h, steers, and the accelerator stops a car that rolls backwards. The stability aids keep out while you reverse, instead of shoving the car as if it slid sideways.
 - **Damage shows much more**: dents start at smaller knocks, go deeper (42 cm at once, 60 cm in all) and wider (up to 1.4 m), and fold in uneven creases instead of a smooth bowl. The light never bends so far that a dent turns black.

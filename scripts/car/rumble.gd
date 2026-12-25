@@ -62,7 +62,7 @@ func _on_hit(strength: float, _towards: Vector3) -> void:
 
 
 func _process(delta: float) -> void:
-	var level: float = GameSettings.VIBRATION_STRENGTH[GameSettings.vibration]
+	var level: float = GameSettings.VIBRATION_STRENGTH[GameSettings.vibration2 if car.player == 1 else GameSettings.vibration]
 	if level <= 0.0 or get_tree().paused or car.driver != null or not car.is_inside_tree():
 		_stop()
 		return

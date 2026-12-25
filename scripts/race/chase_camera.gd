@@ -43,6 +43,7 @@ const NAMES: Array[String] = ["Chase", "Close", "Far", "Roof", "Bonnet", "Cockpi
 @export_group("On the car")
 ## Where these cameras sit belongs to the car: see car_spec.gd.
 @export var cockpit_fov := 64.0
+var fov_scale := 1.0                           ## the view upwards is this much wider (split screen sets it for its halves)
 
 var travel := Vector3.ZERO        ## how fast the camera itself moves, for what is heard from it (hearing.gd)
 var cuts := 0                     ## goes up whenever the picture jumps to another place
@@ -132,6 +133,7 @@ func _chase(view: Vector3, back: bool, delta: float) -> void:
 	var v := target.linear_velocity
 	var t := clampf(v.length() / fov_full_speed, 0.0, 1.0)
 	var want_fov := lerpf(fov_min, fov_max, t)
+	want_fov = _scaled(want_fov)
 	fov = want_fov if _snap else lerpf(fov, want_fov, 1.0 - exp(-4.0 * delta))
 
 	# Behind the nose; toward the direction of travel only in a slide, not in every bend
@@ -173,8 +175,13 @@ func keep_clear(from: Vector3, to: Vector3) -> Vector3:
 
 
 ## Fixed to the car body.
+## A field of view (degrees, upwards) for the shape of picture this camera fills.
+func _scaled(f: float) -> float:
+	return f if fov_scale == 1.0 else rad_to_deg(2.0 * atan(tan(deg_to_rad(f) * 0.5) * fov_scale))
+
+
 func _ride(offset: Vector3, tilt: float, view_fov: float, back: bool) -> void:
-	fov = view_fov
+	fov = _scaled(view_fov)
 	var turn := Basis(Vector3.UP, PI if back else 0.0) * Basis(Vector3.RIGHT, deg_to_rad(tilt))
 	global_transform = target.global_transform * target.motion.lean * Transform3D(turn, offset)     # fixed to the body, which leans
 

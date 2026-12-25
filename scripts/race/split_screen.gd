@@ -1,12 +1,14 @@
 class_name SplitScreen
 extends CanvasLayer
-## Two players on one screen: the top half films player one, the bottom half player two. Each half is a
+## Two players on one screen: the top (or left) half films player one, the bottom (or right) half player two, as
+## GameSettings.split_layout says. Each half is a
 ## SubViewport of the same world with that player's camera and HUD moved into it. While it is open the main
 ## view draws no 3D (the halves cover it), so the graphics card draws two half-height pictures instead of one.
 ## game.gd opens it when a split-screen race starts and closes it on the main menu.
 
 @export_group("Layout")
 @export_range(0.5, 1.0) var hud_scale := 0.78     ## HUD size in a half, against the full screen; a little smaller, as half the height is left
+@export_range(0.4, 1.0) var hud_scale_side := 0.6 ## the same side by side, where half the width is left
 @export var gap := 2.0                            ## pixels of black between the halves
 @export var gap_color := Color(0.0, 0.0, 0.0)
 
@@ -80,6 +82,10 @@ func close() -> void:
 	_homes.clear()
 	for v in views:
 		v.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		v.size_2d_override = Vector2i.ZERO
+	for n in _moved:
+		if n is Camera3D and "fov_scale" in n:
+			n.set("fov_scale", 1.0)
 	visible = false
 	var root := get_tree().root
 	root.disable_3d = false
@@ -94,16 +100,34 @@ func sync() -> void:
 			v.set(p, root.get(p))
 
 
+## After the layout changed in the settings.
+func refit() -> void:
+	if visible:
+		_fit()
+
+
 func _fit() -> void:
 	var root := get_tree().root
 	var px := Vector2(root.size)                       # real pixels
 	var units := root.get_visible_rect().size          # what the HUD and menus are laid out in
-	var half_px := Vector2i(int(px.x), int((px.y - gap) * 0.5))
-	var half_units := Vector2(units.x, (units.y - gap * units.y / px.y) * 0.5)
+	var side := GameSettings.split_layout == 1
+	var half_px := Vector2i(int((px.x - gap) * 0.5), int(px.y)) if side else Vector2i(int(px.x), int((px.y - gap) * 0.5))
+	var half_units := Vector2((units.x - gap * units.x / px.x) * 0.5, units.y) if side \
+			else Vector2(units.x, (units.y - gap * units.y / px.y) * 0.5)
 	for i in 2:
 		views[i].size = half_px
-		views[i].size_2d_override = Vector2i((half_units / hud_scale).round())
-		_pictures[i].position = Vector2(0.0, i * (units.y - half_units.y))
+		views[i].size_2d_override = Vector2i((half_units / (hud_scale_side if side else hud_scale)).round())
+		_pictures[i].position = Vector2(i * (units.x - half_units.x), 0.0) if side else Vector2(0.0, i * (units.y - half_units.y))
 		_pictures[i].size = half_units
-	_line.position = Vector2(0.0, half_units.y)
-	_line.size = Vector2(units.x, units.y - 2.0 * half_units.y)
+	if side:
+		_line.position = Vector2(half_units.x, 0.0)
+		_line.size = Vector2(units.x - 2.0 * half_units.x, units.y)
+	else:
+		_line.position = Vector2(0.0, half_units.y)
+		_line.size = Vector2(units.x, units.y - 2.0 * half_units.y)
+	# A wide, flat half with the full screen's view upwards shows a small car in a lot of sky and road on the sides;
+	# a tall, narrow one the other way round. Meet in the middle: as much picture as the full screen, other shape.
+	var scale := sqrt((units.x / units.y) / (half_units.x / half_units.y))
+	for n in _moved:
+		if n is Camera3D and "fov_scale" in n:
+			n.set("fov_scale", scale)

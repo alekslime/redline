@@ -294,11 +294,11 @@ func _keep_weather(look: int) -> void:
 	show_conditions(RaceSetup.Focus.WEATHER)
 
 
-## `from`: the screen it goes back to.
-func show_garage(from := View.MAIN) -> void:
+## `from`: the screen it goes back to. `player` 1: player two chooses their car in split screen.
+func show_garage(from := View.MAIN, player := 0) -> void:
 	_home = from
 	_open(View.GARAGE, "", "", [])
-	_garage.open()
+	_garage.open(player)
 
 
 ## The race is over. `lap_times` in order, `total` from the start lights to the flag.
@@ -605,8 +605,11 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 
 ## Out of the car selection, to the screen it was opened from.
 func _leave_garage() -> void:
+	var two := _garage.player == 1
+	if two:
+		car_previewed.emit(GameSettings.car)        # player one's car stands on the stage again
 	if _home == View.CONDITIONS:
-		show_conditions(RaceSetup.Focus.CAR)
+		show_conditions(RaceSetup.Focus.CAR_TWO if two else RaceSetup.Focus.CAR)
 	elif _home == View.CHAMPIONSHIP:
 		show_championship()
 	else:
@@ -811,6 +814,7 @@ func _build_screens() -> void:
 		_root.add_child(part)
 	_settings.option_changed.connect(option_changed.emit)
 	_setup.car_wanted.connect(show_garage.bind(View.CONDITIONS))
+	_setup.car_two_wanted.connect(show_garage.bind(View.CONDITIONS, 1))
 	_setup.weather_wanted.connect(show_weather)
 	_setup.start_wanted.connect(start_game)
 	_setup.track_chosen.connect(track_chosen.emit)

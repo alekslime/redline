@@ -20,7 +20,7 @@
 - **Opponents** on three levels, in your car, your class or all cars.
 - **Championship** over several rounds, **time trial** with medals for every car, track and weather, and a ghost of your best lap.
 - **Qualifying** for your place on the grid, **track limits** with warnings and time penalties, and **replays** of every race from the cinematic camera, with pause, rewind and slow motion.
-- **Split screen** for two on one computer, with keyboard or gamepads, and **online** races over the network.
+- **Split screen** for two on one computer, with keyboard or gamepads, top and bottom or side by side, each player with their own car, colour, aids, camera and vibration; and **online** races over the network.
 - **Sound** beside the engines: tyres on asphalt, kerbs, grass, gravel and snow, wind, spray, turbos and gearboxes, recorded crashes, a crowd in the grandstands, rain, thunder, birds and crickets. Four volume sliders.
 - **Photo mode** in the pause menu, and **gamepad vibration** in four strengths: the engine, gear changes, the road, kerb stripes, gravel, sliding and locking tyres, ABS, landings, scrapes and crashes.
 - Driver aids (traction control, ABS, stability control), manual or automatic gears, seven cameras including the cockpit and a **cinematic** one that films you like television: from beside the road, a crane, a helicopter, a car alongside.
@@ -73,9 +73,9 @@ All keys can be changed in Settings > Controls.
 | F3 | test numbers |
 | Esc | pause |
 
-**Gamepad**: triggers for throttle and brake, left stick to steer, A for the handbrake, bumpers to shift.
+**Gamepad**: triggers for throttle and brake, left stick to steer, A for the handbrake, bumpers to shift, d-pad up / down for traction control / ABS.
 
-**Split screen** (main menu): player one drives with W A S D, player two with the arrows and Enter for the handbrake. With one gamepad player two has it, with two each player has one.
+**Split screen** (main menu): player one drives with W A S D, player two with the arrows, Enter for the handbrake and numpad 1 / 2 / 3 for their aids. With one gamepad player two has it, with two each player has one. Player two chooses their own car and colour (PLAYER TWO on the race screen opens the garage for them) and has their own aids, gearbox, camera and vibration in Settings > Driving, where the screen can also be shared top and bottom or side by side.
 
 **Online** (main menu): one player hosts and gives the others the address shown in the lobby. It uses UDP port 24680. At home nothing needs setting up. Over the internet the host's game asks the router to open that port by itself (UPnP), and the lobby then shows the address on the internet. When the router does not do that, the host forwards the port by hand, or everybody joins a free virtual LAN such as Tailscale or ZeroTier and uses the address it gives. Online cars touch softly: they push each other apart like rubber, without the hard hits two computers could never agree on.
 
