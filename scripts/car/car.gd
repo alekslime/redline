@@ -24,6 +24,8 @@ var base_spec: CarSpec
 @export_group("Steering")
 @export var steer_speed := 1.7
 @export var steer_return_speed := 3.0
+## Your steering at full speed turns this much slower: keys steer all or nothing, and at 250 km/h a tap would jerk the car
+@export_range(0.0, 1.0) var steer_calm := 0.55
 
 @export_group("Surface")
 ## What each surface does is in Circuit.FEEL. Ground without an entry counts as dry asphalt.
@@ -55,6 +57,16 @@ var base_spec: CarSpec
 @export var upright_push := 110.0              ## how hard it is pushed back (1/s² per radian beyond that)
 @export var upright_damping := 16.0            ## how fast a roll is slowed down (1/s)
 @export var body_friction := 0.15             ## bodywork against barriers; high values make the car climb them
+
+@export_group("Crashes")
+## After a hard crash the car is left to the physics: it can spin, roll over and tumble, until it lies still.
+@export var tumble_from := 11.0               ## m/s lost in one hit from which the car is left to roll and tumble
+@export var spin_from := 6.0                  ## m/s lost against a wall from which the car is out of control for a moment
+@export var trip_from := 9.0                  ## m/s sideways in sand or gravel from which the tyres dig in and roll the car; on grass 1.8 times that
+@export var trip_pull := 2.2                  ## g of sideways pull at the ground while they dig in
+@export var trip_low := 0.7                   ## metres below the ground it pulls at: the rim catches and the car is set low
+@export_range(0.0, 1.0) var crumple := 0.7   ## share of the end-over-end turn of a hard hit that the bodywork takes
+@export var lie_still := 2.5                  ## seconds on its side or roof, nearly still, before it is put back on its wheels
 
 # The car's own numbers. _read_spec() fills them from `spec`; what each one does is written in car_spec.gd.
 var wheelbase: float
@@ -99,6 +111,9 @@ var air_damping: float
 
 var light := false                            ## an opponent: less detail, so a full grid can be drawn. Set before it enters the tree
 var shaken := 0.0                            ## seconds it is still out of control after a crash (crashes.gd sets it)
+var tumbling := 0.0                          ## seconds it is still left to roll and tumble, nothing holding it upright
+var _lying := 0.0                            # seconds it has lain on its side or roof
+var _digging := 0.0                          # while it slides sideways faster than this (m/s) its wheels dig in
 var held := false                             ## waiting on the grid: the engine revs, the car stays put
 var driver: RacingDriver                     ## a computer driver; null = a player's controls
 var player := 0                               ## whose controls drive it: 0 = player one, 1 = player two (GameSettings.action)
@@ -290,6 +305,7 @@ func _physics_process(delta: float) -> void:
 
 	_feel_hits(delta)
 	_read_ground(delta)
+	_tumble(delta)
 	if held:
 		_wait_on_grid(delta)
 		return
@@ -404,6 +420,8 @@ func _physics_process(delta: float) -> void:
 
 	var target := steer_in * limit
 	var rate := steer_speed if absf(target) > absf(steering) else steer_return_speed
+	if driver == null:
+		rate *= lerpf(1.0, 1.0 - steer_calm, clampf(speed / steer_fade_speed, 0.0, 1.0))
 	steering = move_toward(steering, target, rate * delta)
 
 	_stay_upright()
@@ -430,13 +448,69 @@ func _feel_hits(delta: float) -> void:
 	if _moved > 0:
 		_moved -= 1
 	elif jolt.length() > hit_from:
-		hit.emit(jolt.length(), -jolt.normalized())
+		var strength := jolt.length()
+		hit.emit(strength, -jolt.normalized())
+		if strength > spin_from:              # a hard knock spins the car instead of the aids holding it straight
+			shaken = maxf(shaken, clampf((strength - spin_from) * 0.12 + 0.4, 0.0, 1.6))
+		if strength > tumble_from:
+			tumbling = maxf(tumbling, 1.2 + (strength - tumble_from) * 0.08)
+		if strength > spin_from:
+			# A crumpling nose or tail takes most of a hit, so a car seldom goes end over end; rolls and spins stay
+			var nose_over := global_basis.x
+			angular_velocity -= nose_over * angular_velocity.dot(nose_over) * crumple
+
+
+## Rolls and tumbles: digging in sideways off the road, what happens while it is left to the physics, and getting
+## back on its wheels once it lies still.
+func _tumble(delta: float) -> void:
+	var b := global_basis
+	if tumbling <= 0.0 and contacts >= 2 and road_share < 0.5 and snow < 0.5:
+		var sideways := linear_velocity.dot(b.x)
+		var dig := 0.0
+		for i in 4:
+			dig = maxf(dig, _feel[i].get("plough", 0.0) if _wheels[i].is_in_contact() else 0.0)
+		var from := trip_from * (1.0 if dig >= 0.1 else 1.8)
+		if dig > 0.0 and absf(sideways) > from:
+			tumbling = 2.0
+			shaken = maxf(shaken, 1.6)
+			_digging = from * 0.5
+	if _digging > 0.0 and tumbling > 0.0:
+		# The wheels on the side it slides toward stop in the soft ground: they pull at ground level, below the centre
+		# of mass, and the body goes on over them
+		var sideways := linear_velocity.dot(b.x)
+		if absf(sideways) < _digging:
+			_digging = 0.0
+		for i in 4:
+			var w := _wheels[i]
+			if w.is_in_contact() and signf(w.position.x) == signf(sideways) and not _feel[i].get("hard", true):
+				var at := w.get_contact_point() - global_position - b.y * trip_low
+				apply_force(-b.x * signf(sideways) * mass * 9.8 * trip_pull * 0.5, at)
+	var upset := b.y.y < 0.6
+	if tumbling > 0.0:
+		# Still flying, rolling or sliding along on its side: not over yet
+		if contacts < 2 or (upset and (linear_velocity.length() > 2.0 or angular_velocity.length() > 1.0)):
+			tumbling = maxf(tumbling, 0.4)
+		tumbling = maxf(tumbling - delta, 0.0)
+		shaken = maxf(shaken, minf(tumbling, 1.0))
+	# Tyres pull at the ground, not at the centre of mass, so a car that is already going over keeps going
+	var roll := 1.0 if tumbling > 0.0 else roll_influence
+	if _wheels[0].wheel_roll_influence != roll:
+		for w in _wheels:
+			w.wheel_roll_influence = roll
+	if upset and linear_velocity.length() < 1.5 and angular_velocity.length() < 1.0:
+		_lying += delta
+		if _lying > lie_still:
+			reset_upright()
+	else:
+		_lying = 0.0
 
 
 ## Call after putting the car somewhere else, so the change of speed is not taken for a crash.
 func was_moved() -> void:
 	_moved = 2
 	shaken = 0.0
+	tumbling = 0.0
+	_digging = 0.0
 
 
 ## A control of this car's player that was just pressed; never when the computer drives it.
@@ -501,11 +575,12 @@ func _wait_on_grid(delta: float) -> void:
 
 
 ## Pushes the car back when a kerb, a wall or a landing tips it further than tyres and springs ever would.
+## After a hard crash only nose up and down: then it may roll over (_tumble), as cars do, but seldom goes end over end.
 func _stay_upright() -> void:
 	var b := global_basis
 	var lean := atan2(b.x.y, b.y.y)                  # sideways; works past 90 degrees too
 	var pitch := asin(clampf(-b.z.y, -1.0, 1.0))     # nose up or down
-	var turn := b.z * _level(lean, angular_velocity.dot(b.z), upright_free)
+	var turn := Vector3.ZERO if tumbling > 0.0 else b.z * _level(lean, angular_velocity.dot(b.z), upright_free)
 	if b.y.y > 0.0:                                  # on its roof only the roll back matters
 		turn += b.x * _level(pitch, angular_velocity.dot(b.x), upright_free_pitch) * 0.6
 	if turn != Vector3.ZERO:
@@ -643,10 +718,16 @@ func debug_text() -> String:
 
 
 func reset_upright() -> void:
-	var yaw := global_rotation.y
+	var f := -global_basis.z
+	if Vector2(f.x, f.z).length() < 0.2:          # stood on its nose or tail: the roof shows which way it faced
+		f = global_basis.y if global_basis.y.y < 0.0 else -global_basis.y
+	var yaw := atan2(-f.x, -f.z)
 	global_transform = Transform3D(Basis.from_euler(Vector3(0.0, yaw, 0.0)), global_position + Vector3.UP * 1.0)
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
+	was_moved()
+	tumbling = 0.0
+	_lying = 0.0
 
 
 ## Back to standing still in first gear. Used when the race restarts.

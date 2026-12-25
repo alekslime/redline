@@ -4,7 +4,8 @@
 //   gjs -m tools/make_engine_sounds.js <empty folder for the site's scripts> [name, name, ...]
 // With names only those engines are made; the others stay as they are.
 // Without gjs (Windows): node --import ./tools/gjs_for_node.mjs tools/make_engine_sounds.js ...
-// Writes audio/<engine>_*.wav and scripts/sound/engine_clips.gd, which sim_engine.gd plays: loops at many engine speeds with and
+// Writes audio/<engine>_*.wav and scripts/sound/engine_clips.gd (keeping the engines of make_engine_sim_sounds.py), which
+// sim_engine.gd plays: loops at many engine speeds with and
 // without throttle, and whole gear changes. Nothing is done to the sound: the mixer stands as on the site's page.
 // Every loop begins at the same place of the crankshaft and holds whole turns, so they run in step.
 import Gio from "gi://Gio";
@@ -233,10 +234,10 @@ function save(path, [l, r]) {
 	GLib.file_set_contents(path, new Uint8Array(b.buffer));
 }
 
-let text = "class_name EngineClips\nextends RefCounted\n## Made by tools/make_engine_sounds.js: change that, not this.\n" +
+let text = "class_name EngineClips\nextends RefCounted\n## Made by tools/make_engine_sounds.js and tools/make_engine_sim_sounds.py: change those, not this.\n" +
 	"## loops: [file, engine speed, 0 idle / 1 throttle / 2 none]. shifts: [file, from gear, to gear, speed before, speed after].\n\nconst ENGINES := {\n";
 const only = System.programArgs.slice(1);
-const before = only.length ? read("scripts/sound/engine_clips.gd") : "";
+const before = read("scripts/sound/engine_clips.gd");
 for (const [name, own] of Object.entries(ENGINES)) {
 	const made = before.match(new RegExp(`^\\t"${name}": \\{\\n[^]*?^\\t\\},\\n`, "m"));
 	if (only.length && !only.includes(name)) {
@@ -270,4 +271,8 @@ for (const [name, own] of Object.entries(ENGINES)) {
 		}
 	text += "\t\t],\n\t},\n";
 }
+// Engines made by tools/make_engine_sim_sounds.py stay as they are
+for (const made of before.matchAll(/^\t"(\w+)": \{\n[^]*?^\t\},\n/gm))
+	if (!(made[1] in ENGINES))
+		text += made[0];
 GLib.file_set_contents("scripts/sound/engine_clips.gd", new TextEncoder().encode(text + "}\n"));

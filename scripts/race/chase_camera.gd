@@ -1,7 +1,7 @@
 class_name ChaseCamera
 extends Camera3D
 ## All driving cameras. Press C to cycle, hold B to look back. The choice is saved.
-## - Chase views swing toward the direction you travel, so drifts look dramatic
+## - Chase views turn with the car, and swing toward the direction you travel only in a slide, so drifts look dramatic
 ## - They fall back under power, close in under braking, and lean a little into corners
 ## - Cinematic films the car like television, from beside the road, the air and other cars (film_director.gd)
 
@@ -22,13 +22,17 @@ const NAMES: Array[String] = ["Chase", "Close", "Far", "Roof", "Bonnet", "Cockpi
 @export var look_height := 0.85
 @export var look_ahead := 4.0                 ## metres to look ahead at full speed
 @export var heading_speed := 4.2              ## how fast the camera swings behind the car
-@export_range(0.0, 1.0) var drift_follow := 0.5   ## 0 = follows car nose, 1 = follows travel direction
+@export_range(0.0, 1.0) var turn_with := 0.6      ## share of the car's turning the camera makes at once; the rest it catches up
+@export var yaw_smooth := 5.0                 ## how quickly that follows a change in the car's turning (1/s)
+@export_range(0.0, 1.0) var drift_follow := 0.5   ## in a slide: 0 = follows car nose, 1 = follows travel direction
+@export var slide_from := 6.0                 ## degrees between nose and travel where a slide starts to count
+@export var slide_full := 20.0                ## and where it counts fully
 @export var height_smooth := 7.0
 
 @export_group("Weight")
 @export var g_distance := 0.035               ## metres the camera falls back per m/s² of acceleration
-@export var corner_look := 1.1                ## metres the view shifts into a corner, per g
-@export var corner_lean := 1.3                ## degrees of roll per g
+@export var corner_look := 0.45               ## metres the view shifts into a corner, per g
+@export var corner_lean := 0.8                ## degrees of roll per g
 @export var shake := 0.010                    ## metres of trembling at full speed (0 = off)
 
 @export_group("FOV")
@@ -47,6 +51,8 @@ var _heading := Vector3.FORWARD
 var _snap := true
 var _speed_was := Vector3.ZERO
 var _g := Vector3.ZERO            # smoothed acceleration: x right, z forward (m/s²)
+var _side_g := 0.0                # the sideways part smoothed again, as keys steer in jerks
+var _yaw_rate := 0.0              # the car's turning, smoothed, so the camera does not copy every twitch of a key
 var _time := 0.0
 var _film := FilmDirector.new(self)
 var _was := Vector3.ZERO
@@ -111,10 +117,14 @@ func _feel_weight(delta: float) -> void:
 	var v := target.linear_velocity
 	if _snap or delta <= 0.0:
 		_g = Vector3.ZERO
+		_side_g = 0.0
+		_yaw_rate = 0.0
 	else:
 		var a := ((v - _speed_was) / delta) * target.global_basis
 		a = a.clamp(Vector3.ONE * -30.0, Vector3.ONE * 30.0)      # a crash must not throw the camera
 		_g = _g.lerp(a, 1.0 - exp(-4.0 * delta))
+		_side_g = lerpf(_side_g, _g.x, 1.0 - exp(-1.5 * delta))
+		_yaw_rate = lerpf(_yaw_rate, target.angular_velocity.y, 1.0 - exp(-yaw_smooth * delta))
 	_speed_was = v
 
 
@@ -124,12 +134,17 @@ func _chase(view: Vector3, back: bool, delta: float) -> void:
 	var want_fov := lerpf(fov_min, fov_max, t)
 	fov = want_fov if _snap else lerpf(fov, want_fov, 1.0 - exp(-4.0 * delta))
 
-	# Blend car nose with travel direction
+	# Behind the nose; toward the direction of travel only in a slide, not in every bend
 	var fwd := _flat_forward()
 	var want := fwd
 	v.y = 0.0
 	if v.length() > 6.0 and v.normalized().dot(fwd) > 0.3:
-		want = fwd.slerp(v.normalized(), drift_follow)
+		var slide := smoothstep(deg_to_rad(slide_from), deg_to_rad(slide_full), fwd.angle_to(v.normalized()))
+		want = fwd.slerp(v.normalized(), drift_follow * slide)
+	if not _snap and target.tumbling <= 0.0:
+		# Turns with the car at once, so a bend at speed does not show its side; the rest follows smoothly.
+		# Not while it rolls over: then the camera stays calm and lets it tumble
+		_heading = _heading.rotated(Vector3.UP, _yaw_rate * turn_with * delta)
 	_heading = want if _snap else _heading.slerp(want, 1.0 - exp(-heading_speed * delta))
 	_heading = _heading.normalized()
 	var dir := -_heading if back else _heading
@@ -144,7 +159,7 @@ func _chase(view: Vector3, back: bool, delta: float) -> void:
 	pos += right * sin(_time * 47.0) * tremble * 0.6 + Vector3.UP * sin(_time * 61.0 + sin(_time * 23.0)) * tremble
 	global_position = pos
 
-	var corner := 0.0 if back else clampf(_g.x / 9.8, -2.5, 2.5)
+	var corner := 0.0 if back else clampf(_side_g / 9.8, -2.0, 2.0)
 	look_at(target.global_position + Vector3.UP * (look_height + target.spec.chase_lift) + dir * look_ahead * t + right * corner * corner_look * t)
 	rotate_object_local(Vector3.FORWARD, deg_to_rad(corner * corner_lean))
 

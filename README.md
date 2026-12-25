@@ -13,6 +13,7 @@
 ## What is in it
 - **Three circuits**: Silverstone (2024 layout), Suzuka (2001 layout, with the bridge where the track crosses itself) and Spa-Francorchamps (2022 layout, with Eau Rouge and the climb to Raidillon).
 - **32 cars** in three classes, from DTM and GT3 cars, Ferraris and a Veyron to a Smart, a Twingo, a lorry and a city bus. Each has its own engine sound, colours and a race livery.
+- **Crashes** with weight: a hard hit spins the car, a car sliding sideways into gravel digs in and rolls over, and a big one tumbles until it lies still, then it is put back on its wheels.
 - **Time and weather**: midday, golden hour and night, each clear, overcast, in rain or in snow. Wet and snowy roads have less grip, rain throws spray, and at night the floodlights and headlamps come on. In a race the weather can change: rain comes and the road gets wet, or it stops and the road dries.
 - **Opponents** on three levels, in your car, your class or all cars.
 - **Championship** over several rounds, **time trial** with medals for every car, track and weather, and a ghost of your best lap.
@@ -136,7 +137,8 @@ The tools in `tools/` make what the game loads from the downloaded models and fr
 | `prepare_cars.py`, `build_cars.py` (with `model_kit.py`) | turn downloaded car models into the game's: real size, nose forward, wheels, lamps and glass as separate parts |
 | `make_wraps.py`, `make_liveries.py` | draw the race liveries and recolour the cars that have painted bodies |
 | `make_sounds.py` | every other sound: tyres on each ground, wind, kerbs, turbo, gearbox, crashes, crowd, weather, menus. Makes some from nothing and cuts the rest from CC0 recordings it downloads (needs scipy and ffmpeg) |
-| `make_engine_sounds.js` | computes every engine's sound with the simulator (with gjs, or Node: `node --import ./tools/gjs_for_node.mjs tools/make_engine_sounds.js`) |
+| `make_engine_sounds.js` | computes most engines' sound with the simulator (with gjs, or Node: `node --import ./tools/gjs_for_node.mjs tools/make_engine_sounds.js`) |
+| `make_engine_sim_sounds.py`, `engine_sim/record.cpp` | records the newer cars' engines with engine-sim: fetches it, builds a recorder without its window and keeps only the sound (Windows, needs CMake and Visual Studio) |
 | `make_line.py`, `make_line_suzuka.py`, `make_line_spa.py`, `check_line.gd` | the racing lines the computer drivers follow, and a check that they stay on the asphalt |
 | `fix_suzuka.py`, `suzuka_boards.py`, `fix_spa.py`, `spa_boards.py`, `split_track.gd` | prepare the Suzuka and Spa models; cut a circuit into pieces when Godot imports it |
 | `measure_laps.gd`, `measure_all.py` | lets the computer drive every car in the dry, wet and snow, for the medal times. `python tools/measure_all.py --godot <godot> --write` does every car, circuit and weather on all cores at once (about half an hour) and writes the times into the game |
@@ -211,6 +213,7 @@ The cars and circuits are other people's models from Sketchfab, under their own 
 - Car: "2013 Dodge SRT Viper GTS - Patrol" by Ddiaz Design, https://sketchfab.com/3d-models/2013-dodge-srt-viper-gts-patrol-5038af7f107d48258156de1c70476269, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: size, paint colours, lights
 - Car: "1997 VeilSide Fortune Mazda RX-7 FD Tokyo Drift" by VTDAT23, https://sketchfab.com/3d-models/1997-veilside-fortune-mazda-rx-7-fd-tokyo-drift-25c8f83edab0404db891436c537d7087, CC BY 4.0. Changed: size, paint colours, lights
 - Engine sounds: computed with the engine simulator at https://keir.is/revving by @probabletrain, used with permission (`tools/make_engine_sounds.js`). The exhaust cracks are cut from a recording of it
+- Engine sounds of the F40, Enzo, S65 AMG, Hellcat and Demon, Viper, AMG GT3, Evo IX and Corolla: recorded from "engine-sim" by Ange Yaghi (AngeTheGreat), https://github.com/ange-yaghi/engine-sim, MIT licence, with its engines (Ferrari F136 V8, Ferrari 412 T2 V12, Chevrolet 454, Lexus 1LR-GUE V10, GM LS, Subaru EJ25, Honda B18C). Changed: rev limits moved up to the cars' redlines, the S65's V12 through a milder silencer (`tools/make_engine_sim_sounds.py`)
 - Sounds beside the engines: made from nothing by `tools/make_sounds.py` (tyre roar, wind, kerbs, spray, grass, gear whine, turbo, shifts, handbrake, air brakes, menus and signals), or cut from these recordings on freesound.org, all **CC0 1.0** (public domain, credit not required but given):
   - "Car Crash" by squareal, https://freesound.org/s/237375/
   - "Car Crash (with Glass)" by magnuswaker, https://freesound.org/s/592388/
