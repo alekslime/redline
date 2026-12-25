@@ -236,7 +236,8 @@ func _make_paint(mat: StandardMaterial3D) -> StandardMaterial3D:
 
 func set_paint(c: Color, new_design: String) -> void:
 	var wrapped := new_design.begins_with(WRAPS)
-	_car.design = new_design if _spec.has_livery or wrapped else ""
+	var version := new_design.ends_with(".tres")       # a version of the car: its model wears its own design
+	_car.design = new_design if _spec.has_livery or wrapped or version else ""
 	for mi: MeshInstance3D in _painted:
 		mi.set_surface_override_material(0, _wrap_for(mi) if wrapped else _paint_mat)
 	if wrapped:
@@ -245,7 +246,7 @@ func set_paint(c: Color, new_design: String) -> void:
 	var livery := _car.design != ""
 	_car.paint_color = c
 	if _paint_mat:
-		_paint_mat.albedo_texture = (_livery_tex if _car.design == "model" else load(_car.design)) if livery else null
+		_paint_mat.albedo_texture = (_livery_tex if _car.design == "model" or version else load(_car.design)) if livery else null
 		_paint_mat.albedo_color = Color.WHITE if livery else c
 		_paint_mat.metallic = 0.0 if livery else paint_metallic      # metal would dull the printed colours
 

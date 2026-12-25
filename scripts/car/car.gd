@@ -9,6 +9,9 @@ signal hit(strength: float, towards: Vector3)  ## something stopped or pushed th
 signal rebuilt                                ## another car was chosen; the old parts are gone
 
 @export var spec: CarSpec                     ## which car this is (cars/*.tres); to change it later call set_spec()
+## The car as GameSettings.CARS lists it. It differs from `spec` only while a livery is a version of the car with a
+## model of its own (the police F40): `spec` is then that version's file, which drives the same.
+var base_spec: CarSpec
 
 @export_group("Paint")
 @export var paint_color := Color(0.01, 0.01, 0.012)
@@ -144,6 +147,7 @@ func _ready() -> void:
 
 ## Turns this into another car, on the spot. Everything that points at the car keeps working.
 func set_spec(new_spec: CarSpec) -> void:
+	base_spec = new_spec
 	spec = new_spec
 	for child in get_children():
 		remove_child(child)
@@ -158,7 +162,18 @@ func set_spec(new_spec: CarSpec) -> void:
 
 
 func set_paint(c: Color, new_design := design) -> void:
+	if _version(new_design) != spec:
+		# Another model: the car is built again around it
+		paint_color = c
+		design = new_design
+		set_spec(base_spec)
+		return
 	_body.set_paint(c, new_design)
+
+
+## The car file a design asks for: a version of its own, or the car itself.
+func _version(d: String) -> CarSpec:
+	return load(d) as CarSpec if d.ends_with(".tres") else base_spec
 
 
 func set_headlights(on: bool) -> void:
@@ -178,6 +193,9 @@ func _read_spec() -> void:
 
 
 func _build() -> void:
+	if base_spec == null:
+		base_spec = spec
+	spec = _version(design)
 	_read_spec()
 	mass = car_mass
 	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Makes the cars' .glb files from the downloaded models: real size, centred on the wheels, and without parts nobody sees.
-Usage: tools/prepare_cars.py <folder with the downloads>. Run it in the project folder.
+Usage: tools/prepare_cars.py <folder with the downloads> [name, name, ...]. Run it in the project folder.
 
 The meshes and pictures themselves are not touched; only the description in the file changes. Pictures that
 only the removed parts used are left out."""
@@ -17,10 +17,16 @@ CARS = {
     "2024_ford_f-150_raptor_r": ("ford_raptor_r", {"RaptorENG_Plastic", "RaptorMETAL_ENG", "RaptorENG_T", "Raptorcaalb"}),
     "mini_car_low-poly": ("smart_fortwo", set()),
     "renault_twingo": ("renault_twingo", set()),
+    # The F40 in two versions: the LB-Works body is the car, the police car a livery that swaps the whole model
+    "lb-works_ferrari_f40_-__free": ("ferrari_f40", set()),
+    "1987_ferrari_f40_-_patrol": ("ferrari_f40_patrol", set()),
+    "2002_ferrari_enzo": ("ferrari_enzo", set()),
 }
 # Real wheelbase in metres, and the tyre material it is measured by
 SIZE = {"bmw_m3_gtr": (2.731, "tireprotector"), "hoonicorn": (2.743, "Tire"), "ford_raptor_r": (3.692, "tire"),
-        "smart_fortwo": (1.812, "Pneus"), "renault_twingo": (2.347, "object_0")}
+        "smart_fortwo": (1.812, "Pneus"), "renault_twingo": (2.347, "object_0"),
+        "ferrari_f40": (2.450, "Tires"), "ferrari_f40_patrol": (2.450, "tire"),
+        "ferrari_enzo": (2.650, "Ferrari_Enzo_2002_Wheel1A_3D_3DWheel1A_Material")}
 
 
 def read(path):
@@ -168,8 +174,10 @@ def prune(j, blob):
     return bytes(out)
 
 
-def main(folder):
+def main(folder, only=()):
     for source, (name, leave_out) in CARS.items():
+        if only and name not in only:
+            continue
         j, blob = read(f"{folder}/{source}.glb")
         names = [m.get("name") for m in j["materials"]]
         for node in j["nodes"]:
@@ -200,4 +208,4 @@ def main(folder):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2:])

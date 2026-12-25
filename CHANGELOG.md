@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-25, step 45: Ferrari F40 and Ferrari Enzo
+- Two new race cars. The **F40** (twin-turbo V8, about 470 hp, 1,250 kg, five gears) comes in six colours, Rosso Corsa first, and two versions of its own: **LB-Works**, the widebody with its Japanese livery, and **Patrol**, a police F40 with its light bar, which is a whole other model. The **Enzo** (V12, about 650 hp, 1,365 kg, six gears) comes in Rosso Corsa and six more colours.
+- A livery can now be another car file (`cars/*.tres`): choosing it builds the car again around that model. The car keeps its place in the list, its records and its rivals (`Car.base_spec`); the version only changes the looks and drives the same. The versions are prepared in the background with the other cars.
+- `tools/prepare_cars.py` makes both Ferraris and the police car at real size from the downloads, and can now make only the cars you name.
+- The F40 borrows the Maserati's twin-turbo sound, the Enzo the Aventador's V12.
+
 ## 2026-12-25, step 44: new menus and the grey studio
 - Every menu in the new style: upright narrow letters, no boxes, the yellow mark on what is chosen, and the keys at the bottom right. The chosen line of a list grows and says what it does under it.
 - The race screen shows the circuit's map with its length and your best lap with this car, the settings have pages (Driving, Controls, Audio, Video) with a short help beside each line, and time and weather are chosen from a strip of pictures along the bottom.

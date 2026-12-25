@@ -67,7 +67,7 @@ func line_up(count: int, level: int, you_at := -1) -> void:
 	if players.is_empty():
 		players = [car]
 	var same := GameSettings.opponents == 0
-	var wanted := [car.spec, GameSettings.opponents, 0 if same else count]
+	var wanted := [car.base_spec, GameSettings.opponents, 0 if same else count]
 	if _made_for != wanted:
 		for c in _cars:
 			c.free()
@@ -75,7 +75,7 @@ func line_up(count: int, level: int, you_at := -1) -> void:
 		_made_for = wanted
 		_specs = await _choose_cars(count)
 	while _cars.size() < count:
-		var spec := car.spec if same else _specs[_cars.size()]
+		var spec := car.base_spec if same else _specs[_cars.size()]
 		var c := Car.new()
 		c.light = true
 		c.spec = spec
@@ -249,7 +249,7 @@ func _choose_cars(count: int) -> Array[CarSpec]:
 	var out: Array[CarSpec] = []
 	if GameSettings.opponents == 0:
 		return out
-	var pool := GameSettings.opponent_cars(car.spec)
+	var pool := GameSettings.opponent_cars(car.base_spec)
 	if GameSettings.mode == GameSettings.Mode.CHAMPIONSHIP:
 		seed(Championship.dice)          # the same drivers in the same cars, race after race
 	pool.shuffle()
@@ -278,7 +278,7 @@ func predicted_laps(road: String) -> Array:
 	for r in field:
 		if r.driver == null or r.remote:
 			continue
-		var times := LapTargets.times(circuit.spec, r.car.spec.resource_path, road)
+		var times := LapTargets.times(circuit.spec, r.car.base_spec.resource_path, road)
 		var base: float = times[0] if not times.is_empty() else r.car.spec.lap_seconds
 		laps.append(base * pow(maxf(r.driver.skill, 0.3), -1.0 / pace_to_skill) * randf_range(0.996, 1.008))
 		who.append([r.name, r.car.spec.label])

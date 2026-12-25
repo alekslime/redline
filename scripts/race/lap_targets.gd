@@ -32,6 +32,8 @@ const TIMES := {
 		"daf_cf": {dry = 187.8, wet = 208.9, snow = 232.2},
 		"lct_3000": {dry = 192.6, wet = 211.8, snow = 232.6},
 		"scania_bus": {dry = 198.5, wet = 220.1, snow = 244.2},
+		"ferrari_f40": {dry = 144.6, wet = 167.1, snow = 190.4},
+		"ferrari_enzo": {dry = 140.3, wet = 163.3, snow = 186.6},
 	},
 	"suzuka": {
 		"maserati_gt3": {dry = 139.4, wet = 160.2, snow = 189.4},
@@ -55,6 +57,8 @@ const TIMES := {
 		"daf_cf": {dry = 190.3, wet = 211.2, snow = 238.9},
 		"lct_3000": {dry = 194.9, wet = 213.2, snow = 240.6},
 		"scania_bus": {dry = 202.0, wet = 222.9, snow = 254.6},
+		"ferrari_f40": {dry = 145.0, wet = 167.9, snow = 192.1},
+		"ferrari_enzo": {dry = 140.8, wet = 164.1, snow = 188.2},
 	},
 }
 

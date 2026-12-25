@@ -464,7 +464,11 @@ func _show_car(index: int) -> void:
 
 
 func _show_paint(index: int) -> void:
-	car.set_paint(GameSettings.colours(car.spec)[index][1], GameSettings.design(car.spec, index))
+	var before := car.spec
+	car.set_paint(GameSettings.colours(car.base_spec)[index][1], GameSettings.design(car.base_spec, index))
+	if car.spec != before and showroom.visible:        # a version with a model of its own stands there now
+		showroom.open(car)
+		menu_cam.refit()
 
 
 func _on_camera(label: String) -> void:

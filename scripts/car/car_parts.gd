@@ -83,7 +83,11 @@ static func warm_up(first: Array[int] = []) -> void:
 	var specs: Array[CarSpec] = []
 	for i in order:
 		if GameSettings.installed(i):
-			specs.append(load(GameSettings.CARS[i]))
+			var spec: CarSpec = load(GameSettings.CARS[i])
+			specs.append(spec)
+			for paint: Array in spec.own_paints:         # versions with a model of their own
+				if paint.size() > 2 and (paint[2] as String).ends_with(".tres"):
+					specs.append(load(paint[2]))
 	_task = WorkerThreadPool.add_task(func() -> void:
 		for spec in specs:
 			if _stopping:
