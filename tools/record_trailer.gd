@@ -2,9 +2,11 @@ extends SceneTree
 ## Records the takes of the trailer with Godot's movie maker: every frame at exactly 50 per second, however slow the
 ## computer, with the game's own sound. Run through tools/record_trailer.sh, which sets the size to 1920x1080:
 ##   bash tools/record_trailer.sh <take> <folder>      take: garage, menus, start or swaps
+## start and swaps take an angle after a "_" (swaps_front, start_wheel...): the race runs the same every time, so
+## the takes of one race from several angles cut together frame for frame. See ANGLES.
 ## Times are in beats of the music (Tayla - Resolution, 83.4 per minute). The script prints "MARK <name> <frame>"
 ## lines, so the editing knows which frame is which beat.
-##   garage  four slow camera moves round four cars in the studio, one bar each
+##   garage  close-ups of the details of seven cars in the studio, one for each beat
 ##   menus   the main menu, then the car selection with a new car on every beat
 ##   start   on the grid at Spa: the five lights come on, one per beat, go out on the next, and the race starts
 ##   swaps   at full speed on Spa's long stretch: the car turns into another one on the beat, keeping its speed
@@ -19,18 +21,32 @@ const SWAP_FROM := 60                ## the point of the racing line where the f
 const SWAP_SPEED := 24.5             ## metres per second there
 const LIFT := 0.12                   ## metres a new car starts above where the last one was
 const WARM := 3.0                    ## seconds of driving before the first mark
-## Garage: [car, camera from, camera to, looks at (from), looks at (to), field of view], points in the car's box,
-## -1 to 1 on each side (x to the right, y up, z to the back)
+## Garage: [car, close-up], the close-ups of the studio camera (MenuCamera), through its long lens
 const SHOTS := [
-	[21, Vector3(-3.4, -0.1, -1.6), Vector3(-3.2, -0.05, -0.3), Vector3(0.0, -0.05, -0.6), Vector3(0.0, -0.05, 0.3), 30.0],
-	[22, Vector3(1.7, 0.9, 2.1), Vector3(0.95, 0.95, 2.35), Vector3(0.0, 0.0, 0.3), Vector3(0.0, 0.0, 0.3), 34.0],
-	[28, Vector3(2.7, 0.15, -2.7), Vector3(2.25, 0.12, -2.25), Vector3(0.0, 0.0, 0.0), Vector3(0.0, 0.0, 0.0), 32.0],
-	[4, Vector3(-2.7, 0.15, -2.7), Vector3(-2.25, 0.12, -2.25), Vector3(0.0, 0.0, 0.0), Vector3(0.0, 0.0, 0.0), 32.0],
+	[21, "light"], [21, "wheel"], [21, "wing_close"],
+	[22, "grille"], [22, "rear_wheel"], [22, "light"],
+	[28, "wheel"], [28, "grille"], [28, "bonnet"],
+	[4, "light"], [4, "wing_close"], [4, "rear_wheel"],
+	[15, "light"], [15, "wheel"],
+	[11, "grille"], [11, "wheel"],
+	[25, "wing_close"], [25, "light"],
 ]
-const SHOT_TIME := 3.6               ## seconds; a bar is 2.9, the rest is room to cut
+const SHOT_TIME := 1.3               ## seconds; a beat is 0.73, the rest is room to cut
+## Race angles. Cameras of the game: [ChaseCamera mode]. Cameras on the car: [from, looks at, field of view], in
+## metres in the car's space (x to the right, y up, -z ahead), held still on the car like a camera rig.
+const ANGLES := {
+	"": [0],
+	"bonnet": [4],
+	"cinematic": [6],
+	"front": [Vector3(0.0, 0.85, -7.5), Vector3(0.0, 0.55, 0.0), 38.0],
+	"wheel": [Vector3(-2.0, 0.32, -3.3), Vector3(-0.85, 0.45, 1.5), 48.0],
+	"heli": [Vector3(4.5, 5.5, 8.5), Vector3(0.0, 0.4, -2.0), 34.0],
+}
 
 var _frame := 0
 var _game: Node
+var _rig: Camera3D                   # the camera on the car, for those angles
+var _rig_at: Array                   # [from, looks at, field of view]
 
 
 func _initialize() -> void:
@@ -46,7 +62,25 @@ func _initialize() -> void:
 
 func _process(_delta: float) -> bool:
 	_frame += 1
+	if _rig and _game and _game.car:
+		var tr: Transform3D = _game.car.get_global_transform_interpolated()
+		_rig.global_position = tr * (_rig_at[0] as Vector3)
+		_rig.look_at(tr * (_rig_at[1] as Vector3), tr.basis.y)
 	return false
+
+
+## Points the race at one of ANGLES.
+func _use_angle(angle: String) -> void:
+	var a: Array = ANGLES[angle]
+	if a.size() == 1:
+		_game.cam.set_mode(a[0])
+		return
+	_rig_at = a
+	_rig = Camera3D.new()
+	_rig.fov = a[2]
+	_rig.near = 0.05
+	_game.add_child(_rig)
+	_rig.make_current()
 
 
 func _mark(what: String) -> void:
@@ -66,7 +100,10 @@ func _until(from: int, seconds: float) -> void:
 
 
 func _run() -> void:
-	var take: String = OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else "swaps"
+	var full: String = OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else "swaps"
+	var take := full.get_slice("_", 0)
+	var angle := full.substr(take.length() + 1)
+	assert(ANGLES.has(angle), "no angle " + angle)
 	if take == "start":
 		GameSettings.race_length = 1
 		GameSettings.rivals = 2
@@ -74,7 +111,7 @@ func _run() -> void:
 		GameSettings.race_length = 0
 		GameSettings.rivals = 0
 	# Ultra on the circuit; High in the studio, whose very soft shadow at Ultra is more than a laptop card can draw
-	GameSettings.quality = 3 if take == "start" or take == "swaps" else 2
+	GameSettings.quality = 3 if take == "start" or take == "swaps" else 2   # (take without its angle)
 	GameSettings.save_all()         # the game reads its settings again when it starts (a data folder of its own, see the .sh)
 	change_scene_to_file("res://game.tscn")
 	while current_scene == null or current_scene.get("menu") == null:
@@ -87,9 +124,9 @@ func _run() -> void:
 		"menus":
 			await _menus()
 		"start":
-			await _start()
+			await _start(angle)
 		_:
-			await _swaps()
+			await _swaps(angle)
 	_mark("end")
 	quit()
 
@@ -98,38 +135,21 @@ func _garage() -> void:
 	_game.menu.show_garage()
 	await _until(_frame, 1.0)
 	_game.menu.visible = false
-	var cam: MenuCamera = _game.menu_cam      # the studio's own camera, with its lens; a new camera hung the card
-	cam.set_process(false)                    # it stops moving by itself: this take moves it
+	var cam: MenuCamera = _game.menu_cam      # the studio's own camera and its close-ups
+	cam.set_process(false)                    # it picks no shots by itself: this take does
 	_game._show_car(1)                        # hiding the menu hid the car on show: a change of car brings it back
+	cam.idle = true
 	for s: Array in SHOTS:
-		_game._show_car(s[0])
-		await _until(_frame, 0.4)              # the new car settles
-		var box := _box(_game.car)
-		cam.fov = s[5]
-		var from := _frame
+		if s[0] != _game._car_shown:
+			_game._show_car(s[0])
+			await _until(_frame, 0.4)          # the new car settles
+		cam._measure()
+		cam._shot = cam._make(s[1])
+		cam._age = 0.0
+		cam.set_process(true)                  # its own slow drift and focus
 		_mark("shot")
-		while _frame < from + roundi(SHOT_TIME * 50.0):
-			var k := smoothstep(0.0, 1.0, float(_frame - from) / (SHOT_TIME * 50.0))
-			var car_tr: Transform3D = _game.car.global_transform
-			cam.global_position = car_tr * _in_box(box, (s[1] as Vector3).lerp(s[2], k))
-			cam.look_at(car_tr * _in_box(box, (s[3] as Vector3).lerp(s[4], k)))
-			await process_frame
-
-
-## The car's size, in its own space.
-func _box(car: Car) -> AABB:
-	var inv := car.global_transform.affine_inverse()
-	var box := AABB()
-	var first := true
-	for vi in car.find_children("*", "MeshInstance3D", true, false):      # not the lamps: their light reaches far
-		var b: AABB = inv * (vi as MeshInstance3D).global_transform * (vi as MeshInstance3D).get_aabb()
-		box = b if first else box.merge(b)
-		first = false
-	return box
-
-
-func _in_box(box: AABB, p: Vector3) -> Vector3:
-	return box.get_center() + box.size * 0.5 * p
+		await _until(_frame, SHOT_TIME)
+		cam.set_process(false)
 
 
 func _menus() -> void:
@@ -152,7 +172,7 @@ func _menus() -> void:
 	await _until(_frame, 1.0)
 
 
-func _start() -> void:
+func _start(angle: String) -> void:
 	var race: Race = _game.race
 	race.first_wait = 2.0
 	race.light_gap = BEAT
@@ -165,12 +185,13 @@ func _start() -> void:
 		out_at[0] = _frame
 		_game.car.driver = RacingDriver.new(_game.car, _game.circuit))
 	_game.menu.start_game()
+	_use_angle(angle)
 	while out_at[0] < 0:
 		await process_frame
 	await _until(out_at[0], 8.0)
 
 
-func _swaps() -> void:
+func _swaps(angle: String) -> void:
 	_game.menu.start_game()
 	await _until(_frame, 1.0)
 	var car: Car = _game.car
@@ -179,6 +200,7 @@ func _swaps() -> void:
 	car.gear = _gear_for(car, SWAP_SPEED)
 	car.driver = RacingDriver.new(car, _game.circuit)
 	_game.cam.snap_to_target()
+	_use_angle(angle)
 	_game.hud.visible = false
 	await _until(_frame, WARM)
 	var from := _frame
