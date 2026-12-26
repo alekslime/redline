@@ -11,6 +11,18 @@ extends SceneTree
 ##   start   on the grid at Spa: the five lights come on, one per beat, go out on the next, and the race starts
 ##   swaps   at full speed on Spa's long stretch: the car turns into another one on the beat, keeping its speed
 ##   silverstone, suzuka   the same in other weather on the other circuits, a new car every two beats (see LAPS)
+##   snow, nightrain       short laps in snow at Spa and in the rain at night at Silverstone
+##   change  golden hour at Spa turns to rain in a few seconds: the game's changing weather, sped up
+##   race    a race at Suzuka against nine opponents, from the back of the grid (see RACE); "raceprep" races it
+##           first, without a window, and saves it
+##   trial   a time trial at Spa against the ghost of a slower lap; "trialprep" drives that lap first (headless)
+##   split   two players on one screen at Silverstone, both driven by the computer
+##   lobby   an online lobby with eight people: this game hosts, seven copies of it join over this computer
+##   online  an online race, played back: "onlineprep" hosts it for real with copies joining ("join_<n>"), in
+##           real time and without a window, and saves the race; this take shows it again from every angle
+##   crash   a car runs into a wall in slow motion, with the damage on
+## The *prep and join takes record nothing and run without a window: run raceprep and trialprep with --headless
+## (as record_trailer.sh does, without --write-movie); tools/record_online.sh runs the online ones.
 
 const BEAT := 0.72672                ## seconds; 64 beats from 1:56.98 to 2:43.49 in the song
 const TRACK := 2                     ## Spa, for the start
@@ -27,7 +39,29 @@ const LAPS := {
 	# Suzuka at night, from Spoon onto the back straight and 130R
 	"suzuka": {"track": 1, "look": 3, "from": 760, "speed": 50.0, "first": 30, "beats": 16,
 			"swaps": [[2, 26], [4, 24], [6, 23], [8, 13], [10, 20], [12, 16], [14, 14]]},
+	# Snow at Spa, through Eau Rouge; the night rain at Silverstone, the same run as in "silverstone"
+	"snow": {"track": 2, "look": 5, "from": 60, "speed": 22.0, "first": 22, "beats": 4, "swaps": [[2, 12]]},
+	"nightrain": {"track": 0, "look": 10, "from": 784, "speed": 35.5, "first": 4, "beats": 4, "swaps": [[2, 15]]},
+	# Golden hour turns to rain on the long run up to Les Combes: to = the look it turns into, over `beats`
+	"change": {"track": 2, "look": 1, "from": 60, "speed": 24.5, "first": 28, "beats": 8, "swaps": [], "to": 7},
 }
+const CHANGE_SKY := 0.55             ## share of the change in which the sky closes; the rain starts half way
+## The race: the opponents' cars are of your car's class; "Easy" opponents, so you pass them
+const RACE := {"track": 1, "look": 6, "car": 25, "rivals": 3, "opponents": 1, "level": 0}
+const RACE_LENGTH := 30.0            ## seconds of the race saved, from lights out
+const RACE_SEEK := 8.0               ## where the race takes start showing it
+## The time trial: ghost = how good the driver of the ghost's lap was (1 = as good as you), ahead = seconds it starts
+## in front of you
+const TRIAL := {"track": 2, "look": 0, "car": 21, "from": 60, "speed": 24.5, "beats": 14, "ghost": 0.96, "ahead": 0.3}
+const SPLIT := {"track": 0, "look": 2, "car": 28, "car2": 22}
+## Online: [name, car] of the host, then of everyone who joins; the race has the first `racing` of them
+const ONLINE := {"track": 2, "look": 9, "racing": 6, "people": [["REDLINE", 21], ["KAITO", 22], ["NOVA", 15],
+		["MARLOW", 28], ["RENZO", 4], ["IVY", 25], ["OSKAR", 11], ["DASH", 23]]}
+const ONLINE_SEEK := 3.0             ## seconds after lights out the online take starts showing the race
+## The crash: driven from `from` until line point `turn`, then it steers into the nearest wall. slow: time runs at
+## this speed from `slow_after` seconds after it turns (just before it hits, found with a run without a window)
+const CRASH := {"track": 1, "look": 1, "car": 4, "from": 20, "speed": 50.0, "turn": 45, "steer": 1.0, "slow": 0.25, "slow_after": 5.0}
+const DATA := "res://.godot/trailer_%s.dat"     ## what the *prep takes save for the takes; .godot is not in git
 const MENU_CAR := 21                 ## the Ferrari F40, from straight above behind the main menu
 const LIFT := 0.12                   ## metres a new car starts above where the last one was
 const WARM := 3.0                    ## seconds of driving before the first mark
@@ -67,6 +101,9 @@ func _initialize() -> void:
 	GameSettings.camera = 0
 	GameSettings.car = 0
 	GameSettings.damage = GameSettings.Damage.OFF     # a swap would look like a crash to it: the new car "jumps" to full speed
+	GameSettings.qualifying = false
+	GameSettings.changing_weather = false
+	seed(7)                          # the opponents' cars, reactions and moves: the same in every take of one race
 	_run.call_deferred()
 
 
@@ -115,28 +152,60 @@ func _run() -> void:
 	var full: String = OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else "swaps"
 	var take := full.get_slice("_", 0)
 	var angle := full.substr(take.length() + 1)
+	var person := 0                     # join_<n>: who of ONLINE.people
+	if take == "join":
+		person = int(angle)
+		angle = ""
 	assert(ANGLES.has(angle), "no angle " + angle)
-	if take == "start":
-		GameSettings.race_length = 1
-		GameSettings.rivals = 2
-	elif LAPS.has(take):
-		GameSettings.track = LAPS[take].track
-		GameSettings.look = LAPS[take].look
-		GameSettings.car = LAPS[take].first
-		GameSettings.race_length = 0
-		GameSettings.rivals = 0
-	else:
-		GameSettings.race_length = 0
-		GameSettings.rivals = 0
+	GameSettings.race_length = 0
+	GameSettings.rivals = 0
+	match take:
+		"start":
+			GameSettings.race_length = 1
+			GameSettings.rivals = 3
+			GameSettings.opponents = 1
+		"race", "raceprep":
+			_use(RACE)
+			GameSettings.race_length = 1 if take == "raceprep" else 0     # a playback is practice: no race of its own
+			GameSettings.rivals = RACE.rivals if take == "raceprep" else 0
+			GameSettings.opponents = RACE.opponents
+			GameSettings.level = RACE.level
+		"trial", "trialprep":
+			_use(TRIAL)
+			GameSettings.ghost = true
+		"split":
+			_use(SPLIT)
+			GameSettings.car2 = SPLIT.car2
+			GameSettings.race_length = 1
+		"lobby", "onlineprep", "join", "online":
+			_use(ONLINE)
+			GameSettings.race_length = 0 if take == "online" else 1
+			GameSettings.player_name = ONLINE.people[person][0]
+			GameSettings.car = ONLINE.people[person][1]
+		"crash":
+			_use(CRASH)
+			GameSettings.damage = GameSettings.Damage.FULL
+		"menus":
+			GameSettings.car = MENU_CAR
+		_:
+			if LAPS.has(take):
+				_use(LAPS[take])
+				GameSettings.car = LAPS[take].first
 	# Ultra on the circuit; High in the studio, whose very soft shadow at Ultra is more than a laptop card can draw
-	GameSettings.quality = 3 if take == "start" or LAPS.has(take) else 2   # (take without its angle)
-	if take == "menus":
-		GameSettings.car = MENU_CAR
+	GameSettings.quality = 2 if take == "garage" or take == "menus" else 3
+	if take in ["onlineprep", "join", "trialprep", "raceprep"]:
+		GameSettings.quality = 0        # nothing is seen: these run without a window
 	GameSettings.save_all()         # the game reads its settings again when it starts (a data folder of its own, see the .sh)
 	change_scene_to_file("res://game.tscn")
 	while current_scene == null or current_scene.get("menu") == null:
 		await process_frame
 	_game = current_scene
+	if take == "join":
+		await _join()
+		return
+	if take == "onlineprep":
+		await _online_prep()
+		return
 	await _until(_frame, 0.5)
 	match take:
 		"garage":
@@ -145,10 +214,45 @@ func _run() -> void:
 			await _menus()
 		"start":
 			await _start(angle)
+		"race":
+			await _playback("race", angle, RACE_SEEK, RACE_LENGTH - RACE_SEEK)
+		"raceprep":
+			await _race_prep()
+		"trial":
+			await _trial(angle, false)
+		"trialprep":
+			await _trial(angle, true)
+		"split":
+			await _split()
+		"lobby":
+			await _lobby()
+		"online":
+			await _playback("online", angle, ONLINE_SEEK, 9.0)
+		"crash":
+			await _crash(angle)
 		_:
 			await _swaps(LAPS[take], angle)
 	_mark("end")
+	Engine.time_scale = 1.0
 	quit()
+
+
+## Takes the circuit, weather and car of one of the settings above.
+func _use(d: Dictionary) -> void:
+	GameSettings.track = d.track
+	GameSettings.look = d.look
+	if d.has("car"):
+		GameSettings.car = d.car
+
+
+## Hides the HUD but for the start lights, every frame until `done` holds true.
+func _lights_only(done: Array) -> void:
+	while not done[0]:
+		if _game.hud:
+			for n: Node in _game.hud.get_children():
+				if n is CanvasItem:
+					(n as CanvasItem).visible = n is StartLights
+		await process_frame
 
 
 func _garage() -> void:
@@ -218,9 +322,256 @@ func _start(angle: String) -> void:
 		_game.car.driver = RacingDriver.new(_game.car, _game.circuit))
 	_game.menu.start_game()
 	_use_angle(angle)
+	var done := [false]
+	_lights_only(done)                    # the lights on the beat, without the rest of the HUD
 	while out_at[0] < 0:
 		await process_frame
 	await _until(out_at[0], 8.0)
+	done[0] = true
+
+
+## From the back of the grid at Suzuka: the lights at the game's own pace, then the first corners in the field. The
+## loading of the opponents takes a different time on every run, and so they race a little differently: "raceprep"
+## races once without a window and saves the replay, and every angle of "race" shows that same race again.
+func _race_prep() -> void:
+	var out_at := [-1]
+	_game.race.lights_out.connect(func() -> void:
+		_mark("out")
+		out_at[0] = _frame
+		_game.car.driver = RacingDriver.new(_game.car, _game.circuit))
+	_game.menu.start_game()
+	while out_at[0] < 0:
+		await process_frame
+	while _frame < out_at[0] + RACE_LENGTH * 50:
+		if (_frame - out_at[0]) % 50 == 0:
+			print("place %d at %d s, %.0f km/h" % [_game.rivals.place(0) + 1, (_frame - out_at[0]) / 50, _game.car.linear_velocity.length() * 3.6])
+		await process_frame
+	_save_replay("race")
+
+
+## Two players on one screen: the computer drives both cars from the grid.
+func _split() -> void:
+	var out_at := [-1]
+	_game.race.lights_out.connect(func() -> void:
+		_mark("out")
+		out_at[0] = _frame
+		_game.car.driver = RacingDriver.new(_game.car, _game.circuit)
+		_game.two.car.driver = RacingDriver.new(_game.two.car, _game.circuit))
+	GameSettings.players = 2              # here: the main menu sets it back to one when it opens
+	_game.menu.start_game()
+	while out_at[0] < 0:
+		await process_frame
+	while _frame < out_at[0] + 22 * 50:
+		if (_frame - out_at[0]) % 50 == 0:
+			print("split %d s: %.0f and %.0f km/h" % [(_frame - out_at[0]) / 50, _game.car.linear_velocity.length() * 3.6, _game.two.car.linear_velocity.length() * 3.6])
+		await process_frame
+
+
+## A time trial against a ghost. `prep` drives the ghost's lap, more slowly, and saves it in the ghost's own form
+## (ghost_car.gd: time, place, turn, steering); the take drives the same stretch at full skill with that ghost
+## `ahead` seconds in front.
+func _trial(angle: String, prep: bool) -> void:
+	_game.menu.start_game()
+	await _until(_frame, 1.0)
+	var car: Car = _game.car
+	_game.circuit.place_car(car, TRIAL.from)
+	car.linear_velocity = -car.global_basis.z * TRIAL.speed
+	car.gear = _gear_for(car, TRIAL.speed)
+	car.driver = RacingDriver.new(car, _game.circuit)
+	car.driver.skill = TRIAL.ghost if prep else 1.0
+	_game.cam.snap_to_target()
+	var ghost: GhostCar = _game.ghost
+	ghost.set_physics_process(false)      # it follows a lap clock; this take moves it itself
+	var steps := [0]
+	var saved := PackedFloat32Array()
+	var frames := PackedFloat32Array()
+	if not prep:
+		frames = FileAccess.open(DATA % "ghost", FileAccess.READ).get_var()
+		ghost._frames = frames
+		_use_angle(angle)
+	var length := WARM + BEAT * TRIAL.beats + 1.5
+	var step := func() -> void:
+		var t: float = steps[0] / float(Engine.physics_ticks_per_second)
+		steps[0] += 1
+		if prep:
+			if steps[0] % 3 == 1:
+				var q := car.global_basis.get_rotation_quaternion()
+				var p := car.global_position
+				saved.append_array([t, p.x, p.y, p.z, q.x, q.y, q.z, q.w, car.steering])
+		else:
+			ghost._replay(t + TRIAL.ahead)
+			ghost._measure_gap(t)
+	physics_frame.connect(step)
+	_game.hud.visible = false
+	await _until(_frame, WARM)
+	_mark("first")
+	while steps[0] < length * Engine.physics_ticks_per_second:
+		if not prep and _frame % 25 == 0:
+			print("ghost gap %.2f s, %.1f m" % [ghost.gap, ghost.global_position.distance_to(car.global_position)])
+		await process_frame
+	physics_frame.disconnect(step)
+	if prep:
+		FileAccess.open(DATA % "ghost", FileAccess.WRITE).store_var(saved)
+
+
+## Hosts on this computer like the game's own host(), without asking the router to open a port: the lobby is
+## only for the people joining here.
+func _host() -> void:
+	var p := ENetMultiplayerPeer.new()
+	var err := p.create_server(Net.PORT, Net.MOST - 1)
+	assert(err == OK, "the port is in use")
+	var net: Net = _game.net
+	net.multiplayer.multiplayer_peer = p
+	net.people = {1: Net._clean(net._me())}
+	net.people_changed.emit()
+
+
+## The lobby, full: the address lines are left out, they are this computer's.
+func _lobby() -> void:
+	_host()
+	_game.menu.show_lobby()
+	_game.menu._online.say("")
+	var wait := _frame
+	while _game.net.people.size() < ONLINE.people.size() and _frame < wait + 50 * 60:
+		_game.menu._online.say("")
+		await process_frame
+	await _until(_frame, 0.5)
+	_mark("lobby")
+	await _until(_frame, 4.0)
+
+
+## One of the people joining: no window, in real time. Joins this computer, and drives its car in the race the host
+## calls. Ends when the host leaves.
+func _join() -> void:
+	var net: Net = _game.net
+	net.ended.connect(func(_why: String) -> void: quit())
+	_game.race.lights_out.connect(func() -> void: _game.car.driver = RacingDriver.new(_game.car, _game.circuit))
+	await create_timer(1.0).timeout
+	net.join("127.0.0.1")
+	await create_timer(600.0).timeout
+	quit()
+
+
+## Hosts the online race, in real time and without a window: waits for ONLINE.racing people, calls the race, and
+## saves the game's own replay of it (every car, from lights out) with what each car is.
+func _online_prep() -> void:
+	_host()
+	var net: Net = _game.net
+	while net.people.size() < ONLINE.racing:
+		await create_timer(0.5).timeout
+	await create_timer(2.0).timeout
+	var out := [false]
+	_game.race.lights_out.connect(func() -> void:
+		out[0] = true
+		print("lights out with %d cars" % _game.rivals.field.size())
+		_game.car.driver = RacingDriver.new(_game.car, _game.circuit))
+	_game.menu.start_game()               # as the host's START: the game calls the race (game.gd _on_start)
+	while not out[0]:
+		await create_timer(0.1).timeout
+	await create_timer(40.0).timeout
+	_save_replay("online")
+	net.leave()
+	await create_timer(1.0).timeout
+	quit()
+
+
+## Saves the game's replay of the race (every car from lights out, replay.gd) with what each car is.
+func _save_replay(what: String) -> void:
+	var replay: Replay = _game.replay
+	var cars := []
+	for c: Car in replay.cars:
+		cars.append({"spec": c.spec.resource_path, "paint": c.paint_color, "design": c.design, "mine": c == _game.car})
+	FileAccess.open(DATA % what, FileAccess.WRITE).store_var({"times": replay._times, "frames": replay._frames, "cars": cars})
+	print("saved %.1f s of %d cars" % [replay._times[-1] - replay._times[0], cars.size()])
+
+
+## A saved race again (see _save_replay): every car is put where it was, every frame. The first mark is `seek`
+## seconds after lights out; it runs `length` seconds from there.
+func _playback(what: String, angle: String, seek: float, length: float) -> void:
+	var data: Dictionary = FileAccess.open(DATA % what, FileAccess.READ).get_var()
+	_game.menu.start_game()
+	await _until(_frame, 1.0)
+	var replay: Replay = _game.replay
+	var cars: Array[Car] = []
+	for d: Dictionary in data.cars:
+		if d.mine:
+			cars.append(_game.car)
+			continue
+		var c := Car.new()
+		c.light = true
+		c.spec = load(d.spec)
+		c.paint_color = d.paint
+		c.design = d.design
+		_game.add_child(c)
+		cars.append(c)
+	replay.cars = cars
+	replay._times = data.times
+	replay._frames = data.frames
+	replay.play()
+	replay.seek(replay._times[0] + maxf(seek - WARM, 0.0))
+	for layer in _game.get_children():
+		for n in layer.get_children():
+			if n is ReplayBar:
+				n.queue_free()            # the keys of a replay along the bottom: this is shown as the race itself
+	_game.cam.snap_to_target()
+	_use_angle(angle)
+	_game.hud.visible = false
+	await _until(_frame, minf(WARM, seek))
+	_mark("first")
+	var at := _frame
+	while _frame < at + roundi(length * 50.0):
+		if (_frame - at) % 50 == 0:
+			var near := INF
+			for c in cars:
+				if c != _game.car:
+					near = minf(near, c.global_position.distance_to(_game.car.global_position))
+			print("%s %d s: %.0f km/h, nearest car %.0f m" % [what, (_frame - at) / 50, _game.car.linear_velocity.length() * 3.6, near])
+		await process_frame
+	replay.stop()
+
+
+## Drives at speed, then steers into the nearest wall; time slows down just before the hit.
+func _crash(angle: String) -> void:
+	_game.menu.start_game()
+	await _until(_frame, 1.0)
+	var car: Car = _game.car
+	_game.circuit.place_car(car, CRASH.from)
+	car.linear_velocity = -car.global_basis.z * CRASH.speed
+	car.gear = _gear_for(car, CRASH.speed)
+	car.driver = RacingDriver.new(car, _game.circuit)
+	_game.cam.snap_to_target()
+	_use_angle(angle)
+	_game.hud.visible = false
+	var hit_at := [-1]
+	car.hit.connect(func(strength: float, _towards: Vector3) -> void:
+		print("hit %.1f m/s" % strength)
+		if hit_at[0] < 0:
+			hit_at[0] = _frame
+			_mark("hit"))
+	await _until(_frame, 1.0)
+	while _game.circuit.nearest_index(car.global_position) < CRASH.turn:
+		await process_frame
+	var right := car.global_basis.x
+	var r: Vector3 = _game.circuit.wall_beside(car.global_position, right, 40.0)
+	var l: Vector3 = _game.circuit.wall_beside(car.global_position, -right, 40.0)
+	var side := 1.0 if car.global_position.distance_to(r) < car.global_position.distance_to(l) else -1.0
+	car.driver = AimDriver.new(car, _game.circuit)
+	car.driver.steer = CRASH.steer * side
+	_mark("turn")
+	await _until(_frame, CRASH.slow_after)
+	Engine.time_scale = CRASH.slow
+	_mark("slow")
+	var from := _frame
+	while hit_at[0] < 0 and _frame < from + 200:
+		await process_frame
+	await _until(_frame, 7.0)
+
+
+## Full throttle and a fixed steer: into the wall.
+class AimDriver extends RacingDriver:
+	func drive(_delta: float) -> void:
+		throttle = 1.0
+		brake = 0.0
 
 
 func _swaps(lap: Dictionary, angle: String) -> void:
@@ -237,12 +588,32 @@ func _swaps(lap: Dictionary, angle: String) -> void:
 	await _until(_frame, WARM)
 	var from := _frame
 	_mark("first")
+	if lap.has("to"):
+		_change(lap, from)
 	for s: Array in lap.swaps:
 		await _until(from, BEAT * s[0])
 		_swap(s[1])
 		_mark("swap")
 		_game.hud.visible = false
 	await _until(from, BEAT * lap.beats + 1.0)
+
+
+## The game's changing weather (weather_change.gd) from LAPS look to lap.to, in `beats` instead of minutes: the sky
+## closes, the rain comes half way, the road gets wet.
+func _change(lap: Dictionary, from: int) -> void:
+	var w: WeatherChange = _game.weather
+	w.plan(lap.look, 0.0, 0.0)
+	w.set_process(false)                  # its own clock waits for a race; this take moves it on itself
+	var span: float = BEAT * lap.beats
+	while _frame < from + roundi(span * 50.0):
+		var k := (_frame - from) / (span * 50.0)
+		var sky := clampf(k / CHANGE_SKY, 0.0, 1.0)
+		w._blend(sky, clampf((k - CHANGE_SKY * 0.5) / CHANGE_SKY, 0.0, 1.0), clampf((k - CHANGE_SKY * 0.6) / 0.4, 0.0, 1.0))
+		w._touched = true
+		_game.atmosphere.look = w._mix
+		_game.atmosphere.apply()
+		w.changed.emit()
+		await process_frame
 
 
 ## Turns the car into another one where it is, at the speed it has. The camera is left as it was, so it is a cut
