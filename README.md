@@ -37,6 +37,16 @@
 
 More in [`screenshots/cinematic`](screenshots/cinematic). They are made in the game by `tools/cinematic.gd`.
 
+### Long lens
+From far away with a long lens, the way racing is filmed on television: the background is pulled close and the cars stack up.
+
+| | | |
+|---|---|---|
+| ![The pack at the start, Silverstone](screenshots/telephoto/silverstone_race_pack.jpg) | ![Porsches into Suzuka's first corner, head on](screenshots/telephoto/suzuka_race_headon.jpg) | ![Ferrari F40 up Raidillon](screenshots/telephoto/spa_raidillon_headon_f40.jpg) |
+| ![Dodge Challenger, the tail light](screenshots/telephoto/detail_taillight_challenger.jpg) | ![Ferrari F40, the front wheel at speed](screenshots/telephoto/detail_wheel_f40.jpg) | ![Dodge Challenger Demon, a panning shot](screenshots/telephoto/silverstone_side_pan_demon.jpg) |
+| ![Mazda RX-7 VeilSide at night](screenshots/telephoto/suzuka_night_headon_rx7.jpg) | ![Mercedes-AMG GT3 in the rain at Spa](screenshots/telephoto/spa_rain_headon_amg.jpg) | ![Bugatti Veyron, the grille](screenshots/telephoto/detail_grille_veyron.jpg) |
+| ![Ferrari Enzo, the headlight](screenshots/telephoto/detail_light_enzo.jpg) | ![Ferrari Enzo onto the Kemmel straight](screenshots/telephoto/spa_kemmel_follow_enzo.jpg) | ![Porsche 911 GT3 RS at golden hour](screenshots/telephoto/silverstone_golden_headon_porsche.jpg) |
+
 <details>
 <summary>Menus and the race screen</summary>
 
@@ -149,7 +159,7 @@ The tools in `tools/` make what the game loads from the downloaded models and fr
 | `check.sh` (with `check_scripts.gd`, `physics_check.gd`) | run before a commit: every script compiles, and driving is the same as in `physics_baseline.json`. `-- save` writes a new baseline after a deliberate change to the driving |
 | `grid_time.gd`, `profile_shadows.gd` | how long the grid takes to load; what each shadow setting costs |
 | `make_pictures.gd` | the car pictures in the garage |
-| `cinematic.gd` | the pictures above: computer drivers race and a camera follows, pans or waits at the trackside. Each shot is a line at the top of the file. Needs a window: `godot --path . --resolution 1920x1080 -s tools/cinematic.gd -- track=0 out=<folder>` |
+| `cinematic.gd` | the pictures above: computer drivers race and a camera follows, pans or waits at the trackside. Each shot is a line at the top of the file. Needs a window: `godot --path . --resolution 1920x1080 -s tools/cinematic.gd -- track=0 out=<folder>`; add `scale=200` for sharper pictures and `shots=<name>,<name>` for some of them |
 | `capture.gd`, `capture.sh`, `profile.gd` | screenshots and timing for checking work (`capture.sh` is for Linux) |
 | `make_logo.gd` | the logo |
 

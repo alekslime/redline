@@ -5,7 +5,8 @@ extends SceneTree
 ##   godot --path . --resolution 1920x1080 -s tools/cinematic.gd -- track=0 out=<folder> [shots=name,name]
 ##
 ## It runs the shots of one circuit (track=0 Silverstone, 1 Suzuka, 2 Spa), and the garage shots with track=0. Your
-## settings are put back afterwards.
+## settings are put back afterwards. scale=200 draws the 3D view at twice the size in each direction and shrinks it
+## back, for sharper pictures (slower, more memory on the graphics card).
 
 ## Each shot:
 ##   car, paint      numbers in GameSettings.CARS and in the car's colours
@@ -16,11 +17,15 @@ extends SceneTree
 ##   cam             "follow": rides along at `off` (metres, right / up / back of the car, level with the road)
 ##                   "pan":    stands where the car will be in `lead` seconds, plus `off`, turns with it, and takes
 ##                             the picture when the car is `before` metres short of it (default 4)
+##                   "side":   a photographer with a long lens, standing `ahead` metres further along the racing
+##                             line, `off.x` metres to its right (negative = left) and `off.y` up; set up `lead`
+##                             seconds before the end, it turns with the car and takes the picture when the car is
+##                             `before` metres short of it, measured along the way it drives
 ##                   "grid":   like follow, with drive = 0: the moment the cars are let go
 ##                   "garage": in the garage, at `off` from the car
 ##   aim             the point looked at, in the car's own metres (default its middle)
 ##   fov             lens, degrees of height; small = long lens, which squeezes the background
-##   focus           depth of field: blur behind this many metres (0 = none)
+##   focus           depth of field: blur behind this many metres (0 = none); blur: how much (default 0.08)
 ##   roll            tilts the picture, degrees
 const SHOTS := {
 	# ---------------------------------------------------------------- Silverstone
@@ -99,11 +104,63 @@ const SHOTS := {
 			lead = 1.2, off = Vector3(-14.0, 1.0, 0.0), fov = 18.0},
 	"spa_rain_amg": {track = 2, car = 25, paint = 0, look = 4, at = 230, drive = 6.0, cam = "follow",
 			off = Vector3(-2.8, 0.8, 5.4), aim = Vector3(0, 0.5, -0.5), fov = 38.0},
+	# ---------------------------------------------------------------- long lens (tele_): small fov, from far away
+	# Silverstone
+	"tele_silverstone_golden_headon_porsche": {track = 0, car = 4, paint = 7, look = 1, at = 784, drive = 6.0,
+			cam = "side", lead = 4.0, ahead = 190.0, off = Vector3(2.5, 1.4, 0), aim = Vector3(0, 0.55, 0),
+			fov = 4.0, before = 55.0, focus = 62.0, blur = 0.12},
+	"tele_silverstone_night_rain_hellcat": {track = 0, car = 26, paint = 1, look = 10, at = 940, drive = 5.0,
+			cam = "follow", off = Vector3(-2.2, 1.2, 24.0), aim = Vector3(0, 0.6, 0), fov = 7.0, focus = 28.0},
+	"tele_silverstone_side_pan_demon": {track = 0, car = 23, paint = 0, look = 2, at = 330, drive = 6.0,
+			cam = "side", lead = 2.5, ahead = 70.0, off = Vector3(-10.0, 1.6, 0), aim = Vector3(0, 0.5, 0),
+			fov = 12.0, before = 0.0},
+	"tele_silverstone_race_pack": {track = 0, car = 10, paint = 2, look = 1, race = true, drive = 6.0,
+			cam = "follow", off = Vector3(0.8, 2.4, 36.0), aim = Vector3(0, 0.8, -30.0), fov = 5.0, focus = 70.0},
+	"tele_detail_wing_amg": {track = 0, car = 25, paint = 3, look = 7, at = 784, drive = 5.0, cam = "follow",
+			off = Vector3(-2.6, 1.5, 6.5), aim = Vector3(0, 1.1, 2.0), fov = 12.0, focus = 9.0, blur = 0.14},
+	"tele_detail_taillight_challenger": {track = 0, car = 2, paint = 6, look = 10, at = 940, drive = 5.0,
+			cam = "follow", off = Vector3(-2.0, 0.75, 7.0), aim = Vector3(-0.6, 0.8, 2.3), fov = 10.0, focus = 9.0},
+	# Suzuka
+	"tele_suzuka_night_headon_rx7": {track = 1, car = 31, paint = 0, look = 3, at = 760, drive = 7.0,
+			cam = "side", lead = 4.0, ahead = 200.0, off = Vector3(-2.0, 1.3, 0), aim = Vector3(0, 0.5, 0),
+			fov = 4.0, before = 50.0, focus = 58.0, blur = 0.12},
+	"tele_suzuka_130r_follow_s65": {track = 1, car = 24, paint = 0, look = 1, at = 830, drive = 5.0,
+			cam = "follow", off = Vector3(3.0, 1.0, 24.0), aim = Vector3(0, 0.5, -1.0), fov = 7.0, roll = 2.0, focus = 28.0},
+	"tele_suzuka_race_start": {track = 1, car = 25, paint = 0, look = 6, race = true, drive = 5.0,
+			cam = "follow", off = Vector3(0.6, 2.2, 32.0), aim = Vector3(0, 0.8, -25.0), fov = 5.0, focus = 60.0},
+	"tele_suzuka_race_headon": {track = 1, car = 4, paint = 0, look = 1, race = true, drive = 9.0,
+			cam = "side", lead = 4.0, ahead = 160.0, off = Vector3(-4.0, 2.5, 0), aim = Vector3(0, 0.6, 0),
+			fov = 6.0, before = 70.0},
+	"tele_suzuka_rain_side_evo": {track = 1, car = 29, paint = 0, look = 4, at = 640, drive = 6.0,
+			cam = "side", lead = 2.5, ahead = 70.0, off = Vector3(-10.0, 1.6, 0), aim = Vector3(0, 0.5, 0),
+			fov = 12.0, before = 0.0},
+	"tele_detail_light_enzo": {track = 1, car = 22, paint = 0, look = 3, at = 760, drive = 5.0, cam = "follow",
+			off = Vector3(2.8, 0.55, -5.5), aim = Vector3(0.65, 0.6, -2.0), fov = 12.0, focus = 7.0, blur = 0.14},
+	"tele_detail_grille_veyron": {track = 1, car = 28, paint = 0, look = 1, at = 760, drive = 5.0, cam = "follow",
+			off = Vector3(1.4, 0.5, -7.0), aim = Vector3(0, 0.5, -2.1), fov = 10.0, focus = 7.0},
+	# Spa
+	"tele_spa_raidillon_headon_f40": {track = 2, car = 21, paint = 0, look = 1, at = 40, drive = 6.0,
+			cam = "side", lead = 3.0, ahead = 95.0, off = Vector3(2.5, 1.6, 0), aim = Vector3(0, 0.55, 0),
+			fov = 5.0, before = 35.0, focus = 42.0, blur = 0.12},
+	"tele_spa_kemmel_follow_enzo": {track = 2, car = 22, paint = 0, look = 2, at = 230, drive = 5.0,
+			cam = "follow", off = Vector3(-2.5, 1.2, 28.0), aim = Vector3(0, 0.6, 0), fov = 6.0, roll = -2.0, focus = 32.0},
+	"tele_spa_rain_headon_amg": {track = 2, car = 25, paint = 6, look = 4, at = 200, drive = 7.0,
+			cam = "side", lead = 4.0, ahead = 170.0, off = Vector3(-3.0, 1.6, 0), aim = Vector3(0, 0.55, 0),
+			fov = 3.5, before = 70.0, focus = 78.0},
+	"tele_spa_snow_side_viper": {track = 2, car = 30, paint = 0, look = 5, at = 230, drive = 6.0,
+			cam = "side", lead = 2.5, ahead = 65.0, off = Vector3(-9.0, 1.8, 0), aim = Vector3(0, 0.5, 0),
+			fov = 12.0, before = 0.0},
+	"tele_spa_race_la_source": {track = 2, car = 10, paint = 1, look = 1, race = true, drive = 7.0,
+			cam = "side", lead = 4.0, ahead = 130.0, off = Vector3(8.0, 3.0, 0), aim = Vector3(0, 0.6, 0),
+			fov = 6.0, before = 60.0},
+	"tele_detail_wheel_f40": {track = 2, car = 21, paint = 0, look = 1, at = 230, drive = 5.0, cam = "follow",
+			off = Vector3(-4.6, 0.35, -0.3), aim = Vector3(-0.9, 0.35, -1.3), fov = 14.0, focus = 5.0, blur = 0.14},
 }
 
 var _out := "user://cinematic"
 var _want: PackedStringArray = []
 var _track := 0
+var _scale := 100
 var _game: Node
 var _cam: Camera3D
 var _kept_settings := ""            # the settings file as it was, put back at the end
@@ -118,6 +175,8 @@ func _initialize() -> void:
 			_want = a.trim_prefix("shots=").split(",")
 		elif a.begins_with("track="):
 			_track = int(a.trim_prefix("track="))
+		elif a.begins_with("scale="):
+			_scale = int(a.trim_prefix("scale="))
 	if _want.is_empty():
 		for name: String in SHOTS:
 			if SHOTS[name].track == _track:
@@ -145,6 +204,7 @@ func _run() -> void:
 		await process_frame
 	_game = current_scene
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	_game.atmosphere.set_resolution(_scale)
 	await _frames(30)
 	_cam = Camera3D.new()
 	_cam.far = 4000.0
@@ -220,8 +280,8 @@ func _take(name: String, s: Dictionary) -> void:
 	while t < left:
 		await physics_frame
 		t += 1.0 / Engine.physics_ticks_per_second
-		if s.cam == "pan" and pan_at == Vector3.INF and t >= left - s.lead:
-			pan_at = _pan_point(car, s)
+		if s.cam in ["pan", "side"] and pan_at == Vector3.INF and t >= left - s.lead:
+			pan_at = _pan_point(car, s) if s.cam == "pan" else _side_point(car, s)
 		if t >= left - 0.6:
 			_place(s, car, pan_at)
 	await _shoot(name, s, car, pan_at)
@@ -236,6 +296,12 @@ func _pan_point(car: Car, s: Dictionary) -> Vector3:
 	var right := fwd.cross(Vector3.UP)
 	var off: Vector3 = s.off
 	return ahead + right * off.x + fwd * -off.z + Vector3.UP * off.y
+
+
+## Where the photographer with the long lens stands: further along the racing line, out to one side.
+func _side_point(car: Car, s: Dictionary) -> Vector3:
+	var off: Vector3 = s.off
+	return _game.circuit.beside_road(car.global_position, s.ahead, off.x) + Vector3.UP * off.y
 
 
 func _shoot(name: String, s: Dictionary, car: Car, pan_at := Vector3.INF) -> void:
@@ -254,6 +320,10 @@ func _shoot(name: String, s: Dictionary, car: Car, pan_at := Vector3.INF) -> voi
 			if (pan_at - car.global_position).dot(fwd) <= s.get("before", 4.0) and frames >= 3:
 				break
 			if frames > 600:
+				break
+		elif s.cam == "side":
+			var ahead := (pan_at - car.global_position).dot(car.linear_velocity.normalized())
+			if (ahead <= s.get("before", 30.0) and frames >= 3) or frames > 900:
 				break
 		elif frames >= 6:
 			break
@@ -282,7 +352,7 @@ func _place(s: Dictionary, car: Car, pan_at: Vector3) -> void:
 	var on_road := Transform3D(level, xf.origin)
 	var aim: Vector3 = xf * (s.get("aim", Vector3(0, 0.5, 0)) as Vector3)
 	var pos: Vector3
-	if s.cam == "pan":
+	if s.cam in ["pan", "side"]:
 		pos = pan_at if pan_at != Vector3.INF else _pan_point(car, s)
 	else:
 		var off: Vector3 = s.off
@@ -298,7 +368,7 @@ func _place(s: Dictionary, car: Car, pan_at: Vector3) -> void:
 		at.dof_blur_far_enabled = true
 		at.dof_blur_far_distance = focus
 		at.dof_blur_far_transition = focus
-		at.dof_blur_amount = 0.08
+		at.dof_blur_amount = s.get("blur", 0.08)
 		_cam.attributes = at
 	else:
 		_cam.attributes = null
