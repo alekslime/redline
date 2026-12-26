@@ -25,7 +25,8 @@ extends SceneTree
 ##                   "garage": in the garage, at `off` from the car
 ##   aim             the point looked at, in the car's own metres (default its middle)
 ##   fov             lens, degrees of height; small = long lens, which squeezes the background
-##   focus           depth of field: blur behind this many metres (0 = none); blur: how much (default 0.08)
+##   focus           depth of field: blur behind this many metres (0 = none); blur: how much (default 0.08);
+##                   near: also blur what is closer than this many metres
 ##   roll            tilts the picture, degrees
 const SHOTS := {
 	# ---------------------------------------------------------------- Silverstone
@@ -155,6 +156,47 @@ const SHOTS := {
 			fov = 6.0, before = 60.0},
 	"tele_detail_wheel_f40": {track = 2, car = 21, paint = 0, look = 1, at = 230, drive = 5.0, cam = "follow",
 			off = Vector3(-4.6, 0.35, -0.3), aim = Vector3(-0.9, 0.35, -1.3), fov = 14.0, focus = 5.0, blur = 0.14},
+	# ---------------------------------------------------------------- free shots (art_)
+	# The grid from in front, down a long lens: every car stacked up behind the first
+	"art_silverstone_grid_stack": {track = 0, car = 10, paint = 2, look = 1, race = true, drive = 0.0, cam = "grid",
+			off = Vector3(-3.6, 3.2, -110.0), aim = Vector3(-3.6, 0.6, -40.0), fov = 4.0},
+	"art_silverstone_grid_stack_b": {track = 0, car = 10, paint = 2, look = 1, race = true, drive = 0.0, cam = "grid",
+			off = Vector3(3.6, 3.2, -110.0), aim = Vector3(3.6, 0.6, -40.0), fov = 4.0},
+	# Straight down from high up, a long lens: the car as a drawing on the road
+	"art_suzuka_top_hoonicorn": {track = 1, car = 11, paint = 0, look = 6, at = 440, drive = 12.0, cam = "follow",
+			off = Vector3(0, 45.0, 0.4), aim = Vector3(0, 0, -0.4), fov = 6.0},
+	"art_spa_top_snow_f40": {track = 2, car = 21, paint = 0, look = 5, at = 120, drive = 4.0, cam = "follow",
+			off = Vector3(0, 40.0, 0.4), aim = Vector3(0, 0, -0.4), fov = 7.0},
+	# On the road, low and far: the tarmac in front melts away
+	"art_silverstone_low_veyron": {track = 0, car = 28, paint = 0, look = 1, at = 784, drive = 6.0, cam = "side",
+			lead = 4.0, ahead = 190.0, off = Vector3(0.8, 0.22, 0), aim = Vector3(0, 0.5, 0), fov = 3.5, before = 60.0,
+			near = 40.0, focus = 70.0, blur = 0.12},
+	# The pack in the spray at Spa, from far behind
+	"art_spa_rain_pack": {track = 2, car = 25, paint = 6, look = 4, race = true, drive = 8.0, cam = "follow",
+			off = Vector3(0.5, 2.6, 40.0), aim = Vector3(0, 0.6, -40.0), fov = 4.0},
+	# High and wide over the Esses with the field strung out
+	"art_suzuka_esses_crane": {track = 1, car = 4, paint = 0, look = 1, race = true, drive = 14.0, cam = "follow",
+			off = Vector3(-28.0, 22.0, 14.0), aim = Vector3(0, 0, -25.0), fov = 14.0},
+	# Red lights through the spray at night
+	"art_silverstone_night_rain_enzo": {track = 0, car = 22, paint = 0, look = 10, at = 940, drive = 5.0,
+			cam = "follow", off = Vector3(6.0, 0.8, -18.0), aim = Vector3(0, 0.6, 0), fov = 8.0, focus = 22.0},
+	# Headlights in falling snow at night
+	"art_suzuka_night_snow_raptor": {track = 1, car = 12, paint = 1, look = 11, at = 760, drive = 7.0, cam = "side",
+			lead = 4.0, ahead = 180.0, off = Vector3(2.0, 1.3, 0), aim = Vector3(0, 0.8, 0), fov = 4.0, before = 55.0},
+	# A truck where it should not be: the DAF up Raidillon
+	"art_spa_raidillon_daf": {track = 2, car = 18, paint = 6, look = 1, at = 40, drive = 7.0, cam = "side",
+			lead = 3.0, ahead = 95.0, off = Vector3(2.5, 1.6, 0), aim = Vector3(0, 1.4, 0), fov = 7.0, before = 40.0},
+	# Low rear three-quarter, tilted, wet golden light
+	"art_suzuka_golden_rain_aventador": {track = 1, car = 15, paint = 7, look = 7, at = 760, drive = 5.0,
+			cam = "follow", off = Vector3(-3.5, 0.35, -16.0), aim = Vector3(0, 0.5, 0), fov = 9.0, roll = -6.0, focus = 20.0},
+	# A slow pan at night: the lights of the circuit smear behind the car
+	"art_silverstone_night_pan_rx7": {track = 0, car = 31, paint = 0, look = 3, at = 330, drive = 6.0, cam = "side",
+			lead = 2.5, ahead = 70.0, off = Vector3(-10.0, 1.6, 0), aim = Vector3(0, 0.5, 0), fov = 12.0, before = 0.0},
+	# The garage, a long lens from across the room
+	"art_garage_f40_long": {track = 0, car = 21, paint = 0, look = 3, cam = "garage",
+			off = Vector3(-5.5, 0.45, -6.5), aim = Vector3(0, 0.55, 0), fov = 14.0},
+	"art_garage_veyron_side": {track = 0, car = 28, paint = 0, look = 3, cam = "garage",
+			off = Vector3(-8.0, 0.6, 0.0), aim = Vector3(0, 0.55, 0), fov = 12.0},
 }
 
 var _out := "user://cinematic"
@@ -363,11 +405,15 @@ func _place(s: Dictionary, car: Car, pan_at: Vector3) -> void:
 	_cam.look_at_from_position(pos, aim)
 	_cam.rotate_object_local(Vector3.BACK, deg_to_rad(s.get("roll", 0.0)))
 	var focus: float = s.get("focus", 0.0)
-	if focus > 0.0:
+	var near: float = s.get("near", 0.0)
+	if focus > 0.0 or near > 0.0:
 		var at := CameraAttributesPractical.new()
-		at.dof_blur_far_enabled = true
+		at.dof_blur_far_enabled = focus > 0.0
 		at.dof_blur_far_distance = focus
 		at.dof_blur_far_transition = focus
+		at.dof_blur_near_enabled = near > 0.0
+		at.dof_blur_near_distance = near
+		at.dof_blur_near_transition = near * 0.5
 		at.dof_blur_amount = s.get("blur", 0.08)
 		_cam.attributes = at
 	else:

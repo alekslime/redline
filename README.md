@@ -46,6 +46,8 @@ From far away with a long lens, the way racing is filmed on television: the back
 | ![Dodge Challenger, the tail light](screenshots/telephoto/detail_taillight_challenger.jpg) | ![Ferrari F40, the front wheel at speed](screenshots/telephoto/detail_wheel_f40.jpg) | ![Dodge Challenger Demon, a panning shot](screenshots/telephoto/silverstone_side_pan_demon.jpg) |
 | ![Mazda RX-7 VeilSide at night](screenshots/telephoto/suzuka_night_headon_rx7.jpg) | ![Mercedes-AMG GT3 in the rain at Spa](screenshots/telephoto/spa_rain_headon_amg.jpg) | ![Bugatti Veyron, the grille](screenshots/telephoto/detail_grille_veyron.jpg) |
 | ![Ferrari Enzo, the headlight](screenshots/telephoto/detail_light_enzo.jpg) | ![Ferrari Enzo onto the Kemmel straight](screenshots/telephoto/spa_kemmel_follow_enzo.jpg) | ![Porsche 911 GT3 RS at golden hour](screenshots/telephoto/silverstone_golden_headon_porsche.jpg) |
+| ![Mazda RX-7 VeilSide, a slow pan at night](screenshots/telephoto/silverstone_night_pan_rx7.jpg) | ![Bugatti Veyron from road level](screenshots/telephoto/silverstone_low_veyron.jpg) | ![The pack in the rain at Spa](screenshots/telephoto/spa_rain_pack.jpg) |
+| ![Ferrari F40 from straight above, in the snow](screenshots/telephoto/spa_top_snow_f40.jpg) | ![A DAF truck up Raidillon](screenshots/telephoto/spa_raidillon_daf.jpg) | ![Lamborghini Aventador, golden hour in the rain](screenshots/telephoto/suzuka_golden_rain_aventador.jpg) |
 
 <details>
 <summary>Menus and the race screen</summary>
