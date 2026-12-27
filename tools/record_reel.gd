@@ -3,7 +3,7 @@ extends SceneTree
 ## tools/record_reel.sh, which makes the game draw at that size:
 ##   bash tools/record_reel.sh <name> <folder> kind=<kind> key=value ...
 ## Kinds:
-##   (any)   colour=r,g,b: a colour of our own for your car (colour2 and paint2: the second car in split screen)
+##   (any)   msaa=0..3: smoothing of edges (2 if left out). colour=r,g,b: a colour of our own for your car (colour2 and paint2: the second car in split screen)
 ##   prep    races once without a window and saves the race under <name> (the game's own replay of every car).
 ##           track, look, car, paint, laps, rivals (index into RIVAL_CHOICES: 0 none, 1 three, 2 six, 3 nine),
 ##           field (0 same car, 1 my class, 2 all cars), level (0 easy to 2 hard), seconds (most to keep).
@@ -73,7 +73,7 @@ func _initialize() -> void:
 		GameSettings.paints[GameSettings.car] = int(_args.paint)
 	if _args.has("paint2"):
 		GameSettings.paints[int(_args.get("car2", 22))] = int(_args.paint2)
-	GameSettings.msaa = 2
+	GameSettings.msaa = int(_args.get("msaa", 2))    # 0 to lighten a take that hangs the graphics card
 	GameSettings.ghost = false
 	GameSettings.camera = 0
 	GameSettings.damage = GameSettings.Damage.OFF
