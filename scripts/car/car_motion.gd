@@ -16,9 +16,9 @@ extends Node3D
 @export var cool_still := 0.05                  ## share of the heat lost per second, standing
 @export var cool_moving := 0.003               ## the same, added per m/s of wind
 @export var rear_share := 0.6                   ## the rear brakes do less
-@export var road_car_heat := 0.45               ## road cars have bigger discs for their speed
-@export var glow_from := 0.3                    ## heat at which the first dark red shows
-@export var glow_strength := 2.6
+@export var road_car_heat := 0.2               ## road cars have bigger discs for their speed
+@export var glow_from := 0.5                    ## heat at which the first dark red shows
+@export var glow_strength := 1.0
 @export var cold_color := Color(0.5, 0.015, 0.0)
 @export var hot_color := Color(1.0, 0.26, 0.04)
 
@@ -103,6 +103,8 @@ func _warm(delta: float, speed: float) -> void:
 		if _glow[i]:
 			var h := clampf(inverse_lerp(glow_from, 1.0, heat.x if i < 2 else heat.y), 0.0, 1.0)
 			var c := cold_color.lerp(hot_color, h) * (h * h * glow_strength)
+			# At speed the disc is seen only through the gaps of the blurred spokes, not as a whole orange ring
+			c *= 1.0 - 0.9 * clampf(_shown.z, 0.0, 1.0)
 			_glow[i].set_shader_parameter("colour", Vector3(c.r, c.g, c.b))
 
 

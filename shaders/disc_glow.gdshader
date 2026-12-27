@@ -15,6 +15,7 @@ void vertex() {
 
 void fragment() {
 	float r = length(at.yz) / outer;
-	float ring = smoothstep(inner_share - 0.05, inner_share + 0.12, r) * (1.0 - smoothstep(0.97, 1.0, r) * 0.5);
+	// Nothing past the disc's edge: a model that merges the disc with the rim or tyre must not light those up
+	float ring = smoothstep(inner_share - 0.05, inner_share + 0.12, r) * (1.0 - smoothstep(0.9, 1.0, r));
 	ALBEDO = colour * ring;
 }
