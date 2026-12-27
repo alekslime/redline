@@ -4,6 +4,8 @@
 #   GODOT=/path/to/godot bash tools/record_reel.sh <name> <folder> kind=<kind> key=value ...
 # The game draws at 1080x1920 in a smaller window (a screen is seldom that tall): a temporary override.cfg asks for
 # it, and is deleted after. kind=prep and kind=scan record nothing and run without a window.
+# VSIZE=810x1440 draws smaller and scales up to 1080x1920 in the MP4: the studio close-ups at full size can hang the
+# movie maker on a 4 GB laptop card.
 set -e
 name=$1
 out=$(mkdir -p "$2" && cd "$2" && pwd -W 2>/dev/null || pwd)
@@ -19,11 +21,12 @@ frames="$out/${name}_frames"
 rm -rf "$frames"
 mkdir -p "$frames"
 trap 'rm -f "$project/override.cfg"' EXIT
+vsize=${VSIZE:-1080x1920}
 cat >"$project/override.cfg" <<EOF
 [display]
 window/size/mode=0
-window/size/viewport_width=1080
-window/size/viewport_height=1920
+window/size/viewport_width=${vsize%x*}
+window/size/viewport_height=${vsize#*x}
 window/stretch/mode="viewport"
 window/stretch/aspect="keep"
 window/size/window_width_override=540
@@ -35,7 +38,7 @@ EOF
 APPDATA=$(mktemp -d) XDG_DATA_HOME=$(mktemp -d) "$godot" --path "$project" --write-movie "$frames/f.avi" \
 	--fixed-fps 50 -s res://tools/record_reel.gd -- "$@" 2>&1 | grep -E "^MARK|SCRIPT ERROR|Done recording|IN THE WAY" | tee "$out/$name.marks"
 rm -f "$project/override.cfg"
-ffmpeg -v error -y -i "$frames/f.avi" -c:v libx264 -preset slow -crf 15 -pix_fmt yuv420p -c:a aac -b:a 320k \
+ffmpeg -v error -y -i "$frames/f.avi" -vf "scale=1080:1920:flags=lanczos" -c:v libx264 -preset slow -crf 15 -pix_fmt yuv420p -c:a aac -b:a 320k \
 	-shortest "$out/$name.mp4"
 rm -rf "$frames"
 echo "made $out/$name.mp4"

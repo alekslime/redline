@@ -3,11 +3,13 @@ extends SceneTree
 ## tools/record_reel.sh, which makes the game draw at that size:
 ##   bash tools/record_reel.sh <name> <folder> kind=<kind> key=value ...
 ## Kinds:
+##   (any)   colour=r,g,b: a colour of our own for your car (colour2 and paint2: the second car in split screen)
 ##   prep    races once without a window and saves the race under <name> (the game's own replay of every car).
 ##           track, look, car, paint, laps, rivals (index into RIVAL_CHOICES: 0 none, 1 three, 2 six, 3 nine),
 ##           field (0 same car, 1 my class, 2 all cars), level (0 easy to 2 hard), seconds (most to keep).
 ##           A line a second tells your place, speed and the nearest car, to find where the action is.
 ##   shots   plays a saved race (race=<name>) from a list of shots, one after another in one take:
+##           rain_at, rain_span: the weather turns to rain that many seconds after lights out (see _rain)
 ##           shots=t/len/camera/car/slow,...  t: seconds after lights out; len: seconds; camera: one of CAMERAS;
 ##           car: which car of the race to film, by its place in the replay (-1 or left out = yours); slow: the
 ##           speed of time (1 or left out = normal, 0.4 = slow motion). The script prints "MARK shot <n> <frame>".
@@ -69,6 +71,8 @@ func _initialize() -> void:
 	GameSettings.car = int(_args.get("car", 21))
 	if _args.has("paint"):
 		GameSettings.paints[GameSettings.car] = int(_args.paint)
+	if _args.has("paint2"):
+		GameSettings.paints[int(_args.get("car2", 22))] = int(_args.paint2)
 	GameSettings.msaa = 2
 	GameSettings.ghost = false
 	GameSettings.camera = 0
@@ -151,6 +155,7 @@ func _prep() -> void:
 		_game.car.driver = RacingDriver.new(_game.car, _game.circuit))
 	_game.race.finished.connect(func(_t: Array[float], _total: float) -> void: done[0] = true)
 	_game.menu.start_game()
+	_colour(_game.car, "colour")
 	while out_at[0] < 0:
 		await process_frame
 	# Times by the replay's own clock: without a window the game may run slower than the clock on the wall
@@ -270,6 +275,7 @@ func _shots() -> void:
 		c.design = d.design
 		_game.add_child(c)
 		cars.append(c)
+	_colour(_game.car, "colour")
 	replay.cars = cars
 	replay._times = data.times
 	replay._frames = data.frames
@@ -279,6 +285,8 @@ func _shots() -> void:
 			if n is ReplayBar:
 				n.queue_free()                # the keys of a replay along the bottom: this is shown as the race itself
 	_game.cam.keep_aspect = Camera3D.KEEP_WIDTH
+	if _args.has("rain_at"):
+		_rain(replay)
 	var list: Array = []
 	for s: String in String(_args.get("shots", "0/5/chase")).split(","):
 		list.append(s.split("/"))
@@ -296,6 +304,33 @@ func _shots() -> void:
 		_mark("shot %d %s" % [i, s[2]])
 		await _until(_frame, float(s[1]))
 	replay.stop()
+
+
+## A colour of our own for a car, for a shade it does not offer: <key>=r,g,b (0 to 1).
+func _colour(car: Car, key: String) -> void:
+	if _args.has(key):
+		var c: PackedStringArray = String(_args[key]).split(",")
+		car.set_paint(Color(float(c[0]), float(c[1]), float(c[2])), "")
+
+
+## The weather turns in a played race (the replay keeps the cars, not the sky): from rain_at seconds after lights out,
+## over rain_span seconds, the look turns into its rainy one (weather_change.gd); the sky closes first, then the rain
+## comes and the road gets wet. Follows the race's clock, so slow motion and jumps back and forth show the right sky.
+func _rain(replay: Replay) -> void:
+	var w: WeatherChange = _game.weather
+	w.plan(GameSettings.look, 0.0, 0.0)
+	w.set_process(false)                  # its own clock waits for a race; this take moves it on itself
+	var at := float(_args.rain_at)
+	var span := float(_args.get("rain_span", 16))
+	while replay.playing:
+		var k := clampf((replay.clock - replay._times[0] - at) / span, 0.0, 1.0)
+		var sky := clampf(k / 0.55, 0.0, 1.0)
+		w._blend(sky, clampf((k - 0.275) / 0.55, 0.0, 1.0), clampf((k - 0.33) / 0.4, 0.0, 1.0))
+		w._touched = true
+		_game.atmosphere.look = w._mix
+		_game.atmosphere.apply()
+		w.changed.emit()
+		await process_frame
 
 
 ## Films `car` through one of GAME_CAMERAS or RIGS.
@@ -379,6 +414,8 @@ func _split() -> void:
 	GameSettings.players = 2              # here: the main menu sets it back to one when it opens
 	_game.menu.start_game()
 	await _until(_frame, 0.5)
+	_colour(_game.car, "colour")
+	_colour(_game.two.car, "colour2")
 	# The halves are sized from the window, which is smaller than the picture recorded: they get the full width
 	var views: Array = _game.split.views
 	for v: SubViewport in views:
