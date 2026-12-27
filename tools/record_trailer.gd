@@ -21,7 +21,7 @@ extends SceneTree
 ##   online  an online race, played back: "onlineprep" hosts it for real with copies joining ("join_<n>"), in
 ##           real time and without a window, and saves the race; this take shows it again from every angle
 ##   crash   a car runs into a wall in slow motion, with the damage on
-##   hero, boys, bus, night, rain, super, jdm, muscle, trucks, snowlap, germans, wetnight
+##   hero, boys, bus, night, rain, super, super2, jdm, muscle, trucks, snowlap, germans, wetnight
 ##           longer laps for the Instagram reels, best with the close angles low, kerb, livery, golden and rear:
 ##           four to six cars, in colours of their own (see LAPS)
 ## The *prep and join takes record nothing and run without a window: run raceprep and trialprep with --headless
@@ -61,6 +61,9 @@ const LAPS := {
 			"swaps": [[6, 7], [12, 25], [18, 29]], "paints": {6: 0, 7: 0, 25: 6, 29: 0}},
 	"super": {"track": 2, "look": 1, "from": 60, "speed": 24.5, "first": 21, "beats": 24,
 			"swaps": [[6, 22], [12, 28], [18, 15]], "paints": {21: 0, 22: 0, 28: 0, 15: 4}},
+	# The same without the Enzo, which cannot take the F40's speed into Raidillon and crashes there
+	"super2": {"track": 2, "look": 1, "from": 60, "speed": 24.5, "first": 21, "beats": 24,
+			"swaps": [[6, 28], [12, 15], [18, 11]], "paints": {21: 0, 28: 0, 15: 4, 11: 0}},
 	"jdm": {"track": 1, "look": 1, "from": 760, "speed": 45.0, "first": 31, "beats": 24,
 			"swaps": [[6, 29], [12, 17], [18, 27]], "paints": {31: 0, 29: 0, 17: 0, 27: 0}},
 	"muscle": {"track": 0, "look": 6, "from": 784, "speed": 35.5, "first": 2, "beats": 24,
