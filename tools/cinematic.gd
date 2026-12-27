@@ -28,6 +28,8 @@ extends SceneTree
 ##   focus           depth of field: blur behind this many metres (0 = none); blur: how much (default 0.08);
 ##                   near: also blur what is closer than this many metres
 ##   roll            tilts the picture, degrees
+##   pair, pair_paint  with race: one opponent only, this car in this colour (a number, or a Color of our own),
+##                   starting just ahead of yours
 const SHOTS := {
 	# ---------------------------------------------------------------- Silverstone
 	"silverstone_golden_m3": {track = 0, car = 10, paint = 2, look = 1, at = 120, drive = 11.0, cam = "follow",
@@ -197,6 +199,18 @@ const SHOTS := {
 			off = Vector3(-5.5, 0.45, -6.5), aim = Vector3(0, 0.55, 0), fov = 14.0},
 	"art_garage_veyron_side": {track = 0, car = 28, paint = 0, look = 3, cam = "garage",
 			off = Vector3(-8.0, 0.6, 0.0), aim = Vector3(0, 0.55, 0), fov = 12.0},
+	# Where the game began: a blue Twingo and a grey Zafira, the cars of friends, racing each other at Spa
+	"pair_spa_twingo_zafira_grid": {track = 2, car = 14, paint = 0, pair = 1, pair_paint = Color(0.2, 0.21, 0.22),
+			look = 1, race = true,
+			drive = 0.0, cam = "grid", off = Vector3(2.0, 1.1, -34.0), aim = Vector3(0, 0.6, -4.0), fov = 12.0},
+	"pair_spa_twingo_zafira_follow": {track = 2, car = 14, paint = 0, pair = 1, pair_paint = Color(0.2, 0.21, 0.22),
+			look = 1, race = true,
+			drive = 8.0, cam = "follow", off = Vector3(0.6, 2.0, 30.0), aim = Vector3(0, 0.6, -15.0), fov = 7.0,
+			focus = 34.0},
+	"pair_spa_twingo_zafira_headon": {track = 2, car = 14, paint = 0, pair = 1, pair_paint = Color(0.2, 0.21, 0.22),
+			look = 1, race = true,
+			drive = 10.0, cam = "side", lead = 4.0, ahead = 150.0, off = Vector3(-3.0, 1.6, 0), aim = Vector3(0, 0.6, 0),
+			fov = 6.0, before = 55.0},
 }
 
 var _out := "user://cinematic"
@@ -287,13 +301,19 @@ func _take(name: String, s: Dictionary) -> void:
 		await _frames(10)
 		return
 	if s.get("race", false):
-		GameSettings.rivals = 3
+		GameSettings.rivals = 1 if s.has("pair") else 3
 		GameSettings.opponents = 1
 		GameSettings.level = 2
+		if s.has("pair"):
+			_choose_pair(car, s.pair)
 		_game._on_start()
 		car.driver = RacingDriver.new(car, _game.circuit)
 		while not car.held:                 # the opponents are being put on the grid
 			await physics_frame
+		if s.has("pair"):                   # wait until every car is on the grid, then send the extra ones home
+			while _game.rivals.field.size() < GameSettings.rival_count() + 1:
+				await physics_frame
+			_keep_pair(s.pair, s.get("pair_paint", 0))
 		if s.cam == "grid":                 # all of them on the grid, settled, before they are let go
 			while _game.rivals.field.size() < 2:
 				await physics_frame
@@ -328,6 +348,41 @@ func _take(name: String, s: Dictionary) -> void:
 			_place(s, car, pan_at)
 	await _shoot(name, s, car, pan_at)
 	print("%s: %.0f s" % [name, (Time.get_ticks_msec() - started) / 1000.0])
+
+
+## The game always lines up at least three opponents and picks their cars itself. Hand it our choice instead:
+## the same car in every seat, so it builds that one and skips its own pick.
+func _choose_pair(car: Car, other: int) -> void:
+	var rv = _game.rivals
+	for c: Car in rv._cars:
+		c.free()
+	rv._cars.clear()
+	var spec: CarSpec = load(GameSettings.CARS[other])
+	var count := GameSettings.rival_count()
+	var specs: Array[CarSpec] = []
+	for i in count:
+		specs.append(spec)
+	rv._specs = specs
+	rv._made_for = [car.base_spec, GameSettings.opponents, count]
+
+
+## Keeps only the opponent starting just ahead of you, in the colour asked for. The others leave the race the way an
+## online car that drops out does: out of the field, off the circuit. (Hidden ones would be put back on the road.)
+func _keep_pair(other: int, paint: Variant) -> void:
+	var rv = _game.rivals
+	var cars: Array = rv._cars
+	for i in cars.size() - 1:
+		var c: Car = cars[i]
+		(c.get_meta(&"sound") as AudioStreamPlayer3D).stop()
+		for list: Array in [rv.field, rv.order]:
+			for r in list.duplicate():
+				if r.car == c:
+					list.erase(r)
+		if c.get_parent():
+			c.get_parent().remove_child(c)
+	var spec: CarSpec = load(GameSettings.CARS[other])
+	var kept: Car = cars[cars.size() - 1]
+	kept.set_paint(paint if paint is Color else spec.own_paints[paint][1], "")
 
 
 ## Where the trackside camera stands: where the car will be, out to the side.
