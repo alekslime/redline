@@ -6,7 +6,9 @@ extends SceneTree
 ##
 ## It runs the shots of one circuit (track=0 Silverstone, 1 Suzuka, 2 Spa), and the garage shots with track=0. Your
 ## settings are put back afterwards. scale=200 draws the 3D view at twice the size in each direction and shrinks it
-## back, for sharper pictures (slower, more memory on the graphics card).
+## back, for sharper pictures (slower, more memory on the graphics card). file=<shots.json> adds shots of your own,
+## written like the ones below (off, aim: [x, y, z]; pair_paint: [r, g, b]); with no shots= it takes all of the file's
+## shots on that circuit.
 
 ## Each shot:
 ##   car, paint      numbers in GameSettings.CARS and in the car's colours
@@ -323,6 +325,7 @@ const SHOTS := {
 }
 
 var _out := "user://cinematic"
+var _shots: Dictionary = SHOTS.duplicate()
 var _want: PackedStringArray = []
 var _track := 0
 var _scale := 100
@@ -342,11 +345,35 @@ func _initialize() -> void:
 			_track = int(a.trim_prefix("track="))
 		elif a.begins_with("scale="):
 			_scale = int(a.trim_prefix("scale="))
+		elif a.begins_with("file="):
+			_from_file(a.trim_prefix("file="))
 	if _want.is_empty():
-		for name: String in SHOTS:
-			if SHOTS[name].track == _track:
+		for name: String in _shots:
+			if _shots[name].track == _track:
 				_want.append(name)
 	_run.call_deferred()
+
+
+## Shots from a JSON file, in place of the built-in ones (unless shots= names some of those too).
+func _from_file(path: String) -> void:
+	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not data is Dictionary:
+		push_error("cinematic: cannot read " + path)
+		return
+	_shots = {}
+	for name: String in data:
+		var s: Dictionary = data[name]
+		for k in ["track", "car", "paint", "look", "pair"]:
+			if s.has(k) and s[k] is float:
+				s[k] = int(s[k])
+		for k in ["off", "aim"]:
+			if s.has(k):
+				s[k] = Vector3(s[k][0], s[k][1], s[k][2])
+		if s.get("pair_paint") is float:
+			s.pair_paint = int(s.pair_paint)
+		elif s.get("pair_paint") is Array:
+			s.pair_paint = Color(s.pair_paint[0], s.pair_paint[1], s.pair_paint[2])
+		_shots[name] = s
 
 
 func _run() -> void:
@@ -377,11 +404,11 @@ func _run() -> void:
 	_cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_game.add_child(_cam)
 	for name in _want:
-		if SHOTS.has(name) and not GameSettings.installed(SHOTS[name].car):
+		if _shots.has(name) and not GameSettings.installed(_shots[name].car):
 			print("not installed, skipped: ", name)
 			continue
-		if SHOTS.has(name):
-			await _take(name, SHOTS[name])
+		if _shots.has(name):
+			await _take(name, _shots[name])
 		else:
 			push_error("cinematic: no shot called " + name)
 	_put_settings_back()
