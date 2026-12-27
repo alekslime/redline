@@ -1,7 +1,8 @@
 class_name MotionBlur
 extends CompositorEffect
-## Camera motion blur that leaves the car sharp. atmosphere.gd adds it and keeps `car_transform` up to date.
-## The work is done by motion_blur.glsl on the graphics card.
+## Camera motion blur that leaves the cars sharp, tyres included. atmosphere.gd adds it and keeps `car_transform`
+## and the wheels up to date. The work is done by motion_blur.glsl on the graphics card, with the renderer's
+## motion vectors telling the cars apart from the still world.
 
 @export var strength := 0.55          ## fraction of one 60 Hz frame the shutter is open
 @export var longest := 0.035          ## cap on the blur, as a fraction of the screen
@@ -12,6 +13,9 @@ var other_box := AABB()               ## the same for a second car, the ghost; e
 var other_transform := Transform3D.IDENTITY
 
 var sharp_box := AABB()               ## the car, in its own space; starts just above the road
+var wheel_centres: Array[Vector3] = []  ## the player's wheels in the world: they stay sharp down to the road
+var wheel_radius := 0.0
+var wheel_half_width := 0.0
 
 var _rd: RenderingDevice
 var _shader: RID
@@ -28,6 +32,7 @@ var _prev_usec := 0
 
 func _init() -> void:
 	effect_callback_type = EFFECT_CALLBACK_TYPE_POST_TRANSPARENT
+	needs_motion_vectors = true
 	RenderingServer.call_on_render_thread(_setup)
 
 
@@ -44,7 +49,7 @@ func _setup() -> void:
 	st.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
 	_linear = _rd.sampler_create(st)
 	_nearest = _rd.sampler_create(RDSamplerState.new())    # depth can't be smoothed
-	_buffer = _rd.uniform_buffer_create(272)
+	_buffer = _rd.uniform_buffer_create(416)
 
 
 func _notification(what: int) -> void:
@@ -78,6 +83,7 @@ func _render_callback(_type: int, data: RenderData) -> void:
 	var inv := vp.inverse()
 	var floats := PackedFloat32Array()
 	_add_matrix(floats, from * inv)
+	_add_matrix(floats, inv)
 	_add_matrix(floats, Projection(car_transform.affine_inverse()) * inv)
 	var a := sharp_box.position
 	var b := sharp_box.end
@@ -86,8 +92,17 @@ func _render_callback(_type: int, data: RenderData) -> void:
 	a = other_box.position
 	b = other_box.end
 	floats.append_array([a.x, a.y, a.z, 0.0, b.x, b.y, b.z, 0.0])
+	for i in 4:
+		if i < wheel_centres.size():
+			var c := wheel_centres[i]
+			floats.append_array([c.x, c.y, c.z, wheel_radius])
+		else:
+			floats.append_array([0.0, 0.0, 0.0, 0.0])
+	var side := car_transform.basis.x.normalized()
+	floats.append_array([side.x, side.y, side.z, wheel_half_width])
+	var velocity := buffers.get_velocity_layer(0)
 	# Scaled by frame time, so the blur looks the same at 40 and at 120 fps
-	floats.append_array([strength * (1.0 / 60.0) / maxf(dt, 0.004), longest, float(samples), 0.0])
+	floats.append_array([strength * (1.0 / 60.0) / maxf(dt, 0.004), longest, float(samples), 1.0 if velocity.is_valid() else 0.0])
 	var bytes := floats.to_byte_array()
 	_rd.buffer_update(_buffer, 0, bytes.size(), bytes)
 
@@ -101,6 +116,7 @@ func _render_callback(_type: int, data: RenderData) -> void:
 		_textured(1, _nearest, buffers.get_depth_layer(0)),
 		_uniform(2, RenderingDevice.UNIFORM_TYPE_IMAGE, [temp]),
 		_uniform(3, RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER, [_buffer]),
+		_textured(4, _nearest, velocity if velocity.is_valid() else buffers.get_depth_layer(0)),
 	]
 	_run(_shader, _pipeline, uniforms, size)
 	var back: Array[RDUniform] = [_textured(0, _nearest, temp), _uniform(1, RenderingDevice.UNIFORM_TYPE_IMAGE, [color])]

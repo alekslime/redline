@@ -24,8 +24,8 @@ const LOOKS: Array[String] = ["res://looks/midday.tres", "res://looks/golden_hou
 
 @export_group("Motion blur")
 ## Light and Strong, as in the settings. 1.0 = the shutter stays open for a whole 60 Hz frame.
-@export var blur_strengths: Array[float] = [0.5, 1.25]
-@export var blur_longest: Array[float] = [0.03, 0.07]       ## cap, as a fraction of the screen
+@export var blur_strengths: Array[float] = [0.35, 0.8]
+@export var blur_longest: Array[float] = [0.02, 0.045]       ## cap, as a fraction of the screen
 
 @export_group("Glow")
 @export var glow_intensity := 0.5
@@ -157,6 +157,11 @@ func follow_car(car: Car, other: Node3D = null) -> void:
 	if _blur:
 		_blur.sharp_box = car.spec.sharp_box
 		_blur.car_transform = car.get_global_transform_interpolated()
+		_blur.wheel_centres.clear()
+		for w in car.wheels():
+			_blur.wheel_centres.append(w.get_global_transform_interpolated().origin)
+		_blur.wheel_radius = car.wheel_radius
+		_blur.wheel_half_width = 0.17 * maxf(1.0, car.wheel_radius / 0.34)
 		if other and other.visible:
 			_blur.other_box = (other as Car).spec.sharp_box if other is Car else car.spec.sharp_box     # the ghost is your own car
 			_blur.other_transform = other.get_global_transform_interpolated()

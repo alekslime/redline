@@ -20,6 +20,8 @@ const SHOTS := {
 	"car_side": [-4, 0.0, Vector3(6.0, 1.0, 0.0)],
 	"kerb": [420, 0.0, Vector3(5.0, 2.2, 7.0)],
 	"overview": [420, 0.0, Vector3(60.0, 45.0, 80.0)],
+	"wheels_fast": [150, 45.0, Vector3(4.2, 0.7, 0.3)],       # moving: the camera rides along with the car
+	"wheels_fast_rear": [150, 45.0, Vector3(-3.6, 0.9, 3.4)],
 }
 
 var _out := "user://"
@@ -85,8 +87,10 @@ func _take(game: Node, shot: String) -> void:
 		game.add_child(cam)
 		cam.global_position = car.global_transform * (setup[2] as Vector3)
 		cam.look_at(car.global_position + Vector3.UP * 0.2)
+		if setup[1] > 0.0:
+			cam.reparent(car)
 		cam.make_current()
-		await _frames(20)
+		await _frames(4 if setup[1] > 0.0 else 20)
 		_save(shot)
 		cam.queue_free()
 		game.cam.make_current()

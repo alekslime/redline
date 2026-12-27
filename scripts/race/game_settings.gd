@@ -168,7 +168,7 @@ static var fullscreen := false
 static var vsync := true
 static var msaa := 1
 static var look := 0        ## time of day, index into LOOK_NAMES
-static var motion_blur := 2     ## index into BLUR_NAMES
+static var motion_blur := 1     ## index into BLUR_NAMES
 static var camera := 0          ## last camera used, see ChaseCamera.Mode
 static var race_length := 2     ## index into LAP_CHOICES
 static var rivals := 3          ## index into RIVAL_CHOICES
@@ -346,7 +346,7 @@ static func load_all() -> void:
 	vsync = cfg.get_value("video", "vsync", true)
 	msaa = clampi(int(cfg.get_value("video", "msaa", 1)), 0, MSAA_MODES.size() - 1)
 	look = clampi(int(cfg.get_value("video", "look", 0)), 0, LOOK_NAMES.size() - 1)
-	motion_blur = clampi(int(cfg.get_value("video", "blur", 2)), 0, BLUR_NAMES.size() - 1)
+	motion_blur = clampi(int(cfg.get_value("video", "blur", 1)), 0, BLUR_NAMES.size() - 1)
 	camera = int(cfg.get_value("car", "camera", 0))
 	quality = clampi(int(cfg.get_value("video", "quality", 2)), 0, QUALITY_NAMES.size() - 1)
 	resolution = int(cfg.get_value("video", "resolution", 100))
