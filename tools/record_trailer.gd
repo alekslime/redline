@@ -21,8 +21,9 @@ extends SceneTree
 ##   online  an online race, played back: "onlineprep" hosts it for real with copies joining ("join_<n>"), in
 ##           real time and without a window, and saves the race; this take shows it again from every angle
 ##   crash   a car runs into a wall in slow motion, with the damage on
-##   hero, boys, bus, night, rain, super   longer laps for the Instagram reels, best with the close angles low,
-##           kerb, livery, golden and rear: four to six cars, in colours of their own (see LAPS)
+##   hero, boys, bus, night, rain, super, jdm, muscle, trucks, snowlap, germans, wetnight
+##           longer laps for the Instagram reels, best with the close angles low, kerb, livery, golden and rear:
+##           four to six cars, in colours of their own (see LAPS)
 ## The *prep and join takes record nothing and run without a window: run raceprep and trialprep with --headless
 ## (as record_trailer.sh does, without --write-movie); tools/record_online.sh runs the online ones.
 
@@ -60,6 +61,18 @@ const LAPS := {
 			"swaps": [[6, 7], [12, 25], [18, 29]], "paints": {6: 0, 7: 0, 25: 6, 29: 0}},
 	"super": {"track": 2, "look": 1, "from": 60, "speed": 24.5, "first": 21, "beats": 24,
 			"swaps": [[6, 22], [12, 28], [18, 15]], "paints": {21: 0, 22: 0, 28: 0, 15: 4}},
+	"jdm": {"track": 1, "look": 1, "from": 760, "speed": 45.0, "first": 31, "beats": 24,
+			"swaps": [[6, 29], [12, 17], [18, 27]], "paints": {31: 0, 29: 0, 17: 0, 27: 0}},
+	"muscle": {"track": 0, "look": 6, "from": 784, "speed": 35.5, "first": 2, "beats": 24,
+			"swaps": [[6, 23], [12, 26], [18, 30]], "paints": {2: 6, 23: 0, 26: 1, 30: 0}},
+	"trucks": {"track": 2, "look": 1, "from": 60, "speed": 22.0, "first": 18, "beats": 24,
+			"swaps": [[6, 19], [12, 12], [18, 9]], "paints": {18: 6, 19: 6, 12: 7, 9: 7}},
+	"snowlap": {"track": 2, "look": 5, "from": 60, "speed": 22.0, "first": 21, "beats": 24,
+			"swaps": [[6, 12], [12, 11], [18, 28]], "paints": {21: 0, 12: 7, 11: 0, 28: 0}},
+	"germans": {"track": 0, "look": 1, "from": 120, "speed": 30.0, "first": 3, "beats": 24,
+			"swaps": [[6, 24], [12, 8], [18, 25]], "paints": {3: 0, 24: 0, 8: 7, 25: 0}},
+	"wetnight": {"track": 0, "look": 10, "from": 784, "speed": 35.5, "first": 26, "beats": 24,
+			"swaps": [[6, 22], [12, 15], [18, 0]], "paints": {26: 1, 22: 0, 15: 7, 0: 6}},
 }
 const CHANGE_SKY := 0.55             ## share of the change in which the sky closes; the rain starts half way
 ## The race: the opponents' cars are of your car's class; "Easy" opponents, so you pass them
@@ -108,6 +121,10 @@ const ANGLES := {
 	"golden": [Vector3(-3.2, 0.55, -4.4), Vector3(0.0, 0.5, -0.3), 30.0, -4.0],
 	"rear": [Vector3(-2.8, 0.9, 5.4), Vector3(0.0, 0.5, -0.5), 38.0],
 	"above": [Vector3(-9.0, 14.0, 5.0), Vector3(0.0, 0.0, -3.0), 32.0],
+	# The same, far enough back for the bus and the lorries (the car angles are inside a bus)
+	"busfront": [Vector3(4.2, 0.6, -10.5), Vector3(0.0, 1.4, -1.0), 46.0, 3.0],
+	"busside": [Vector3(-8.0, 1.0, -2.0), Vector3(0.0, 1.3, 0.5), 40.0, -3.0],
+	"busrear": [Vector3(-3.6, 1.8, 12.0), Vector3(0.0, 1.3, -1.0), 40.0],
 }
 
 var _frame := 0
@@ -115,6 +132,7 @@ var _game: Node
 var _rig: Camera3D                   # the camera on the car, for those angles
 var _rig_at: Array                   # [from, looks at, field of view, tilt]
 var _colours := {}                   # car -> a colour of our own (LAPS colours)
+var _rig_grows := false              # the rig moves out on big cars (see _process)
 
 
 func _initialize() -> void:
@@ -135,8 +153,10 @@ func _process(_delta: float) -> bool:
 	_frame += 1
 	if _rig and _game and _game.car:
 		var tr: Transform3D = _game.car.get_global_transform_interpolated()
-		_rig.global_position = tr * (_rig_at[0] as Vector3)
-		_rig.look_at(tr * (_rig_at[1] as Vector3), tr.basis.y)
+		# the close angles are set for a car: on a lorry or the bus they move out with its size
+		var k := maxf(1.0, _game.car.wheelbase / 2.75) if _rig_grows else 1.0
+		_rig.global_position = tr * ((_rig_at[0] as Vector3) * k)
+		_rig.look_at(tr * ((_rig_at[1] as Vector3) * k), tr.basis.y)
 		if _rig_at.size() > 3:
 			_rig.rotate_object_local(Vector3.BACK, deg_to_rad(_rig_at[3]))
 	return false
@@ -149,6 +169,7 @@ func _use_angle(angle: String) -> void:
 		_game.cam.set_mode(a[0])
 		return
 	_rig_at = a
+	_rig_grows = angle in ["low", "kerb", "livery", "golden", "rear"]
 	_rig = Camera3D.new()
 	_rig.far = 4000.0
 	# Moved every frame by _process: the engine must not also glide it between physics steps, or it judders

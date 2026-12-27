@@ -107,6 +107,79 @@ const SHOTS := {
 			lead = 1.2, off = Vector3(-14.0, 1.0, 0.0), fov = 18.0},
 	"spa_rain_amg": {track = 2, car = 25, paint = 0, look = 4, at = 230, drive = 6.0, cam = "follow",
 			off = Vector3(-2.8, 0.8, 5.4), aim = Vector3(0, 0.5, -0.5), fov = 38.0},
+	# ---------------------------------------------------------------- close and low, for the Instagram posts (c2_)
+	"c2_silverstone_golden_f40": {track = 0, car = 21, paint = 0, look = 1, at = 120, drive = 11.0,
+			cam = "follow", off = Vector3(2.6, 0.5, -4.0), aim = Vector3(0, 0.4, 0), fov = 36.0, roll = 4.0},
+	"c2_silverstone_golden_enzo": {track = 0, car = 22, paint = 0, look = 1, at = 230, drive = 9.0,
+			cam = "follow", off = Vector3(-3.0, 0.55, -4.6), aim = Vector3(0, 0.5, 0), fov = 32.0, roll = -3.0},
+	"c2_silverstone_overcast_evo": {track = 0, car = 29, paint = 0, look = 2, at = 330, drive = 10.0,
+			cam = "follow", off = Vector3(1.1, 0.28, -4.6), aim = Vector3(0, 0.45, 0.2), fov = 42.0, roll = -5.0},
+	"c2_silverstone_golden_rx7": {track = 0, car = 31, paint = 0, look = 1, at = 680, drive = 9.0,
+			cam = "follow", off = Vector3(1.7, 0.55, 2.0), aim = Vector3(0, 0.55, -0.6), fov = 62.0, roll = -8.0},
+	"c2_silverstone_golden_overcast_s65": {track = 0, car = 24, paint = 0, look = 6, at = 784, drive = 8.0,
+			cam = "follow", off = Vector3(2.6, 0.5, -4.0), aim = Vector3(0, 0.4, 0), fov = 36.0, roll = 4.0},
+	"c2_silverstone_golden_amg": {track = 0, car = 25, paint = 0, look = 1, at = 1060, drive = 6.0,
+			cam = "follow", off = Vector3(-3.0, 0.55, -4.6), aim = Vector3(0, 0.5, 0), fov = 32.0, roll = -3.0},
+	"c2_silverstone_pan_viper": {track = 0, car = 30, paint = 0, look = 1, at = 110, drive = 9.0,
+			cam = "pan", lead = 1.3, off = Vector3(-14.0, 0.9, 0.0), fov = 16.0, before = 5.0},
+	"c2_silverstone_rain_mx5": {track = 0, car = 17, paint = 0, look = 4, at = 330, drive = 11.0,
+			cam = "follow", off = Vector3(-2.8, 0.9, 5.4), aim = Vector3(0, 0.5, -0.5), fov = 38.0},
+	"c2_silverstone_golden_zafira": {track = 0, car = 1, paint = 0, look = 1, at = 1060, drive = 6.0,
+			cam = "follow", off = Vector3(2.6, 0.5, -4.0), aim = Vector3(0, 0.4, 0), fov = 36.0, roll = 4.0},
+	"c2_silverstone_overcast_corolla": {track = 0, car = 27, paint = 0, look = 2, at = 230, drive = 9.0,
+			cam = "follow", off = Vector3(1.1, 0.28, -4.6), aim = Vector3(0, 0.45, 0.2), fov = 42.0, roll = -5.0},
+	"c2_silverstone_livery_m3": {track = 0, car = 10, paint = 2, look = 1, at = 120, drive = 11.0,
+			cam = "follow", off = Vector3(1.7, 0.55, 2.0), aim = Vector3(0, 0.55, -0.6), fov = 62.0, roll = -8.0},
+	"c2_silverstone_night_veyron": {track = 0, car = 28, paint = 0, look = 3, at = 940, drive = 9.0,
+			cam = "follow", off = Vector3(-3.0, 0.55, -4.6), aim = Vector3(0, 0.5, 0), fov = 32.0, roll = -3.0},
+	"c2_suzuka_golden_f40": {track = 1, car = 21, paint = 0, look = 1, at = 120, drive = 9.0,
+			cam = "follow", off = Vector3(1.1, 0.28, -4.6), aim = Vector3(0, 0.45, 0.2), fov = 42.0, roll = -5.0},
+	"c2_suzuka_golden_rx7": {track = 1, car = 31, paint = 0, look = 1, at = 850, drive = 10.0,
+			cam = "follow", off = Vector3(2.6, 0.5, -4.0), aim = Vector3(0, 0.4, 0), fov = 36.0, roll = 4.0},
+	"c2_suzuka_overcast_evo": {track = 1, car = 29, paint = 0, look = 6, at = 440, drive = 13.0,
+			cam = "follow", off = Vector3(-3.0, 0.55, -4.6), aim = Vector3(0, 0.5, 0), fov = 32.0, roll = -3.0},
+	"c2_suzuka_golden_amg": {track = 1, car = 25, paint = 0, look = 1, at = 960, drive = 10.0,
+			cam = "follow", off = Vector3(1.7, 0.55, 2.0), aim = Vector3(0, 0.55, -0.6), fov = 62.0, roll = -8.0},
+	"c2_suzuka_pan_enzo": {track = 1, car = 22, paint = 0, look = 1, at = 120, drive = 9.0,
+			cam = "pan", lead = 1.3, off = Vector3(-14.0, 0.9, 0.0), fov = 16.0, before = 5.0},
+	"c2_suzuka_rain_hellcat": {track = 1, car = 26, paint = 1, look = 4, at = 640, drive = 10.0,
+			cam = "follow", off = Vector3(-2.8, 0.9, 5.4), aim = Vector3(0, 0.5, -0.5), fov = 38.0},
+	"c2_suzuka_golden_golf": {track = 1, car = 8, paint = 7, look = 1, at = 850, drive = 10.0,
+			cam = "follow", off = Vector3(-3.0, 0.55, -4.6), aim = Vector3(0, 0.5, 0), fov = 32.0, roll = -3.0},
+	"c2_suzuka_overcast_twingo": {track = 1, car = 14, paint = 0, look = 2, at = 440, drive = 13.0,
+			cam = "follow", off = Vector3(2.6, 0.5, -4.0), aim = Vector3(0, 0.4, 0), fov = 36.0, roll = 4.0},
+	"c2_suzuka_night_demon": {track = 1, car = 23, paint = 0, look = 3, at = 1080, drive = 9.0,
+			cam = "follow", off = Vector3(2.6, 0.5, -4.0), aim = Vector3(0, 0.4, 0), fov = 36.0, roll = 4.0},
+	"c2_suzuka_golden_corolla": {track = 1, car = 27, paint = 0, look = 1, at = 960, drive = 8.0,
+			cam = "follow", off = Vector3(1.1, 0.28, -4.6), aim = Vector3(0, 0.45, 0.2), fov = 42.0, roll = -5.0},
+	"c2_suzuka_livery_astra": {track = 1, car = 7, paint = 0, look = 6, at = 120, drive = 9.0,
+			cam = "follow", off = Vector3(1.7, 0.55, 2.0), aim = Vector3(0, 0.55, -0.6), fov = 62.0, roll = -8.0},
+	"c2_suzuka_golden_veyron": {track = 1, car = 28, paint = 0, look = 1, at = 640, drive = 10.0,
+			cam = "follow", off = Vector3(-3.0, 0.55, -4.6), aim = Vector3(0, 0.5, 0), fov = 32.0, roll = -3.0},
+	"c2_spa_golden_twingo": {track = 2, car = 14, paint = 0, look = 1, at = 60, drive = 7.0,
+			cam = "follow", off = Vector3(2.6, 0.5, -4.0), aim = Vector3(0, 0.4, 0), fov = 36.0, roll = 4.0},
+	"c2_spa_golden_zafira": {track = 2, car = 1, paint = 0, look = 1, at = 170, drive = 6.0,
+			cam = "follow", off = Vector3(-3.0, 0.55, -4.6), aim = Vector3(0, 0.5, 0), fov = 32.0, roll = -3.0},
+	"c2_spa_overcast_f40": {track = 2, car = 21, paint = 0, look = 2, at = 230, drive = 6.0,
+			cam = "follow", off = Vector3(1.1, 0.28, -4.6), aim = Vector3(0, 0.45, 0.2), fov = 42.0, roll = -5.0},
+	"c2_spa_golden_enzo": {track = 2, car = 22, paint = 0, look = 1, at = 120, drive = 6.0,
+			cam = "follow", off = Vector3(1.7, 0.55, 2.0), aim = Vector3(0, 0.55, -0.6), fov = 62.0, roll = -8.0},
+	"c2_spa_golden_porsche": {track = 2, car = 4, paint = 7, look = 1, at = 170, drive = 6.0,
+			cam = "follow", off = Vector3(2.6, 0.5, -4.0), aim = Vector3(0, 0.4, 0), fov = 36.0, roll = 4.0},
+	"c2_spa_pan_aventador": {track = 2, car = 15, paint = 7, look = 6, at = 120, drive = 6.5,
+			cam = "pan", lead = 1.3, off = Vector3(-14.0, 0.9, 0.0), fov = 16.0, before = 5.0},
+	"c2_spa_rain_evo": {track = 2, car = 29, paint = 0, look = 4, at = 230, drive = 6.0,
+			cam = "follow", off = Vector3(-2.8, 0.9, 5.4), aim = Vector3(0, 0.5, -0.5), fov = 38.0},
+	"c2_spa_golden_m3": {track = 2, car = 10, paint = 2, look = 1, at = 300, drive = 7.0,
+			cam = "follow", off = Vector3(-3.0, 0.55, -4.6), aim = Vector3(0, 0.5, 0), fov = 32.0, roll = -3.0},
+	"c2_spa_overcast_rx7": {track = 2, car = 31, paint = 0, look = 2, at = 60, drive = 7.0,
+			cam = "follow", off = Vector3(1.1, 0.28, -4.6), aim = Vector3(0, 0.45, 0.2), fov = 42.0, roll = -5.0},
+	"c2_spa_golden_mx5": {track = 2, car = 17, paint = 0, look = 1, at = 230, drive = 6.0,
+			cam = "follow", off = Vector3(2.6, 0.5, -4.0), aim = Vector3(0, 0.4, 0), fov = 36.0, roll = 4.0},
+	"c2_spa_snow_raptor": {track = 2, car = 12, paint = 7, look = 5, at = 120, drive = 6.0,
+			cam = "follow", off = Vector3(-2.8, 0.9, 5.4), aim = Vector3(0, 0.5, -0.5), fov = 38.0},
+	"c2_spa_golden_veyron": {track = 2, car = 28, paint = 0, look = 1, at = 300, drive = 7.0,
+			cam = "follow", off = Vector3(1.7, 0.55, 2.0), aim = Vector3(0, 0.55, -0.6), fov = 62.0, roll = -8.0},
 	# ---------------------------------------------------------------- long lens (tele_): small fov, from far away
 	# Silverstone
 	"tele_silverstone_golden_headon_porsche": {track = 0, car = 4, paint = 7, look = 1, at = 784, drive = 6.0,
@@ -248,6 +321,7 @@ func _run() -> void:
 	if FileAccess.file_exists(_settings_path):
 		_kept_settings = FileAccess.get_file_as_string(_settings_path)
 	GameSettings.track = _track
+	GameSettings.damage = GameSettings.Damage.OFF     # a car put down at full speed would look like a crash to it: dents at the back
 	GameSettings.race_length = 2
 	GameSettings.motion_blur = 2
 	GameSettings.quality = 3
@@ -334,6 +408,7 @@ func _take(name: String, s: Dictionary) -> void:
 		_game.circuit.place_car(car, s.at)
 		await _frames(20)
 		car.linear_velocity = -car.global_basis.z * 30.0
+		car.was_moved()                    # moved on purpose: no hit to feel
 		car.driver = RacingDriver.new(car, _game.circuit)
 	# Drive, and in the last seconds let the camera ride along so the blur knows how it moves
 	var left: float = s.get("drive", 0.0)
