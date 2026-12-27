@@ -5,6 +5,7 @@
 # SIZE=1600x900 records smaller and scales up to 1080p in the MP4: the studio close-ups at 1080p hang the movie maker
 # on a 4 GB laptop card.
 # The raw frames are big (about 3 MB each): they go in <folder>/<take>_frames and are deleted once the MP4 is made.
+# AVI=1 records one MJPEG video at high quality instead of a picture a frame: much faster, for the social reels.
 set -e
 take=$1
 out=$(mkdir -p "$2" && cd "$2" && pwd -W 2>/dev/null || pwd)
@@ -16,11 +17,21 @@ mkdir -p "$frames"
 trap 'rm -f "$project/override.cfg"' EXIT
 size=${SIZE:-1920x1080}
 printf '[display]\nwindow/size/window_width_override=%s\nwindow/size/window_height_override=%s\n' "${size%x*}" "${size#*x}" >"$project/override.cfg"
+movie="$frames/f.png"
+if [ -n "$AVI" ]; then
+	movie="$frames/f.avi"
+	printf '[editor]\nmovie_writer/mjpeg_quality=0.95\n' >>"$project/override.cfg"
+fi
 # A data folder of its own, so the saved settings of the game are neither used nor changed
-APPDATA=$(mktemp -d) XDG_DATA_HOME=$(mktemp -d) "$godot" --path "$project" --fullscreen --write-movie "$frames/f.png" \
+APPDATA=$(mktemp -d) XDG_DATA_HOME=$(mktemp -d) "$godot" --path "$project" --fullscreen --write-movie "$movie" \
 	--fixed-fps 50 -s res://tools/record_trailer.gd -- "$take" 2>&1 | grep -E "^MARK|SCRIPT ERROR|Done recording" | tee "$out/$take.marks"
 rm -f "$project/override.cfg"
-ffmpeg -v error -y -framerate 50 -i "$frames/f%08d.png" -i "$frames/f.wav" -vf "scale=1920:1080:flags=lanczos" -c:v libx264 -preset slow -crf 14 \
+if [ -n "$AVI" ]; then
+	input=(-i "$frames/f.avi")
+else
+	input=(-framerate 50 -i "$frames/f%08d.png" -i "$frames/f.wav")
+fi
+ffmpeg -v error -y "${input[@]}" -vf "scale=1920:1080:flags=lanczos" -c:v libx264 -preset slow -crf 14 \
 	-pix_fmt yuv420p -c:a aac -b:a 320k -shortest "$out/$take.mp4"
 rm -rf "$frames"
 echo "made $out/$take.mp4"

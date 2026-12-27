@@ -21,6 +21,8 @@ extends SceneTree
 ##   online  an online race, played back: "onlineprep" hosts it for real with copies joining ("join_<n>"), in
 ##           real time and without a window, and saves the race; this take shows it again from every angle
 ##   crash   a car runs into a wall in slow motion, with the damage on
+##   hero, boys, bus, night, rain, super   longer laps for the Instagram reels, best with the close angles low,
+##           kerb, livery, golden and rear: four to six cars, in colours of their own (see LAPS)
 ## The *prep and join takes record nothing and run without a window: run raceprep and trialprep with --headless
 ## (as record_trailer.sh does, without --write-movie); tools/record_online.sh runs the online ones.
 
@@ -44,6 +46,20 @@ const LAPS := {
 	"nightrain": {"track": 0, "look": 10, "from": 784, "speed": 35.5, "first": 4, "beats": 4, "swaps": [[2, 15]]},
 	# Golden hour turns to rain on the long run up to Les Combes: to = the look it turns into, over `beats`
 	"change": {"track": 2, "look": 1, "from": 60, "speed": 24.5, "first": 28, "beats": 8, "swaps": [], "to": 7},
+	# Laps for the Instagram reels, filmed with the close angles. paints: car -> its colour; colours: car -> a colour of
+	# our own, for a shade the car does not offer
+	"hero": {"track": 0, "look": 1, "from": 120, "speed": 30.0, "first": 10, "beats": 24,
+			"swaps": [[6, 4], [12, 15], [18, 7]], "paints": {10: 2, 4: 7, 15: 7, 7: 0}},
+	"boys": {"track": 2, "look": 1, "from": 60, "speed": 24.5, "first": 14, "beats": 24,
+			"swaps": [[4, 1], [8, 8], [12, 27], [16, 13], [20, 17]], "paints": {14: 0, 8: 7, 27: 0, 13: 6, 17: 0},
+			"colours": {1: Color(0.2, 0.21, 0.22)}},
+	"bus": {"track": 0, "look": 0, "from": 330, "speed": 22.0, "first": 20, "beats": 16, "swaps": [], "paints": {20: 0}},
+	"night": {"track": 1, "look": 3, "from": 760, "speed": 40.0, "first": 31, "beats": 24,
+			"swaps": [[6, 22], [12, 11], [18, 0]], "paints": {31: 0, 22: 0, 11: 0, 0: 6}},
+	"rain": {"track": 0, "look": 4, "from": 330, "speed": 30.0, "first": 6, "beats": 24,
+			"swaps": [[6, 7], [12, 25], [18, 29]], "paints": {6: 0, 7: 0, 25: 6, 29: 0}},
+	"super": {"track": 2, "look": 1, "from": 60, "speed": 24.5, "first": 21, "beats": 24,
+			"swaps": [[6, 22], [12, 28], [18, 15]], "paints": {21: 0, 22: 0, 28: 0, 15: 4}},
 }
 const CHANGE_SKY := 0.55             ## share of the change in which the sky closes; the rain starts half way
 ## The race: the opponents' cars are of your car's class; "Easy" opponents, so you pass them
@@ -85,12 +101,20 @@ const ANGLES := {
 	"front": [Vector3(0.0, 0.85, -7.5), Vector3(0.0, 0.55, 0.0), 38.0],
 	"wheel": [Vector3(-2.0, 0.32, -3.3), Vector3(-0.85, 0.45, 1.5), 48.0],
 	"heli": [Vector3(4.5, 5.5, 8.5), Vector3(0.0, 0.4, -2.0), 34.0],
+	# Close and low, the way the first cinematic pictures were taken (cinematic.gd); a fourth number tilts it, degrees
+	"low": [Vector3(2.6, 0.5, -4.0), Vector3(0.0, 0.4, 0.0), 36.0, 4.0],
+	"kerb": [Vector3(1.1, 0.28, -4.6), Vector3(0.0, 0.45, 0.2), 42.0, -5.0],
+	"livery": [Vector3(1.7, 0.55, 2.0), Vector3(0.0, 0.55, -0.6), 62.0, -8.0],
+	"golden": [Vector3(-3.2, 0.55, -4.4), Vector3(0.0, 0.5, -0.3), 30.0, -4.0],
+	"rear": [Vector3(-2.8, 0.9, 5.4), Vector3(0.0, 0.5, -0.5), 38.0],
+	"above": [Vector3(-9.0, 14.0, 5.0), Vector3(0.0, 0.0, -3.0), 32.0],
 }
 
 var _frame := 0
 var _game: Node
 var _rig: Camera3D                   # the camera on the car, for those angles
-var _rig_at: Array                   # [from, looks at, field of view]
+var _rig_at: Array                   # [from, looks at, field of view, tilt]
+var _colours := {}                   # car -> a colour of our own (LAPS colours)
 
 
 func _initialize() -> void:
@@ -113,6 +137,8 @@ func _process(_delta: float) -> bool:
 		var tr: Transform3D = _game.car.get_global_transform_interpolated()
 		_rig.global_position = tr * (_rig_at[0] as Vector3)
 		_rig.look_at(tr * (_rig_at[1] as Vector3), tr.basis.y)
+		if _rig_at.size() > 3:
+			_rig.rotate_object_local(Vector3.BACK, deg_to_rad(_rig_at[3]))
 	return false
 
 
@@ -124,6 +150,7 @@ func _use_angle(angle: String) -> void:
 		return
 	_rig_at = a
 	_rig = Camera3D.new()
+	_rig.far = 4000.0
 	# Moved every frame by _process: the engine must not also glide it between physics steps, or it judders
 	_rig.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_rig.fov = a[2]
@@ -191,6 +218,9 @@ func _run() -> void:
 			if LAPS.has(take):
 				_use(LAPS[take])
 				GameSettings.car = LAPS[take].first
+				for c: int in LAPS[take].get("paints", {}):
+					GameSettings.paints[c] = LAPS[take].paints[c]
+				_colours = LAPS[take].get("colours", {})
 	# Ultra on the circuit; High in the studio, whose very soft shadow at Ultra is more than a laptop card can draw
 	GameSettings.quality = 2 if take == "garage" or take == "menus" else 3
 	if take in ["onlineprep", "join", "trialprep", "raceprep"]:
@@ -626,6 +656,8 @@ func _swap(index: int) -> void:
 	GameSettings.car = index
 	car.set_spec(load(GameSettings.CARS[index]))
 	car.set_paint(GameSettings.colours(car.base_spec)[GameSettings.paints[index]][1], GameSettings.design(car.base_spec, GameSettings.paints[index]))
+	if _colours.has(index):
+		car.set_paint(_colours[index], "")
 	at.origin += at.basis.y * LIFT         # a little higher: a lower body would start inside the road and be thrown off it
 	at.origin += v / Engine.physics_ticks_per_second     # the rebuilt car misses one physics step: it makes up for it here
 	# Through the physics server, not global_transform: that counts as a jump, and the car's smoothing between
