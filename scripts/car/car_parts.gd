@@ -15,6 +15,7 @@ static var _warming := false
 static var _task := -1                          # the warm-up on WorkerThreadPool
 static var _stopping := false                   # the game is closing: the warm-up ends after the car it is on
 static var _quiet_from := 0                     # msec: prepare() waits until then (see hold())
+static var _asked: Array[int] = []              # prepare_now() tasks
 
 
 ## Asks prepare() on its thread to wait `seconds`: reading a model's meshes back can hold up a frame, which is
@@ -43,10 +44,14 @@ static func _keep(cache: Dictionary, key: String, v: Variant) -> void:
 
 ## Does the slow part of building a car of this kind (loading its model, the first copy of it, cutting its wheels
 ## and lamps apart) without a car, so it can run on another thread while the menu is open. Building one afterwards
-## only puts the pieces together. A model stays loaded once it was prepared.
-static func prepare(spec: CarSpec) -> void:
-	_wait_for_quiet()
+## only puts the pieces together. A model stays loaded once it was prepared. `patient`: wait while somebody uses
+## the menus (the warm-up); the car selection, which wants its car now, is not.
+static func prepare(spec: CarSpec, patient := true) -> void:
+	if patient:
+		_wait_for_quiet()
 	var scene := load(spec.model_path) as PackedScene
+	if scene == null:                  # the game closing under it
+		return
 	_lock.lock()
 	_models.append(scene)
 	_lock.unlock()
@@ -64,11 +69,32 @@ static func prepare(spec: CarSpec) -> void:
 			continue
 		var key := "%s %s" % [spec.resource_path, m.get_path_to(mi)]
 		if _cached(_ends, key) == null:
-			_wait_for_quiet()
+			if patient:
+				_wait_for_quiet()
 			_keep(_ends, key, _halves(root, mi, mat))
-	_wait_for_quiet()
+	if patient:
+		_wait_for_quiet()
 	_wheels_known(spec, root, m)
 	root.free()
+
+
+## Whether a car of this kind was prepared and its model is loaded: building one is quick then.
+static func prepared(spec: CarSpec) -> bool:
+	return _cached(_hung, spec.resource_path) != null and ResourceLoader.has_cached(spec.model_path)
+
+
+## Prepares these cars on another thread at once, for the car selection: is_done(task) says when.
+static func prepare_now(specs: Array[CarSpec]) -> int:
+	var task := WorkerThreadPool.add_task(func() -> void:
+		for spec in specs:
+			if not _stopping:
+				prepare(spec, false), false, "prepare a car")
+	_asked.append(task)
+	return task
+
+
+static func is_done(task: int) -> bool:
+	return not task in _asked or WorkerThreadPool.is_task_completed(task)
 
 
 ## Prepares every car that is installed, one after the other on another thread. Once per run of the game.
@@ -106,7 +132,11 @@ static func busy() -> bool:
 	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
-	return _task >= 0
+	for t in _asked.duplicate():
+		if WorkerThreadPool.is_task_completed(t):
+			WorkerThreadPool.wait_for_task_completion(t)
+			_asked.erase(t)
+	return _task >= 0 or not _asked.is_empty()
 
 
 ## Whether a material name from the car's file means this material.

@@ -36,6 +36,8 @@ const SECTORS := 72                 ## and this many pieces of a ring
 const DEEP := 0.045                 ## metres behind the face of the rim that still count as spoke
 
 static var _smears := {}            # model and axle -> mesh, measured once
+static var _smear_lock := Mutex.new()     # measuring runs on other threads
+static var _measuring := {}         # key -> its task on WorkerThreadPool
 
 var lean := Transform3D.IDENTITY    ## of the body against the car; cameras on the body follow it
 var heat := Vector2.ZERO            ## front and rear discs, 0 cold to 1 orange
@@ -52,6 +54,7 @@ var _smear_mat: StandardMaterial3D
 var _smear: Array[MeshInstance3D] = []
 var _shown := Vector3(-1.0, -1.0, -1.0)     # heat front and rear, and blur, as last sent to the materials
 var _spokes: Array[MeshInstance3D] = []     # the sharp rims, gone while the smear is there
+var _awaited: Array = []                    # [wheel number, key] of smears still being measured
 
 
 ## Call once the wheels hang under their hubs, before the layers of the car's parts are set.
@@ -110,11 +113,69 @@ func _warm(delta: float, speed: float) -> void:
 
 # ------------------------------------------------------------------ wheel blur
 
+## Measuring a rim takes up to a second and a half, so in the game it runs on another thread (the first car of a
+## kind drives without the smear for that moment). Tools measure at once: they can quit at any time.
 func _add_smear(i: int, wheel: VehicleWheel3D) -> void:
 	var key := "%s %d %d" % [_car.spec.model_path, i, 0]
-	if not _smears.has(key):
-		_smears[key] = _measure(wheel, -1.0 if i % 2 == 0 else 1.0)
-	if _smears[key] == null:
+	_smear_lock.lock()
+	var known := _smears.has(key)
+	var mesh: ArrayMesh = _smears.get(key)
+	var running := _measuring.has(key)
+	_smear_lock.unlock()
+	if known:
+		_put_smear(wheel, mesh)
+		return
+	var rims := []
+	for node in wheel.get_children():
+		var p := node as MeshInstance3D
+		if p and _is_rim(p):
+			rims.append([p.transform, p.mesh, p.get_aabb()])
+	var side := -1.0 if i % 2 == 0 else 1.0
+	var radius := _car.wheel_radius
+	var looks := Vector2(blur_gaps, blur_solid)
+	if "-s" in OS.get_cmdline_args() or "--script" in OS.get_cmdline_args():
+		_smears[key] = _measure(rims, side, radius, looks)
+		_put_smear(wheel, _smears[key])
+		return
+	if not running:
+		_smear_lock.lock()
+		_measuring[key] = WorkerThreadPool.add_task(func() -> void:
+			var made := _measure(rims, side, radius, looks)
+			_smear_lock.lock()
+			_smears[key] = made
+			_smear_lock.unlock(), false, "wheel smear")
+		_smear_lock.unlock()
+	_awaited.append([i, key])
+
+
+## Puts the smears in that were measured meanwhile.
+func _take_smears() -> void:
+	var wheels := _car.wheels()
+	for w in _awaited.duplicate():
+		_smear_lock.lock()
+		var known := _smears.has(w[1])
+		var mesh: ArrayMesh = _smears.get(w[1])
+		_smear_lock.unlock()
+		if known:
+			_awaited.erase(w)
+			_put_smear(wheels[w[0]], mesh)
+			_shown.z = -1.0              # shown or hidden as the speed asks, from this step on
+
+
+## Whether a rim is still being measured; game.gd lets frames run until this is false before it quits.
+static func busy() -> bool:
+	_smear_lock.lock()
+	for key in _measuring.keys():
+		if WorkerThreadPool.is_task_completed(_measuring[key]):
+			WorkerThreadPool.wait_for_task_completion(_measuring[key])
+			_measuring.erase(key)
+	var left := not _measuring.is_empty()
+	_smear_lock.unlock()
+	return left
+
+
+func _put_smear(wheel: VehicleWheel3D, mesh: ArrayMesh) -> void:
+	if mesh == null:
 		return
 	if _smear_mat == null:
 		_smear_mat = StandardMaterial3D.new()
@@ -126,7 +187,7 @@ func _add_smear(i: int, wheel: VehicleWheel3D) -> void:
 		_smear_mat.metallic_specular = 0.25
 		_smear_mat.roughness = 0.6
 	var m := MeshInstance3D.new()
-	m.mesh = _smears[key]
+	m.mesh = mesh
 	m.name = "Smear"                     # ghost_car.gd leaves it out
 	m.material_override = _smear_mat
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -139,27 +200,26 @@ func _add_smear(i: int, wheel: VehicleWheel3D) -> void:
 
 
 ## Looks at the rim from outside, ring by ring: how much of the way round is metal, which colour, and how far out
-## its face lies. From that it turns a thin shell that shows what the eye sees of a fast wheel. `side` = which x is outside.
-func _measure(wheel: VehicleWheel3D, side: float) -> ArrayMesh:
+## its face lies. From that it turns a thin shell that shows what the eye sees of a fast wheel. `rims`: [transform,
+## mesh, box] of the rim's pieces under the wheel; `side` = which x is outside; `looks`: blur_gaps and blur_solid.
+## Touches no node, so it can run on another thread.
+static func _measure(rims: Array, side: float, radius: float, looks: Vector2) -> ArrayMesh:
 	var depth := PackedFloat32Array()
 	depth.resize(RINGS * SECTORS)
 	depth.fill(-INF)
 	var shade := PackedColorArray()
 	shade.resize(RINGS * SECTORS)
 	var most := 0.0
-	for node in wheel.get_children():
-		var p := node as MeshInstance3D
-		if p and _is_rim(p):
-			var b := p.transform * p.get_aabb()
-			if b.size.y < _car.wheel_radius * 1.9:
-				most = maxf(most, maxf(b.size.y, b.size.z) * 0.5)
+	for r: Array in rims:
+		var b: AABB = (r[0] as Transform3D) * (r[2] as AABB)
+		if b.size.y < radius * 1.9:
+			most = maxf(most, maxf(b.size.y, b.size.z) * 0.5)
 	if most < 0.1:
 		return null
-	for node in wheel.get_children():
-		var p := node as MeshInstance3D
-		if p == null or not _is_rim(p):
-			continue
-		var mat := p.mesh.surface_get_material(0) as BaseMaterial3D
+	for r: Array in rims:
+		var xf: Transform3D = r[0]
+		var mesh: Mesh = r[1]
+		var mat := mesh.surface_get_material(0) as BaseMaterial3D
 		var flat := mat.albedo_color if mat else Color.GRAY
 		var img: Image = null
 		if mat and mat.albedo_texture:
@@ -168,8 +228,8 @@ func _measure(wheel: VehicleWheel3D, side: float) -> ArrayMesh:
 				img = img.duplicate()
 				if img.decompress() != OK:
 					img = null
-		var a := p.mesh.surface_get_arrays(0)
-		var v: PackedVector3Array = p.transform * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+		var a := mesh.surface_get_arrays(0)
+		var v: PackedVector3Array = xf * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
 		var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV] if a[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
 		var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 		for t in range(0, ix.size(), 3):
@@ -212,7 +272,7 @@ func _measure(wheel: VehicleWheel3D, side: float) -> ArrayMesh:
 		face.append(front)
 		# Between the spokes the eye sees the dark inside of the wheel
 		var c := sum / maxf(count, 1.0) * cover
-		c.a = lerpf(blur_gaps, blur_solid, cover)
+		c.a = lerpf(looks.x, looks.y, cover)
 		tint.append(c)
 	for pass_over in 2:                   # rings without metal take the depth of their neighbour
 		for ring in (range(RINGS) if pass_over == 0 else range(RINGS - 1, -1, -1)):
@@ -249,6 +309,8 @@ func _is_rim(p: MeshInstance3D) -> bool:
 func _physics_process(delta: float) -> void:
 	if _car == null:
 		return
+	if not _awaited.is_empty():
+		_take_smears()
 	var b := _car.global_basis
 	var v := _car.linear_velocity
 	var speed := v.length()

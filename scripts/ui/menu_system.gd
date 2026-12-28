@@ -790,7 +790,7 @@ func _refresh_hint() -> void:
 		View.WEATHER:
 			keys = [["← →", "Choose"], ["ENTER", "Take it"], ["ESC", "Back"]]
 		View.GARAGE:
-			keys = [["← →", "Choose"], ["↑ ↓", "Paint or car"], ["ENTER", "Take it"], ["ESC", "Back"]]
+			keys = [["Q  E", "Class"], ["← →", "Choose"], ["↑ ↓", "Paint or car"], ["ENTER", "Take it"], ["ESC", "Back"]]
 		View.SETTINGS:
 			keys = [["↑ ↓", "Choose"], ["← →", "Change"], ["ESC", "Back"]]
 		View.PAUSE:
