@@ -411,7 +411,9 @@ func _physics_process(delta: float) -> void:
 
 			if rpm > upshift_rpm and gear < gear_ratios.size():
 				_shift_to(gear + 1)
-			elif rpm < down_rpm and gear > 1:
+			# Down only if the lower gear keeps the engine under the upshift point: with a wide gap between two gears
+			# (the 930's four speeds) it would go straight back up, and back down, and never pull away
+			elif rpm < down_rpm and gear > 1 and rpm * gear_ratios[gear - 2] / gear_ratios[gear - 1] < upshift_rpm * 0.97:
 				_shift_to(gear - 1)
 
 	# --- Engine / Reverse ---
