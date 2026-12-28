@@ -6,7 +6,7 @@
 script = ExtResource("1")
 label = "Infiniti Q50 BTCC"
 model_path = "res://models/cars/infiniti_q50_btcc/infiniti_q50_btcc.glb"
-lap_seconds = 150.0
+lap_seconds = 139.0
 model_yaw_degrees = 180.0
 body_lift = 0.106
 paint_material = "Paint_livery"

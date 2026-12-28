@@ -5,14 +5,14 @@
   </picture>
 </p>
 
-<p align="center"><b>A racing game at Silverstone, Suzuka and Spa-Francorchamps, made with Godot.</b><br>
-32 cars, twelve kinds of time and weather, opponents, a championship, split screen and online.</p>
+<p align="center"><b>A racing game at Silverstone, Suzuka, Spa-Francorchamps, Monza and the Nürburgring, made with Godot.</b><br>
+45 cars, six circuits, twelve kinds of time and weather, opponents, a championship, split screen and online.</p>
 
 ![Opel Astra V8 DTM at Suzuka in the rain](screenshots/cinematic/suzuka_rain_astra.jpg)
 
 ## What is in it
-- **Three circuits**: Silverstone (2024 layout), Suzuka (2001 layout, with the bridge where the track crosses itself) and Spa-Francorchamps (2022 layout, with Eau Rouge and the climb to Raidillon).
-- **32 cars** in three classes, from DTM and GT3 cars, Ferraris and a Veyron to a Smart, a Twingo, a lorry and a city bus. Each has its own engine sound, colours and a race livery.
+- **Six circuits**: Silverstone (2024 layout), Suzuka (2001 layout, with the bridge where the track crosses itself), Spa-Francorchamps (2022 layout, with Eau Rouge and the climb to Raidillon), Monza (2020 layout, with the road under the old banking), the Nürburgring GP circuit (2016 layout) and Redline Park, a hilly circuit of the game's own.
+- **45 cars** in three classes, from DTM and GT3 cars, Ferraris, a Zonda and a Veyron to an electric Xiaomi, a 1930 Bentley, a Smart, a Twingo, a lorry and a city bus. Each has its own engine sound, colours and a race livery; the wrapped ones carry made-up firms, from GHL Express on the lorry to Pizza Pronto on the Golf.
 - **Crashes** with weight: a hard hit spins the car, a car sliding sideways into gravel digs in and rolls over, and a big one tumbles until it lies still, then it is put back on its wheels.
 - **Damage**: crashes dent and crumple the bodywork where the car was hit, bonnet, bumpers, lamps and all, and a damaged car loses power, pulls to one side and smokes until the race restarts. Off, looks only or full in the settings.
 - **Traction**: the tyres can only put down as much as their grip and the weight on them allow. Without traction control too much throttle spins the driven wheels and slides the tail out, and you can spin the car.
@@ -99,14 +99,20 @@ Choose one in the garage: left and right change the car, up and down switch betw
 | Car | Drive | Weight | Lap |
 |---|---|---|---|
 | **Race cars** | | | |
+| Ferrari 296 Challenge | rear | 1,300 kg | 2:04.6 |
+| Ligier JS2 R | rear | 960 kg | 2:09.5 |
 | Mercedes C DTM | rear | 1,120 kg | 2:11.4 |
 | Opel Astra V8 DTM | rear | 1,080 kg | 2:13.0 |
 | Mercedes-AMG GT3 | rear | 1,285 kg | 2:13.4 |
+| Xiaomi SU7 Ultra | all four | 2,360 kg | 2:16.5 |
 | Bugatti Veyron Super Sport | all four | 1,838 kg | 2:17.2 |
 | Lamborghini Aventador | all four | 1,650 kg | 2:17.3 |
+| Lamborghini Countach LPI 800-4 | all four | 1,595 kg | 2:17.3 |
 | Maserati GT3 | rear | 1,800 kg | 2:17.4 |
 | Hoonicorn | all four | 1,360 kg | 2:17.6 |
+| Infiniti Q50 BTCC | rear | 1,270 kg | 2:19.0 |
 | BMW M3 GTR | rear | 1,250 kg | 2:19.3 |
+| Pagani Zonda C12 | rear | 1,250 kg | 2:20.0 |
 | Porsche 911 GT3 RS | rear | 1,450 kg | 2:20.2 |
 | Ferrari Enzo | rear | 1,365 kg | 2:20.3 |
 | Ferrari F40 | rear | 1,250 kg | 2:24.6 |
@@ -118,8 +124,13 @@ Choose one in the garage: left and right change the car, up and down switch betw
 | Dodge Charger SRT Hellcat | rear | 2,075 kg | 2:32.4 |
 | Mitsubishi Lancer Evo IX | all four | 1,400 kg | 2:35.2 |
 | Dodge Challenger | rear | 1,700 kg | 2:36.5 |
+| Nissan Skyline GT-R (R34) | all four | 1,560 kg | 2:36.7 |
+| Nissan 350Z (Rachel) | rear | 1,450 kg | 2:38.4 |
+| Porsche 911 Turbo (930) | rear | 1,140 kg | 2:39.5 |
+| Lancia Delta HF Integrale Evo 2 | all four | 1,340 kg | 2:40.8 |
 | Derby Car | rear | 1,550 kg | 2:41.7 |
 | Ford F-150 Raptor R | all four | 2,710 kg | 2:44.4 |
+| BMW M3 (E30) | rear | 1,200 kg | 2:45.1 |
 | Mercedes S 500 | rear | 1,990 kg | 2:46.0 |
 | Mazda MX-5 NA | rear | 960 kg | 2:46.4 |
 | Range Rover Evoque | all four | 1,640 kg | 2:48.9 |
@@ -129,12 +140,14 @@ Choose one in the garage: left and right change the car, up and down switch betw
 | Hyundai Tucson L | front | 1,550 kg | 2:54.5 |
 | Smart Fortwo | rear | 750 kg | 2:56.3 |
 | Opel Zafira | front | 1,450 kg | 2:57.5 |
+| Chevrolet Corvette (1953) | rear | 1,300 kg | 3:06.3 |
+| Bentley Speed Six "Blue Train" | rear | 2,100 kg | 3:11.4 |
 | **Heavy vehicles** | | | |
 | DAF CF 75 | rear | 6,200 kg | 3:07.7 |
 | LCT 3000 Box Van | rear | 3,000 kg | 3:12.5 |
 | Scania City Bus | rear | 9,500 kg | 3:18.4 |
 
-**The bus is not in the repository.** Its model's licence (Sketchfab Standard) does not allow passing it on, so a fresh copy of the game has 43 cars, and the bus appears only once you build it yourself:
+**The bus is not in the repository.** Its model's licence (Sketchfab Standard) does not allow passing it on, so a fresh copy of the game has 43 cars (no bus and no Bentley, below), and the bus appears only once you build it yourself:
 1. Download "Brisbane City Scania L94UB Bus (RHD) [Free]" from Sketchfab (link in the credits) as glTF binary (`.glb`), and put it in a folder of its own, named `brisbane_city_scania_l94ub_bus_rhd_free.glb`.
 2. In the project folder: `python tools/build_cars.py <that folder> scania_bus`, then `python tools/make_liveries.py bus`.
 3. Open the project in Godot once, so it imports the new files.
@@ -155,8 +168,10 @@ The tools in `tools/` make what the game loads from the downloaded models and fr
 | `make_sounds.py` | every other sound: tyres on each ground, wind, kerbs, turbo, gearbox, crashes, crowd, weather, menus. Makes some from nothing and cuts the rest from CC0 recordings it downloads (needs scipy and ffmpeg) |
 | `make_engine_sounds.js` | computes most engines' sound with the simulator (with gjs, or Node: `node --import ./tools/gjs_for_node.mjs tools/make_engine_sounds.js`) |
 | `make_engine_sim_sounds.py`, `engine_sim/record.cpp` | records the newer cars' engines with engine-sim: fetches it, builds a recorder without its window and keeps only the sound (Windows, needs CMake and Visual Studio) |
-| `make_line.py`, `make_line_suzuka.py`, `make_line_spa.py`, `check_line.gd` | the racing lines the computer drivers follow, and a check that they stay on the asphalt |
-| `fix_suzuka.py`, `suzuka_boards.py`, `fix_spa.py`, `spa_boards.py`, `split_track.gd` | prepare the Suzuka and Spa models; cut a circuit into pieces when Godot imports it |
+| `make_ev_sounds.py` | the electric car's sound: motor and gear whine and the inverter's tone, rising with the motor's speed |
+| `make_line.py`, `make_line_suzuka.py`, `make_line_spa.py`, `make_line_monza.py`, `make_line_nurburgring.py`, `check_line.gd` | the racing lines the computer drivers follow, and a check that they stay on the asphalt |
+| `fix_suzuka.py`, `suzuka_boards.py`, `fix_spa.py`, `spa_boards.py`, `clean_tracks.py`, `split_track.gd` | prepare the Suzuka, Spa, Monza and Nürburgring models; cut a circuit into pieces when Godot imports it |
+| `make_redline_park.py` | builds Redline Park, the game's own circuit, and its racing line, from a list of points: road, kerbs, gravel, grass, walls and hills |
 | `measure_laps.gd`, `measure_all.py` | lets the computer drive every car in the dry, wet and snow, for the medal times. `python tools/measure_all.py --godot <godot> --write` does every car, circuit and weather on all cores at once (about half an hour) and writes the times into the game |
 | `measure_brakes.gd` | how hard each car really stops when the computer brakes, dry and wet; with `-- write` it sets `driver_brake` in the car's file where the car stops shorter than its numbers say. Run it for a new car |
 | `off_road.gd` | where the computer drivers leave the road, car by car (`track= look= cars= laps=`) |
@@ -242,7 +257,8 @@ The cars and circuits are other people's models from Sketchfab, under their own 
 - Car: "[FREE] BMW M3 E30" by Martin Trafas, https://sketchfab.com/3d-models/free-bmw-m3-e30-ac3c7013434e403e8faff87948caf422, CC BY 4.0. Changed: size, paint colours, lights
 - Car: "Nissan Skyline R34 GT-R" by Lexyc16, https://sketchfab.com/3d-models/nissan-skyline-r34-gt-r-ff8fb2251dfa4bb9979e7022c5a6666c, CC BY 4.0. Changed: size, paint colours, lights, materials renamed
 - Engine sounds: computed with the engine simulator at https://keir.is/revving by @probabletrain, used with permission (`tools/make_engine_sounds.js`). The exhaust cracks are cut from a recording of it
-- Engine sounds of the F40, Enzo, S65 AMG, Hellcat and Demon, Viper, AMG GT3, Evo IX and Corolla: recorded from "engine-sim" by Ange Yaghi (AngeTheGreat), https://github.com/ange-yaghi/engine-sim, MIT licence, with its engines (Ferrari F136 V8, Ferrari 412 T2 V12, Chevrolet 454, Lexus 1LR-GUE V10, GM LS, Subaru EJ25, Honda B18C). Changed: rev limits moved up to the cars' redlines, the S65's V12 through a milder silencer (`tools/make_engine_sim_sounds.py`)
+- Engine sounds of the F40, Enzo, S65 AMG, Hellcat and Demon, Viper, AMG GT3, Evo IX, Corolla and the cars added with them (Skyline R34, M3 E30, Delta Integrale, Q50 BTCC, 930 Turbo, 296 Challenge, 350Z, JS2 R, Corvette, Bentley, Countach, Zonda): recorded from "engine-sim" by Ange Yaghi (AngeTheGreat), https://github.com/ange-yaghi/engine-sim, MIT licence, with its engines (Ferrari F136 V8, Ferrari 412 T2 V12, Chevrolet 454, Lexus 1LR-GUE V10, GM LS, Subaru EJ25, Honda B18C, Toyota 2JZ, Audi I5, Suzuki Hayabusa, 60° and 90° V6s, BMW M52). Changed: rev limits moved to the cars' redlines, some exhausts swapped (`tools/make_engine_sim_sounds.py`)
+- The Xiaomi's electric drive: made from nothing by `tools/make_ev_sounds.py`
 - Sounds beside the engines: made from nothing by `tools/make_sounds.py` (tyre roar, wind, kerbs, spray, grass, gear whine, turbo, shifts, handbrake, air brakes, menus and signals), or cut from these recordings on freesound.org, all **CC0 1.0** (public domain, credit not required but given):
   - "Car Crash" by squareal, https://freesound.org/s/237375/
   - "Car Crash (with Glass)" by magnuswaker, https://freesound.org/s/592388/
@@ -266,4 +282,7 @@ The cars and circuits are other people's models from Sketchfab, under their own 
 - Track: "Silverstone Circuit 2024 layout" by Dave Love SketchFab, https://sketchfab.com/3d-models/silverstone-circuit-2024-layout-bbaf4b12d5244c76998fd44f771fc0b3, CC BY 4.0
 - Track: "Suzuka Circuit 2001 layout" by Dave Bored SketchFab, https://sketchfab.com/3d-models/suzuka-circuit-2001-layout-0b1085d93dfa4e81aab2c83c26bf185b, CC BY 4.0. Changed: holes in the road filled (`tools/fix_suzuka.py`), sponsor boards repainted with the game's name (`tools/suzuka_boards.py`), trees drawn cut out
 - Track: "Circuit de Spa-Francorchamps 2022 layout" by Dave Love SketchFab, https://sketchfab.com/3d-models/circuit-de-spa-francorchamps-2022-layout-ac681fbf548144498c130c3aa0adeb54, CC BY 4.0. Changed: sponsor boards and flags repainted with the game's name (`tools/spa_boards.py`), trees drawn cut out
+- Track: "Autodromo Nazionale Monza Circuit 2020 layout" by Dave Love SketchFab, https://sketchfab.com/3d-models/autodromo-nazionale-monza-circuit-2020-layout-25ed955115094de382935aa6d1a1e9c6, CC BY 4.0. Changed: two stray boxes taken out of the road (`tools/clean_tracks.py`)
+- Track: "Nürburgring GP 2016 layout" by Dave Love SketchFab, https://sketchfab.com/3d-models/nurburgring-gp-2016-layout-5993aa0140764b4ea23bb285d23aa57e, CC BY 4.0. Changed: a stray box taken out of the road (`tools/clean_tracks.py`)
+- Track: "Redline Park", made for this game by `tools/make_redline_park.py`
 - Font: Saira, SIL Open Font License (fonts/Saira-OFL.txt)
