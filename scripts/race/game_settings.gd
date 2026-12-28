@@ -121,7 +121,12 @@ const CARS: Array[String] = ["res://cars/maserati_gt3.tres", "res://cars/opel_za
 		"res://cars/ferrari_f40.tres", "res://cars/ferrari_enzo.tres",
 		"res://cars/dodge_demon.tres", "res://cars/mercedes_s65.tres", "res://cars/mercedes_amg_gt3.tres",
 		"res://cars/dodge_charger_hellcat.tres", "res://cars/toyota_corolla_runx.tres", "res://cars/bugatti_veyron.tres",
-		"res://cars/mitsubishi_evo9.tres", "res://cars/dodge_viper_patrol.tres", "res://cars/mazda_rx7_veilside.tres"]
+		"res://cars/mitsubishi_evo9.tres", "res://cars/dodge_viper_patrol.tres", "res://cars/mazda_rx7_veilside.tres", "res://cars/xiaomi_su7_ultra.tres", "res://cars/bentley_blue_train.tres",
+		"res://cars/pagani_zonda_c12.tres", "res://cars/ferrari_296_challenge.tres",
+		"res://cars/lamborghini_countach.tres", "res://cars/porsche_930_turbo.tres", "res://cars/ligier_js2_r.tres",
+		"res://cars/infiniti_q50_btcc.tres", "res://cars/chevrolet_corvette_1953.tres",
+		"res://cars/nissan_350z_rachel.tres", "res://cars/lancia_delta_integrale.tres", "res://cars/bmw_m3_e30.tres",
+		"res://cars/nissan_skyline_r34.tres"]
 const BLUR_NAMES := ["Off", "Light", "Strong"]
 const DAMAGE_NAMES := ["Off", "Looks only", "Full"]
 const VIBRATION_NAMES := ["Off", "Light", "Normal", "Strong"]
@@ -359,6 +364,7 @@ static func load_all() -> void:
 	level = clampi(int(cfg.get_value("race", "level", 1)), 0, LEVEL_NAMES.size() - 1)
 	car = stand_in(int(cfg.get_value("car", "model", 0)))
 	car2 = stand_in(int(cfg.get_value("car", "model_p2", car2)), 4)
+	paints.resize(CARS.size())    # cars added later start in their first colour
 	paints[0] = clampi(int(cfg.get_value("car", "paint", 0)), 0, PAINTS.size() - 1)
 	for i in range(1, CARS.size()):
 		paints[i] = clampi(int(cfg.get_value("car", "paint_%d" % i, paints[i])), 0, colours(load(CARS[i])).size() - 1)

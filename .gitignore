@@ -15,3 +15,5 @@ __pycache__/
 /models/cars/scania_bus/
 /liveries/bus_*.webp
 /liveries/bus_*.webp.import
+# The Bentley "Blue Train": the same licence as the bus. Build it locally, see the README
+/models/cars/bentley_blue_train/

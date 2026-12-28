@@ -30,7 +30,33 @@ CARS = {
     "mitsubishi_lancer_evo_ix__www.vecarz.com": ("mitsubishi_evo9", set()),
     "2013_dodge_srt_viper_gts_-_patrol": ("dodge_viper_patrol", set()),
     "1997_veilside_fortune_mazda_rx-7_fd_tokyo_drift": ("mazda_rx7_veilside", set()),
+    "2025_xiaomi_su7_ultra": ("xiaomi_su7_ultra", set()),
+    "vehicle_blue_train_bentley": ("bentley_blue_train", set()),
+    "1999_pagani_zonda_c12": ("pagani_zonda_c12", set()),
+    "ferrari_296_challenge_2024__www.vecarz.com": ("ferrari_296_challenge", set()),
+    "lamborghini_countach_lpi_800-4": ("lamborghini_countach", set()),
+    "porsche_911930_turbo_1975__www.vecarz.com": ("porsche_930_turbo", set()),
+    "ligier_js2_r__www.vecarz.com": ("ligier_js2_r", set()),
+    "infiniti_q50_btcc__www.vecarz.com": ("infiniti_q50_btcc", set()),
+    "1953_chevrolet_corvette": ("chevrolet_corvette_1953", set()),
+    "rachels_nissan_350z_nfs_underground_2": ("nissan_350z_rachel", set()),
+    "free_lancia_delta_hf_integrale_evo_2": ("lancia_delta_integrale", set()),
+    "free_bmw_m3_e30": ("bmw_m3_e30", set()),
+    "nissan_skyline_r34_gt-r": ("nissan_skyline_r34", set()),
 }
+# Models whose material names say nothing (or one name serves several parts): renamed before anything else, so the
+# car's file can find its tyres, paint and lamps. Old name -> new name.
+RENAME = {
+    "lamborghini_countach": {"Material.021_79": "countach_tyre", "Material.021_74": "countach_tyre"},
+    "infiniti_q50_btcc": {"mat_2": "q50_tyre"},
+    "nissan_skyline_r34": {"Material.010": "r34_tyre", "Material.012": "r34_rim", "Material.001": "r34_paint",
+                           "Material.015": "r34_tail", "Material": "r34_head_glass", "Material.006": "r34_glass"},
+}
+# Parts that share a material with the wheels but do not turn with them (the Bentley's spare wheels on its wings):
+# material -> (new material for them, test on where a triangle's middle is, as the model stands before resizing)
+SPLIT = {"bentley_blue_train": ("Wheels", "Wheels_spare", lambda x, y, z: -1.3 < z < 0.5)}
+# Models built with z up: turned this many degrees about the sideways axis first, so they stand on their wheels
+PITCH = {"bentley_blue_train": -90.0}
 # Models that lie along x: turned this many degrees about the upright axis first, so their length runs along z
 TURN = {"mercedes_amg_gt3": 90.0}
 # Real wheelbase in metres, and the tyre material it is measured by
@@ -42,7 +68,12 @@ SIZE = {"bmw_m3_gtr": (2.731, "tireprotector"), "hoonicorn": (2.743, "Tire"), "f
         "mercedes_s65": (2.945, "wMercedesAMG_S63CoupeRewardRecycled_2020_Wheel1A_3D_3DWh_c96cb19"),
         "mercedes_amg_gt3": (2.630, "MI_Mercedes_AMG_GT3_Evo_Tyre_Inst"), "dodge_charger_hellcat": (3.052, "pzero_black"),
         "toyota_corolla_runx": (2.600, "tyre1"), "bugatti_veyron": (2.710, "tire"), "mitsubishi_evo9": (2.625, "tyre_good_year"),
-        "dodge_viper_patrol": (2.510, "Tire"), "mazda_rx7_veilside": (2.425, "ext_tyres")}
+        "dodge_viper_patrol": (2.510, "Tire"), "mazda_rx7_veilside": (2.425, "ext_tyres"),
+        "xiaomi_su7_ultra": (3.000, "tire"), "bentley_blue_train": (3.560, "Wheels"), "pagani_zonda_c12": (2.730, "EXT_Gomme.007"),
+        "ferrari_296_challenge": (2.600, "Wheels_GT3"), "lamborghini_countach": (2.700, "countach_tyre"),
+        "porsche_930_turbo": (2.272, "930_tire"), "ligier_js2_r": (2.480, "TIRE_TREAD"), "infiniti_q50_btcc": (2.850, "q50_tyre"),
+        "chevrolet_corvette_1953": (2.591, "tire"), "nissan_350z_rachel": (2.650, "Nissan_350ZRocketBunnyV2_2003_Wheel1A_3D_3DWheel3A_Material"),
+        "lancia_delta_integrale": (2.480, "Tire"), "bmw_m3_e30": (2.565, "BMW_E30_M3_TIRE"), "nissan_skyline_r34": (2.665, "r34_tyre")}
 
 
 def read(path):
@@ -143,6 +174,38 @@ def own_points(j, blob):
     return bytes(blob)
 
 
+def split(j, blob, material, new_name, test):
+    """Gives the copies of a part that pass `test` (on the middle of each copy, as the model stands before resizing)
+    a material of their own. The Bentley's wheels are one mesh placed six times: four to roll, two spares."""
+    old = next(i for i, m in enumerate(j["materials"]) if m.get("name") == material)
+    j["materials"].append({**j["materials"][old], "name": new_name})
+    new = len(j["materials"]) - 1
+    todo = [(i, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]) for i in j["scenes"][j.get("scene", 0)]["nodes"]]
+    while todo:
+        i, up = todo.pop()
+        node = j["nodes"][i]
+        m = mul(up, local(node))
+        todo += [(c, m) for c in node.get("children", [])]
+        if "mesh" not in node:
+            continue
+        prims = j["meshes"][node["mesh"]]["primitives"]
+        if not any(p.get("material") == old for p in prims):
+            continue
+        lo, hi = None, None
+        for p in prims:
+            a = j["accessors"][p["attributes"]["POSITION"]]
+            for c in (a["min"], a["max"]):
+                w = [m[0] * c[0] + m[4] * c[1] + m[8] * c[2] + m[12], m[1] * c[0] + m[5] * c[1] + m[9] * c[2] + m[13],
+                     m[2] * c[0] + m[6] * c[1] + m[10] * c[2] + m[14]]
+                lo = w if lo is None else [min(lo[k], w[k]) for k in range(3)]
+                hi = w if hi is None else [max(hi[k], w[k]) for k in range(3)]
+        if test(*[(lo[k] + hi[k]) / 2 for k in range(3)]):
+            j["meshes"].append({**j["meshes"][node["mesh"]], "primitives": [
+                {**p, "material": new} if p.get("material") == old else p for p in prims]})
+            node["mesh"] = len(j["meshes"]) - 1
+    return blob
+
+
 def measure(j, blob, material):
     """Wheelbase, track, radius, hub height and the middle between the wheels, as the model has them."""
     pts = list(points(j, blob, material))
@@ -195,6 +258,8 @@ def main(folder, only=()):
         if only and name not in only:
             continue
         j, blob = read(f"{folder}/{source}.glb")
+        for m in j["materials"]:
+            m["name"] = RENAME.get(name, {}).get(m.get("name"), m.get("name"))
         names = [m.get("name") for m in j["materials"]]
         for node in j["nodes"]:
             if "mesh" in node:
@@ -213,6 +278,13 @@ def main(folder, only=()):
         j.pop("skins", None)
         j.pop("animations", None)
         blob = own_points(j, blob)
+        if name in PITCH:
+            a = math.radians(PITCH[name]) / 2
+            scene = j["scenes"][j.get("scene", 0)]
+            j["nodes"].append({"name": "pitch", "rotation": [math.sin(a), 0, 0, math.cos(a)], "children": scene["nodes"]})
+            scene["nodes"] = [len(j["nodes"]) - 1]
+        if name in SPLIT:
+            blob = split(j, blob, *SPLIT[name])
         if name in TURN:
             a = math.radians(TURN[name]) / 2
             scene = j["scenes"][j.get("scene", 0)]

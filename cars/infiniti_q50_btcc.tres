@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="CarSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/car/car_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+label = "Infiniti Q50 BTCC"
+model_path = "res://models/cars/infiniti_q50_btcc/infiniti_q50_btcc.glb"
+lap_seconds = 150.0
+model_yaw_degrees = 180.0
+body_lift = 0.106
+paint_material = "Paint_livery"
+tyre_material = "q50_tyre"
+wheel_materials = Array[String](["mat_3", "mat_4", "mat_8", "mat_9", "q50_tyre"])
+disc_material = "mat_8"
+shadow_materials = Array[String](["Paint_livery", "mat_18", "mat_5"])
+cabin_materials = Array[String](["mat_6", "mat_21", "mat_24", "mat_25", "INT_GLASS"])
+tail_material = "EXT_GLASS_LIGHTS_REAR"
+head_material = "EXT_GLASS_LIGHTS_FRONT"
+exhaust_material = ""
+livery_scale = 1.0
+own_paints = []
+under_shadow_size = Vector2(2.48, 5.42)
+sharp_box = AABB(-1.04, 0.2, -2.46, 2.08, 1.63, 4.92)
+headlight_position = Vector3(0.665, 0.7, -2.261)
+brake_glow = 8.0
+tail_light_position = Vector3(0, 0.75, 2.711)
+roof_offset = Vector3(0, 2.094, 0.2)
+bonnet_offset = Vector3(0, 1.4, -0.886)
+cockpit_offset = Vector3(0.36, 1.31, 0.05)
+wheelbase = 2.850
+track = 1.648
+wheel_radius = 0.330
+axle_height = 0.55
+car_mass = 1270.0
+center_of_mass_offset = Vector3(0, 0.24, -0.05)
+body_rings = Array[Vector3]([Vector3(0.25, 0.915, 2.264), Vector3(0.42, 1.008, 2.461), Vector3(1.099, 1.008, 2.363), Vector3(1.774, 0.686, 1.034)])
+peak_torque = 420.0
+torque_rpm = Array[float]([1500, 3000, 4500, 5500, 6500, 7200, 7500])
+torque_share = Array[float]([0.6, 0.95, 1, 1, 0.92, 0.8, 0])
+idle_rpm = 1000.0
+redline_rpm = 7200.0
+upshift_rpm = 7000.0
+downshift_rpm = 3500.0
+kickdown_rpm = 1500.0
+launch_rpm = 4500.0
+gear_ratios = Array[float]([2.6, 1.95, 1.58, 1.33, 1.15, 1])
+final_drive = 3.9
+shift_time = 0.12
+corner_accel = 16.5
+front_grip = 2.05
+rear_grip = 2.05
+suspension_stiffness = 70.0
+roll_influence = 0.12
+downforce = 0.45
+downforce_rear = 0.25
+drag = 0.4
+air_damping = 0.0
+sound_set = "mitsubishi_evo9"
+driver_brake = 3.2
+race_class = "race"
+head_picture = false
+tail_picture_material = ""
+split_ends = Array[String]([])
+has_livery = true
+finishes = {}
+four_wheel_drive = false
+front_wheel_drive = false
+sound_volume = 1
+turbo = 0.9
+crackle = true
+brake_accel = 4.6
+max_steer = 0.5
+

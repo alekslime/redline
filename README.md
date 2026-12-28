@@ -134,12 +134,14 @@ Choose one in the garage: left and right change the car, up and down switch betw
 | LCT 3000 Box Van | rear | 3,000 kg | 3:12.5 |
 | Scania City Bus | rear | 9,500 kg | 3:18.4 |
 
-**The bus is not in the repository.** Its model's licence (Sketchfab Standard) does not allow passing it on, so a fresh copy of the game has 31 cars, and the bus appears only once you build it yourself:
+**The bus is not in the repository.** Its model's licence (Sketchfab Standard) does not allow passing it on, so a fresh copy of the game has 43 cars, and the bus appears only once you build it yourself:
 1. Download "Brisbane City Scania L94UB Bus (RHD) [Free]" from Sketchfab (link in the credits) as glTF binary (`.glb`), and put it in a folder of its own, named `brisbane_city_scania_l94ub_bus_rhd_free.glb`.
 2. In the project folder: `python tools/build_cars.py <that folder> scania_bus`, then `python tools/make_liveries.py bus`.
 3. Open the project in Godot once, so it imports the new files.
 
 `models/cars/scania_bus/` and `liveries/bus_*.webp` are in `.gitignore`, so they stay on your computer. Online, a player without the bus sees one who drives it in the lorry.
+
+**The Bentley "Blue Train" is not in the repository either**, for the same reason. Download "Vehicle "Blue Train" Bentley" from Sketchfab (link in the credits) as `.glb` into a folder of its own, named `vehicle_blue_train_bentley.glb`, then run `python tools/prepare_cars.py <that folder> bentley_blue_train` and open the project in Godot once. `models/cars/bentley_blue_train/` is in `.gitignore`.
 
 On the race screen opponents drive your car, cars of your class, or all cars.
 
@@ -226,6 +228,19 @@ The cars and circuits are other people's models from Sketchfab, under their own 
 - Car: "Mitsubishi Lancer Evo IX | www.vecarz.com" by vecarz, https://sketchfab.com/3d-models/mitsubishi-lancer-evo-ix-wwwvecarzcom-a2b8c329bb76426ab0081f77ba852c0f, **CC BY-NC 4.0: not for commercial use**. Changed: paint colours, lights
 - Car: "2013 Dodge SRT Viper GTS - Patrol" by Ddiaz Design, https://sketchfab.com/3d-models/2013-dodge-srt-viper-gts-patrol-5038af7f107d48258156de1c70476269, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: size, paint colours, lights
 - Car: "1997 VeilSide Fortune Mazda RX-7 FD Tokyo Drift" by VTDAT23, https://sketchfab.com/3d-models/1997-veilside-fortune-mazda-rx-7-fd-tokyo-drift-25c8f83edab0404db891436c537d7087, CC BY 4.0. Changed: size, paint colours, lights
+- Car: "2025 Xiaomi SU7 Ultra" by Ddiaz Design, https://sketchfab.com/3d-models/2025-xiaomi-su7-ultra-5fd4113db0a846a4884f575de60b298e, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: size, paint colours, lights
+- Car: "Vehicle "Blue Train" Bentley" by Anton Sereda, https://sketchfab.com/3d-models/vehicle-blue-train-bentley-dccbd60ca5954cc09040f0554d9212cc, **Sketchfab Standard licence**: it may be used in a game, but the model itself may not be passed on, so it is kept out of the repository. Changed: size, turned upright, spare wheels made separate parts, paint colours
+- Car: "1999 Pagani Zonda C12" by Dave Love (Tyler_Dave), https://sketchfab.com/3d-models/1999-pagani-zonda-c12-f43e61098c4646d9941be59729ac6fa8, CC BY 4.0. Changed: paint colours, lights
+- Car: "Ferrari 296 Challenge 2024 | www.vecarz.com" by vecarz, https://sketchfab.com/3d-models/ferrari-296-challenge-2024-wwwvecarzcom-e8b773361bc2473d8160a77c611b4620, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: size, lights
+- Car: "Lamborghini Countach LPI 800-4" by VTX, https://sketchfab.com/3d-models/lamborghini-countach-lpi-800-4-c2e38c488f02448e91bdf2c507ecf78a, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: size, paint colours, lights, tyre materials renamed
+- Car: "Porsche 911(930) Turbo 1975 | www.vecarz.com" by vecarz, https://sketchfab.com/3d-models/porsche-911930-turbo-1975-wwwvecarzcom-1b576d8b56e445fe8595e1b3fc07bcfe, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: size, paint colours, lights
+- Car: "Ligier JS2 R | www.vecarz.com" by vecarz, https://sketchfab.com/3d-models/ligier-js2-r-wwwvecarzcom-68e8c9eab9734b76beabc452ac7d27b1, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: size, lights
+- Car: "Infiniti Q50 BTCC | www.vecarz.com" by vecarz, https://sketchfab.com/3d-models/infiniti-q50-btcc-wwwvecarzcom-7e452d1dfcce4593b84aad33acae18bf, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: size, lights, tyre material renamed
+- Car: "1953 Chevrolet Corvette" by OUTPISTON, https://sketchfab.com/3d-models/1953-chevrolet-corvette-917e837a6af34d379b037b77c960c73c, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: paint colours, lights
+- Car: "Rachel's Nissan 350z NFS Underground 2" by Ddiaz Design, https://sketchfab.com/3d-models/rachels-nissan-350z-nfs-underground-2-5b41f9a218624deaa1202efb6ff5a779, **CC BY-NC-SA 4.0: not for commercial use**, and changed versions keep this licence. Changed: size, lights
+- Car: "FREE Lancia Delta HF Integrale evo 2" by TARANTULA, https://sketchfab.com/3d-models/free-lancia-delta-hf-integrale-evo-2-85614131e0dc4613a948472aaa935fc7, CC BY 4.0. Changed: paint colours, lights
+- Car: "[FREE] BMW M3 E30" by Martin Trafas, https://sketchfab.com/3d-models/free-bmw-m3-e30-ac3c7013434e403e8faff87948caf422, CC BY 4.0. Changed: size, paint colours, lights
+- Car: "Nissan Skyline R34 GT-R" by Lexyc16, https://sketchfab.com/3d-models/nissan-skyline-r34-gt-r-ff8fb2251dfa4bb9979e7022c5a6666c, CC BY 4.0. Changed: size, paint colours, lights, materials renamed
 - Engine sounds: computed with the engine simulator at https://keir.is/revving by @probabletrain, used with permission (`tools/make_engine_sounds.js`). The exhaust cracks are cut from a recording of it
 - Engine sounds of the F40, Enzo, S65 AMG, Hellcat and Demon, Viper, AMG GT3, Evo IX and Corolla: recorded from "engine-sim" by Ange Yaghi (AngeTheGreat), https://github.com/ange-yaghi/engine-sim, MIT licence, with its engines (Ferrari F136 V8, Ferrari 412 T2 V12, Chevrolet 454, Lexus 1LR-GUE V10, GM LS, Subaru EJ25, Honda B18C). Changed: rev limits moved up to the cars' redlines, the S65's V12 through a milder silencer (`tools/make_engine_sim_sounds.py`)
 - Sounds beside the engines: made from nothing by `tools/make_sounds.py` (tyre roar, wind, kerbs, spray, grass, gear whine, turbo, shifts, handbrake, air brakes, menus and signals), or cut from these recordings on freesound.org, all **CC0 1.0** (public domain, credit not required but given):
