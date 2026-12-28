@@ -7,6 +7,14 @@ extends Node3D
 @export var gate_spacing := 400.0         ## metres between timing gates (the lap counts only if all are passed)
 @export var gate_half_width := 45.0       ## how far either side of the line a gate counts
 @export var fall_limit := 8.0            ## metres below the lowest road point before the car is put back
+@export_group("Fence")
+## An unseen wall all the way round, so no car ever leaves the circuit, however fast it hits a barrier or wherever
+## the model has a hole: just behind the real barriers, or out at the edge of the run-off where there are none.
+@export var fence_enabled := true
+@export var fence_furthest := 60.0        ## metres from the racing line at most
+@export var fence_height := 14.0          ## metres above the ground, or less where a bridge passes over it
+@export var fence_thickness := 2.5        ## thick, so a car at 300 km/h cannot pass through between two steps
+@export_group("")
 
 ## Which surface each material is, and which are solid. Kept in a script that needs nothing else, as
 ## tools/split_track.gd reads it while the model is imported, when the rest of the game may not load.
@@ -95,6 +103,7 @@ var _ground: Array[ShaderMaterial] = []
 var _wet := {}                         # material -> its dry roughness
 var _windows: Array[BaseMaterial3D] = []
 var _leaves: Array[BaseMaterial3D] = []
+var _fence: StaticBody3D
 
 
 func _ready() -> void:
@@ -113,6 +122,9 @@ func _ready() -> void:
 func ground_ready() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	if fence_enabled and _fence == null and _solid_count > 0:
+		_build_fence()
+		await get_tree().physics_frame
 
 
 func _load_model() -> void:
@@ -144,6 +156,9 @@ func _load_model() -> void:
 		var body := StaticBody3D.new()
 		var cs := CollisionShape3D.new()
 		cs.shape = whole.get_meta(&"solid")
+		# Solid from both sides: a car that gets behind a thin barrier, or under the ground, cannot slip through it
+		if cs.shape is ConcavePolygonShape3D:
+			(cs.shape as ConcavePolygonShape3D).backface_collision = true
 		body.add_child(cs)
 		for key in FEEL:
 			if mname.begins_with(key):
@@ -154,6 +169,167 @@ func _load_model() -> void:
 	if _solid_count == 0:
 		push_error("%s has no collision: the import step (tools/split_track.gd) failed. Import it again." \
 				% spec.model_path)
+
+
+## The unseen fence (see fence_enabled). For every point of the racing line and each side it looks for the first real
+## barrier; with none it goes out to fence_furthest, but never past halfway to another part of the circuit, so two
+## parts of the track side by side get their fence between them. Where the road of another part is that close (the
+## inside of a hairpin) there is none: driving onto the circuit is no escape. A short gap in a barrier is closed in a
+## straight line from one end to the other. Bridges: only parts at about the same height count, and the fence is
+## low enough for the road above.
+func _build_fence() -> void:
+	var mat := PhysicsMaterial.new()
+	mat.friction = 0.25          # a car slides along it instead of being caught and flipped
+	mat.bounce = 0.0
+	_fence = StaticBody3D.new()
+	_fence.name = "Fence"
+	_fence.physics_material_override = mat
+	var plan := _plan_fence()
+	for k in range(0, plan.size(), 11):
+		_fence_piece(Vector3(plan[k], plan[k + 1], plan[k + 2]), plan[k + 3], Vector3(plan[k + 4], plan[k + 5], plan[k + 6]),
+				plan[k + 7], Vector3(plan[k + 8], plan[k + 9], plan[k + 10]))
+	add_child(_fence)       # only now: a body in the world rebuilds itself for every shape added to it
+
+
+## The fence's pieces, 11 numbers each: from (x, y, z), its ground, to (x, y, z), its ground, outward (x, y, z).
+func _plan_fence() -> PackedFloat32Array:
+	var n := _line.size()
+	var space := get_world_3d().direct_space_state
+	var cell := 60.0
+	var grid := {}
+	for j in n:
+		grid.get_or_add(Vector2i(floori(_line[j].x / cell), floori(_line[j].z / cell)), PackedInt32Array()).append(j)
+	var plan := PackedFloat32Array()
+	for side: float in [-1.0, 1.0]:
+		var dist := PackedFloat32Array()
+		dist.resize(n)
+		var walled := PackedByteArray()
+		walled.resize(n)
+		var outs := PackedVector3Array()
+		outs.resize(n)
+		for i in n:
+			var p := _line[i]
+			var out := _tangent(i).cross(Vector3.UP).normalized() * side
+			outs[i] = out
+			var road := _room[i].y if side > 0.0 else _room[i].x
+			# Halfway to the nearest other part of the circuit, along this direction
+			var reach := fence_furthest
+			var c := Vector2i(floori(p.x / cell), floori(p.z / cell))
+			for gx in range(c.x - 2, c.x + 3):
+				for gz in range(c.y - 2, c.y + 3):
+					var near: PackedInt32Array = grid.get(Vector2i(gx, gz), PackedInt32Array())
+					for j in near:
+						var apart := absi(i - j)
+						if mini(apart, n - apart) < 8:
+							continue
+						var q := _line[j]
+						if absf(q.y - p.y) > 4.5:
+							continue
+						var dx := q.x - p.x
+						var dz := q.z - p.z
+						var toward := dx * out.x + dz * out.z
+						if toward > 0.01:
+							reach = minf(reach, (dx * dx + dz * dz) / (2.0 * toward))
+			var wall := _first_barrier(space, p, out, road, reach + 1.0)
+			if wall < INF:
+				dist[i] = wall + 0.3
+				walled[i] = 1
+			elif reach >= road + 1.5:
+				dist[i] = reach
+			else:
+				dist[i] = -1.0           # the inside of a hairpin: no fence here
+		# Close short gaps in a barrier: a point that sees through one, between two that see the barrier
+		for i in n:
+			if walled[i] == 1 or dist[i] < 0.0:
+				continue
+			for gap in range(1, 6):
+				var a := posmod(i - gap, n)
+				var found := false
+				for gap2 in range(1, 7 - gap):
+					var b := posmod(i + gap2, n)
+					if walled[a] == 1 and walled[b] == 1:
+						var t := float(gap) / float(gap + gap2)
+						dist[i] = minf(dist[i], lerpf(dist[a], dist[b], t))
+						found = true
+						break
+				if found:
+					break
+		var spots := PackedVector3Array()
+		spots.resize(n)
+		for i in n:
+			if dist[i] < 0.0:
+				continue
+			var spot := _line[i] + outs[i] * dist[i]
+			spot.y = _ground_near(space, spot, _line[i].y)
+			spots[i] = spot
+		for i in n:
+			var j := (i + 1) % n
+			if dist[i] < 0.0 or dist[j] < 0.0:
+				continue
+			var out := (outs[i] + outs[j]).normalized()
+			plan.append_array([spots[i].x, spots[i].y, spots[i].z, spots[i].y, spots[j].x, spots[j].y, spots[j].z, spots[j].y,
+					out.x, out.y, out.z])
+	return plan
+
+
+## Metres along `out` from the racing line point `p` to the first real barrier past the white line (`road` metres
+## away), INF if there is none before `furthest`.
+func _first_barrier(space: PhysicsDirectSpaceState3D, p: Vector3, out: Vector3, road: float, furthest: float) -> float:
+	var gone := 0.0
+	var at := p
+	for attempt in 6:
+		var y := _ground_near(space, at, at.y) + 0.7
+		var start := Vector3(at.x, y, at.z)
+		var q := PhysicsRayQueryParameters3D.create(start, start + out * (furthest - gone))
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			return INF
+		var d := Vector2(hit.position.x - p.x, hit.position.z - p.z).length()
+		var body := hit.collider as StaticBody3D
+		if body and absf((hit.normal as Vector3).y) <= 0.6 and not body.has_meta(&"feel") and d > road - 0.3:
+			return d
+		gone = d + 0.5           # rising ground, something on the road, or not part of the circuit: go on past it
+		if gone >= furthest:
+			return INF
+		at = p + out * gone
+		at.y = hit.position.y
+	return INF
+
+
+## The height of the ground just below `pos` (not a bridge high above it), or `fallback`.
+func _ground_near(space: PhysicsDirectSpaceState3D, pos: Vector3, fallback: float) -> float:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(pos.x, fallback + 4.0, pos.z), Vector3(pos.x, fallback - 30.0, pos.z))
+	var hit := space.intersect_ray(q)
+	return hit.position.y if not hit.is_empty() else fallback
+
+
+## Metres of free air above the ground at `at`, less a little: a bridge over it keeps the fence below its deck.
+func _headroom(at: Vector3, ground: float) -> float:
+	var space := get_world_3d().direct_space_state
+	var from := Vector3(at.x, ground + 0.5, at.z)
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.UP * fence_height)
+	q.hit_back_faces = false        # from inside a barrier, its own top is no bridge
+	var hit := space.intersect_ray(q)
+	return fence_height if hit.is_empty() else maxf(2.5, hit.position.y - ground - 1.5)
+
+
+## One stretch of the fence, from a to b on the ground, standing on the outside of the line between them.
+func _fence_piece(a: Vector3, ga: float, b: Vector3, gb: float, out: Vector3) -> void:
+	var flat := Vector3(b.x - a.x, 0.0, b.z - a.z)
+	var length := flat.length()
+	if length < 0.05:
+		return
+	var along_dir := flat / length
+	var across := along_dir.cross(Vector3.UP)
+	var low := minf(ga, gb) - 2.0
+	var high := maxf(ga, gb) + minf(fence_height, minf(_headroom(a, ga), _headroom(b, gb)))
+	var box := BoxShape3D.new()
+	box.size = Vector3(length + fence_thickness, high - low, fence_thickness)    # longer: no gap at the joints
+	var cs := CollisionShape3D.new()
+	cs.shape = box
+	var mid := (a + b) * 0.5 + out * fence_thickness * 0.5     # all of it outside the line, none on the road side
+	cs.transform = Transform3D(Basis(along_dir, Vector3.UP, -across), Vector3(mid.x, (low + high) * 0.5, mid.z))
+	_fence.add_child(cs)
 
 
 ## Gives the ground its own shader and sharpens every other texture seen at a low angle.
