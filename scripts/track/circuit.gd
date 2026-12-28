@@ -525,7 +525,33 @@ func along(metres: float) -> Transform3D:
 
 ## Where the car of grid position `slot` stands (0 = pole, on the left), two by two behind the line.
 func grid_slot(slot: int) -> Transform3D:
-	return along(-GRID_FIRST - slot * GRID_STEP).translated_local(Vector3(-3.6 if slot % 2 == 0 else 3.6, 0.0, 0.0))
+	var at := along(-GRID_FIRST - slot * GRID_STEP)
+	# Both columns stay on hard road: at the Nürburgring the grass starts 2.5 m right of the middle, and a bus put
+	# there could not pull away. Where the road is wide, they stand 3.6 m each side of the middle as always.
+	var left := _hard_reach(at, -1.0)
+	var right := _hard_reach(at, 1.0)
+	if left + right < 4.0:
+		return at.translated_local(Vector3(-3.6 if slot % 2 == 0 else 3.6, 0.0, 0.0))
+	var centre := (right - left) * 0.5
+	var half := minf(3.6, (left + right) * 0.5 - 1.4)
+	return at.translated_local(Vector3(centre + (-half if slot % 2 == 0 else half), 0.0, 0.0))
+
+
+## Metres of hard road (a surface with a hard FEEL) from `at` sideways, 6 at most.
+func _hard_reach(at: Transform3D, side: float) -> float:
+	var space := get_world_3d().direct_space_state
+	var d := 0.0
+	while d < 6.0:
+		var p := at.origin + at.basis.x * side * (d + 0.5)
+		var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 3.0, p + Vector3.DOWN * 6.0)
+		var hit := space.intersect_ray(q)
+		while not hit.is_empty() and not hit.collider is StaticBody3D:      # a car already on the grid
+			q.exclude = q.exclude + [hit.rid]
+			hit = space.intersect_ray(q)
+		if hit.is_empty() or not (hit.collider as Object).get_meta(&"feel", {}).get("hard", false):
+			return d
+		d += 0.5
+	return 6.0
 
 
 func ground_y(pos: Vector3, fallback: float) -> float:
