@@ -204,16 +204,37 @@ func _bring(i: int) -> bool:
 			todo.append(spec)
 	if not todo.is_empty():
 		_set_loading(true)
-		var task := CarParts.prepare_now(todo)
-		while not CarParts.is_done(task):
+		var tasks := todo.map(func(spec: CarSpec) -> int: return CarParts.prepare_now(spec))
+		while not tasks.all(func(t: int) -> bool: return CarParts.is_done(t)):
 			await get_tree().process_frame
-		CarParts.busy()                          # lets the finished task go
+		CarParts.busy()                          # lets the finished tasks go
 		if not is_visible_in_tree() or _shown != i:
 			return false
 	if _loading:
 		_set_loading(false)
 	_preview(i)
+	_prepare_beside(i)
 	return true
+
+
+## The cars left and right of car i get ready too, one after the other, while it is looked at: most often one of them
+## comes next. Not more: every car ready holds its textures in the graphics card's memory.
+func _prepare_beside(i: int) -> void:
+	var cars := _class_cars(_class)
+	var k := cars.find(i)
+	if k < 0 or cars.size() < 2:
+		return
+	for j: int in [cars[(k + 1) % cars.size()], cars[k - 1]]:
+		await get_tree().create_timer(0.4).timeout        # the car on the stage first
+		if not is_visible_in_tree() or _stage != i:
+			return
+		var spec := load(GameSettings.CARS[j]) as CarSpec
+		if CarParts.prepared(spec):
+			continue
+		var task := CarParts.prepare_now(spec)
+		while not CarParts.is_done(task):
+			await get_tree().process_frame
+		CarParts.busy()
 
 
 func _set_loading(on: bool) -> void:

@@ -20,6 +20,7 @@ static var _task := -1                          # the warm-up on WorkerThreadPoo
 static var _stopping := false                   # the game is closing: the warm-up ends after the car it is on
 static var _quiet_from := 0                     # msec: prepare() waits until then (see hold())
 static var _asked: Array[int] = []              # prepare_now() tasks
+static var _preparing := {}                     # car file -> its prepare_now() task, while it runs
 static var _garage_until := 0                   # msec: work in the background waits until then (see in_garage())
 static var _after_garage: Array = []            # [weak reference to who asked, work to start]
 
@@ -135,13 +136,17 @@ static func prepared(spec: CarSpec) -> bool:
 	return _cached(_hung, spec.resource_path) != null and ResourceLoader.has_cached(spec.model_path)
 
 
-## Prepares these cars on another thread at once, for the car selection: is_done(task) says when.
-static func prepare_now(specs: Array[CarSpec]) -> int:
+## Prepares this car on another thread at once, for the car selection: is_done(task) says when. Asked again while
+## it is still being prepared (the car selection prepares the cars beside the one looked at), it is the same task.
+static func prepare_now(spec: CarSpec) -> int:
+	var running: int = _preparing.get(spec.resource_path, -1)
+	if running >= 0 and not is_done(running):
+		return running
 	var task := WorkerThreadPool.add_task(func() -> void:
-		for spec in specs:
-			if not _stopping:
-				prepare(spec, false), false, "prepare a car")
+		if not _stopping:
+			prepare(spec, false), false, "prepare a car")
 	_asked.append(task)
+	_preparing[spec.resource_path] = task
 	return task
 
 
