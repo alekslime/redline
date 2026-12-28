@@ -112,6 +112,12 @@ const TIMES := {
 		"dodge_viper_patrol": {dry = 170.6, wet = 197.1, snow = 223.6},
 		"mazda_rx7_veilside": {dry = 178.1, wet = 203.1, snow = 233.3},
 	},
+	"monza": {
+	},
+	"nurburgring": {
+	},
+	"redline_park": {
+	},
 }
 
 

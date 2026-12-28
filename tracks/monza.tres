@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="TrackSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/track/track_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+label = "Monza"
+model_path = "res://models/tracks/monza/monza.glb"
+line_path = "res://tracks/monza_line.gd"
+records = "monza"
+cards = "res://ui/monza_look_%d.webp"
+ray_height = 5.0

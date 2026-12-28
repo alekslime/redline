@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="TrackSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/track/track_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+label = "Redline Park"
+model_path = "res://models/tracks/redline_park/redline_park.glb"
+line_path = "res://tracks/redline_park_line.gd"
+records = "redline_park"
+cards = "res://ui/redline_park_look_%d.webp"
+ray_height = 5.0

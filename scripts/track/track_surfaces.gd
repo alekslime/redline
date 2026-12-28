@@ -27,6 +27,15 @@ const ALIASES := {
 	"kerb_new.001": "curb", "curb_b.001": "curb",
 	"walls.001": "walls2", "concrete-barrie-raw.001": "walls2", "concrete-barrie-red.001": "walls2",
 	"jersey.001": "jersey", "barriers.001": "barriers1", "grails.001": "barriers1",
+	# Monza. top_new is the wide ground round the circuit, top_b the ground inside it.
+	"apsh-shader-norm.005": "asphalt", "apsh-shader2.005": "asphalt", "apsh-shader-scuro.005": "asphalt",
+	"asph-pitlane.005": "asph_pitlane", "grass-shader.005": "grass", "grs_brd.005": "grass_nm",
+	"top_new.005": "top2", "top_b.005": "top2", "sand.005": "sand", "whiteline.005": "paint",
+	"curb-nm.005": "curb", "curb-shader.005": "curb", "walls.005": "walls2", "wall2.005": "walls2", "tyres.003": "tyreswall", "serraglio.003": "paint",
+	# Nürburgring: only numbered, found from the pictures. 6121 is the paved run-off, 6921 the ground round it all.
+	"object6521mtl.002": "asphalt", "object3821mtl.002": "asphalt", "object6121mtl.002": "asph_pitlane",
+	"object6321mtl.002": "curb", "object821mtl.002": "sand", "object921mtl": "grass", "object4231mtl.002": "grass_nm",
+	"object6921mtl.002": "top2", "object1921mtl.002": "paint", "object4621mtl.001": "grass_nm", "object2521mtl.002": "tyreswall", "object3521mtl.002": "barriers1", "object5721mtl.002": "walls2",
 }
 
 ## The name circuit.gd's tables know a material by.
