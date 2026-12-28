@@ -42,30 +42,7 @@ ENGINES = {
     "mitsubishi_evo9": {"engine": ("atg-video-2/01_subaru_ej25_eh.mr", "subaru_ej25"),           # a rally car's four
                         "swap": {"rev_limit: 6800 * units.rpm": "rev_limit: 7500 * units.rpm"}},
     "toyota_corolla_runx": {"engine": ("atg-video-1/05_honda_vtec.mr", "honda_vtec_i4")},        # a high-revving four
-    # The Skyline's twin-turbo straight six, by Toyota's straight six
-    "nissan_skyline_r34": {"engine": ("atg-video-2/03_2jz.mr", "t2jz"),
-                           "swap": {"rev_limit: 7500 * units.rpm": "rev_limit: 7900 * units.rpm"}},
-    "bmw_m3_e30": {"engine": ("atg-video-1/05_honda_vtec.mr", "honda_vtec_i4")},                 # a four that loves to rev
-    "lancia_delta_integrale": {"engine": ("atg-video-1/07_audi_i5.mr", "audi_i5_2_2L")},          # a rally car's turbo five
-    # A touring car's two-litre four: a motorcycle four, through a race exhaust, its limiter at the car's redline
-    "infiniti_q50_btcc": {"engine": ("atg-video-1/04_hayabusa.mr", "hayabusa_i4"),
-                          "swap": {"rev_limit: 11500 * units.rpm": "rev_limit: 7600 * units.rpm"}},
-    "porsche_930_turbo": {"engine": ("atg-video-2/02_subaru_ej25_uh.mr", "subaru_ej25")},        # a flat engine's beat
-    # A race V6, revving past the road engine's limiter, through an open exhaust
-    "ferrari_296_challenge": {"engine": ("atg-video-2/04_60_degree_v6.mr", "v6_60"),
-                              "swap": {"rev_limit: 5600 * units.rpm": "rev_limit: 8400 * units.rpm",
-                                       "ir_lib.mild_exhaust_0_reverb": "ir_lib.minimal_muffling_01"}},
-    "nissan_350z_rachel": {"engine": ("atg-video-2/06_even_fire_v6.mr", "even_fire_v6_90"),     # Nissan's V6
-                           "swap": {"rev_limit: 5600 * units.rpm": "rev_limit: 7000 * units.rpm"}},
-    "ligier_js2_r": {"engine": ("atg-video-2/04_60_degree_v6.mr", "v6_60"),                     # Ford's V6, raced
-                     "swap": {"rev_limit: 5600 * units.rpm": "rev_limit: 7700 * units.rpm"}},
-    "chevrolet_corvette_1953": {"engine": ("bmw/M52B28.mr", "M52B28")},                          # a straight six, held low
-    "bentley_blue_train": {"engine": ("bmw/M52B28.mr", "M52B28")},                               # a big, slow straight six
-    # A V12; recorded up to 8200 rpm like the Enzo: from full throttle at 8500 the simulation runs away
-    "lamborghini_countach": {"engine": ("atg-video-2/12_ferrari_412_t2.mr", "ferrari_412_t2_v12"), "top": 8200},
-    # The Zonda's V12, a little more muffled than Ferrari's race engine
-    "pagani_zonda_c12": {"engine": ("atg-video-2/12_ferrari_412_t2.mr", "ferrari_412_t2_v12"),
-                         "swap": {"ir_lib.minimal_muffling_01": "ir_lib.mild_exhaust_0"}},
+    # The cars added later are made by tools/make_engine_sounds.js now, with the first cars' polish
 }
 
 # How loud the game's other engines are (RMS of 16-bit samples): with throttle, without, idling and an opponent's

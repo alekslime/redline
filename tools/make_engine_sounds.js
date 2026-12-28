@@ -44,6 +44,20 @@ const ENGINES = {
 	daf_cf: {base: "Kenworth W900"},
 	lct_3000: {base: "Ram 2500", sound: {pops: 0, popBang: 0}},
 	scania_bus: {base: "Scania R730", muffler: 0.6, sound: {pops: 0, popBang: 0}},
+	// The cars added later
+	nissan_skyline_r34: {base: "Nissan Skyline GT-R R34"},
+	lancia_delta_integrale: {base: "Lancia Delta Integrale Group A", muffler: 0.3, sound: {pops: 0.6}},
+	pagani_zonda_c12: {base: "McLaren F1 (BMW", muffler: 0.15, sound: {pops: 0.5}},
+	lamborghini_countach: {base: "Lamborghini Aventador", muffler: 0.15, tailLength: 1.3, sound: {pops: 0.6}},
+	// A race V6 with twin turbos, as it sounds in Formula 1, at the road car's own speeds
+	ferrari_296_challenge: {base: "Formula 1 2026 V6", gearbox: "seq", sound: {pops: 0.5, gearWhine: 0.4, mguk: 0}},
+	ligier_js2_r: {base: "Alfa Romeo 156 GTA", gearbox: "seq", muffler: 0.1, sound: {pops: 0.5, gearWhine: 0.4}},
+	nissan_350z_rachel: {base: "Jaguar F-Type V6 S", muffler: 0.25, sound: {induction: "na", pops: 0.5}},
+	infiniti_q50_btcc: {base: "Volkswagen Golf GTI Mk5", gearbox: "seq", muffler: 0.08, sound: {pops: 0.6, gearWhine: 0.6, bov: "vent"}},
+	porsche_930_turbo: {base: "Porsche 911 Carrera (993", sound: {induction: "turbo", boost: 1.0, lag: 0.85, whine: 0.35, bov: "vent", pops: 0.5}},
+	bmw_m3_e30: {base: "Ford Escort Mk2 RS1800", muffler: 0.35, sound: {pops: 0.4}},
+	chevrolet_corvette_1953: {base: "Toyota Supra MkIV", muffler: 0.6, sound: {induction: "na", idleRough: 1.4, pops: 0, popBang: 0}},
+	bentley_blue_train: {base: "Rolls-Royce Merlin V12", muffler: 0.55, sound: {pops: 0.15, popBang: 0}},
 };
 
 /// The numbers of the car itself, with the defaults of car_spec.gd where its file says nothing.
@@ -184,10 +198,29 @@ function loop(e, rpm, throttle) {
 	return {sides, rpm: cycles * 120 * RATE / n};
 }
 
+/// A gear change. With some engines the site's exhaust pops turn the sound into NaN in the middle of one (saved, that
+/// is silence): tried again from a slightly different speed, then without the pops (the game adds real ones itself).
+function shift(e, gear, to, rpm) {
+	for (let attempt = 0; attempt < 8; attempt++) {
+		const made = shiftOnce(e, gear, to, rpm * (1 - 0.012 * (attempt % 4)), attempt < 4);
+		const [l] = made.sides;
+		let sum = 0, broken = false;
+		for (let i = 0; i < l.length; i++) {
+			if (!Number.isFinite(l[i])) { broken = true; break; }
+			sum += l[i] * l[i];
+		}
+		if (!broken && Math.sqrt(sum / l.length) > 0.03)
+			return made;
+		if (attempt === 3)
+			print(`  ${gear}->${to} at ${Math.round(rpm)}: its pops break the sound; made without them`);
+	}
+	throw new Error(`the change ${gear}->${to} never sounds`);
+}
+
 /// A gear change as the page does it: throttle closed and clutch open, then the clutch bites and the throttle returns.
 /// Down a gear the engine is first brought up to the speed it will need.
-function shift(e, gear, to, rpm) {
-	const m = new Engine(e, true), up = to > gear;
+function shiftOnce(e, gear, to, rpm, pops) {
+	const m = new Engine(e, pops), up = to > gear;
 	const box = page.ok(e), ratio = g => e.gears[g - 1] * e.finalDrive;
 	const start = rpm * (up ? 0.94 : 1.03) * Math.PI / 30;
 	m.set({gear, clutch: 1, throttle: up ? 1 : 0, brake: up ? 0 : 0.3});
