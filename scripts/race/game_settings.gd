@@ -359,6 +359,11 @@ static func load_all() -> void:
 	resolution = int(cfg.get_value("video", "resolution", 100))
 	if not resolution in RESOLUTIONS:
 		resolution = 100
+	if not cfg.has_section_key("video", "quality") and weak_graphics():
+		# The first start on a graphics chip built into the processor: what runs smoothly there. Settings can change it.
+		quality = 0
+		resolution = 80
+		msaa = 0
 	race_length = clampi(int(cfg.get_value("race", "length", 2)), 0, LAP_CHOICES.size() - 1)
 	rivals = clampi(int(cfg.get_value("race", "rivals", 3)), 0, RIVAL_CHOICES.size() - 1)
 	opponents = clampi(int(cfg.get_value("race", "opponents", 0)), 0, FIELD_NAMES.size() - 1)
@@ -498,6 +503,11 @@ static func _pad_events(name: String, device: int) -> Array[InputEvent]:
 
 
 ## The menus answer to A (choose), B and Start (back, pause); Godot gives them only the d-pad and stick.
+## A graphics chip built into the processor (most cheap laptops), not a graphics card of its own.
+static func weak_graphics() -> bool:
+	return RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
+
+
 static func _menu_pad() -> void:
 	for pair in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B], ["ui_cancel", JOY_BUTTON_START]]:
 		var e := InputEventJoypadButton.new()

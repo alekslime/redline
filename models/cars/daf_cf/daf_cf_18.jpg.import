@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dkllfyqvk1y4j"
-path="res://.godot/imported/daf_cf_18.jpg-d01bb034f9617a45c19c95869132ec2b.ctex"
+path.s3tc="res://.godot/imported/daf_cf_18.jpg-d01bb034f9617a45c19c95869132ec2b.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4392133f075cc6b4fba6169d7bcb6183"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/cars/daf_cf/daf_cf_18.jpg"
-dest_files=["res://.godot/imported/daf_cf_18.jpg-d01bb034f9617a45c19c95869132ec2b.ctex"]
+dest_files=["res://.godot/imported/daf_cf_18.jpg-d01bb034f9617a45c19c95869132ec2b.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +43,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=2048
 detect_3d/compress_to=1

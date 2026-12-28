@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ca78u2v7pt0o3"
-path="res://.godot/imported/xiaomi_su7_ultra_14.png-73bdecb6c398365ba96508e202a5b153.ctex"
+path.s3tc="res://.godot/imported/xiaomi_su7_ultra_14.png-73bdecb6c398365ba96508e202a5b153.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b4f23478b1e9a08a9de191b8f2ac76ee"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/cars/xiaomi_su7_ultra/xiaomi_su7_ultra_14.png"
-dest_files=["res://.godot/imported/xiaomi_su7_ultra_14.png-73bdecb6c398365ba96508e202a5b153.ctex"]
+dest_files=["res://.godot/imported/xiaomi_su7_ultra_14.png-73bdecb6c398365ba96508e202a5b153.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +43,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=2048
 detect_3d/compress_to=1

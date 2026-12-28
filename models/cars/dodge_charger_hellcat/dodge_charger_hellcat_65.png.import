@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://csq0v837jcklq"
-path="res://.godot/imported/dodge_charger_hellcat_65.png-a49be6e267df120a398f5c39d9f574bc.ctex"
+path.s3tc="res://.godot/imported/dodge_charger_hellcat_65.png-a49be6e267df120a398f5c39d9f574bc.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4367c48660c6578781a12374e9d44f22"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/cars/dodge_charger_hellcat/dodge_charger_hellcat_65.png"
-dest_files=["res://.godot/imported/dodge_charger_hellcat_65.png-a49be6e267df120a398f5c39d9f574bc.ctex"]
+dest_files=["res://.godot/imported/dodge_charger_hellcat_65.png-a49be6e267df120a398f5c39d9f574bc.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +43,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=2048
 detect_3d/compress_to=1

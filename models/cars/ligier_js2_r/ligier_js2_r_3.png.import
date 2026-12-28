@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0qg1mewjoqki"
-path="res://.godot/imported/ligier_js2_r_3.png-bce54934d113f857845586d84bb5a15d.ctex"
+path.s3tc="res://.godot/imported/ligier_js2_r_3.png-bce54934d113f857845586d84bb5a15d.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4b49d15a7a37f59c20c6cf63749f7f3c"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/cars/ligier_js2_r/ligier_js2_r_3.png"
-dest_files=["res://.godot/imported/ligier_js2_r_3.png-bce54934d113f857845586d84bb5a15d.ctex"]
+dest_files=["res://.godot/imported/ligier_js2_r_3.png-bce54934d113f857845586d84bb5a15d.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +43,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=2048
 detect_3d/compress_to=1

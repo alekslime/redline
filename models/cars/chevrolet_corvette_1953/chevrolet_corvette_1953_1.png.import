@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://gf4fhlxqbn1j"
-path="res://.godot/imported/chevrolet_corvette_1953_1.png-10b0c5083586cf66cdb40483bf7bb870.ctex"
+path.s3tc="res://.godot/imported/chevrolet_corvette_1953_1.png-10b0c5083586cf66cdb40483bf7bb870.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6a2ec0e72c3156e2719069b32b9065c9"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/cars/chevrolet_corvette_1953/chevrolet_corvette_1953_1.png"
-dest_files=["res://.godot/imported/chevrolet_corvette_1953_1.png-10b0c5083586cf66cdb40483bf7bb870.ctex"]
+dest_files=["res://.godot/imported/chevrolet_corvette_1953_1.png-10b0c5083586cf66cdb40483bf7bb870.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +43,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=2048
 detect_3d/compress_to=1

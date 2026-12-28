@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://04qojxdtp438"
-path="res://.godot/imported/mitsubishi_evo9_44.png-098adbe0a563419be5bc88b4a3479b27.ctex"
+path.s3tc="res://.godot/imported/mitsubishi_evo9_44.png-098adbe0a563419be5bc88b4a3479b27.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "fee49c9100b772f12d2701168b3164f2"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/cars/mitsubishi_evo9/mitsubishi_evo9_44.png"
-dest_files=["res://.godot/imported/mitsubishi_evo9_44.png-098adbe0a563419be5bc88b4a3479b27.ctex"]
+dest_files=["res://.godot/imported/mitsubishi_evo9_44.png-098adbe0a563419be5bc88b4a3479b27.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +43,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=2048
 detect_3d/compress_to=1

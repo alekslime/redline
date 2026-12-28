@@ -41,6 +41,8 @@ static func _wait_for_quiet() -> void:
 ## game.gd calls it every frame while the garage is open.
 static func in_garage() -> void:
 	_garage_until = Time.get_ticks_msec() + 500
+	# Work for cars passed by goes at once: it holds their meshes, and so their textures
+	_after_garage = _after_garage.filter(func(w: Array) -> bool: return (w[0] as WeakRef).get_ref() != null)
 
 
 ## Starts `work` now, or once the car selection is closed if it is open; not at all if `who` is gone by then

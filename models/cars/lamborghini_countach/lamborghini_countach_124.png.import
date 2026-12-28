@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bnegiq3x3iah3"
-path="res://.godot/imported/lamborghini_countach_124.png-a144be7309bd032b279becd9cfb0e82e.ctex"
+path.s3tc="res://.godot/imported/lamborghini_countach_124.png-a144be7309bd032b279becd9cfb0e82e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "09a1d434dbd7197e7c3af8a7c28ca38b"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/cars/lamborghini_countach/lamborghini_countach_124.png"
-dest_files=["res://.godot/imported/lamborghini_countach_124.png-a144be7309bd032b279becd9cfb0e82e.ctex"]
+dest_files=["res://.godot/imported/lamborghini_countach_124.png-a144be7309bd032b279becd9cfb0e82e.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +43,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=2048
 detect_3d/compress_to=1

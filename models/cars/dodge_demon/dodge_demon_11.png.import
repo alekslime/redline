@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://csgpmwefiy2x0"
-path="res://.godot/imported/dodge_demon_11.png-7837f6bc9a3cc135d1352c292f972c74.ctex"
+path.s3tc="res://.godot/imported/dodge_demon_11.png-7837f6bc9a3cc135d1352c292f972c74.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "eb7cabb6c6e39b47cd3b3c65d6229eeb"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/cars/dodge_demon/dodge_demon_11.png"
-dest_files=["res://.godot/imported/dodge_demon_11.png-7837f6bc9a3cc135d1352c292f972c74.ctex"]
+dest_files=["res://.godot/imported/dodge_demon_11.png-7837f6bc9a3cc135d1352c292f972c74.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +43,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=2048
 detect_3d/compress_to=1

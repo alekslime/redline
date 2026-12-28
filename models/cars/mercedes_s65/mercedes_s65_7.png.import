@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dagdq2a8gc0ur"
-path="res://.godot/imported/mercedes_s65_7.png-8582a557d0a4c7be476d86538ea42595.ctex"
+path.s3tc="res://.godot/imported/mercedes_s65_7.png-8582a557d0a4c7be476d86538ea42595.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0797edf866a2b91f789b80cd96c326f3"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/cars/mercedes_s65/mercedes_s65_7.png"
-dest_files=["res://.godot/imported/mercedes_s65_7.png-8582a557d0a4c7be476d86538ea42595.ctex"]
+dest_files=["res://.godot/imported/mercedes_s65_7.png-8582a557d0a4c7be476d86538ea42595.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +43,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=2048
 detect_3d/compress_to=1

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://we67axe7jg47"
-path="res://.godot/imported/lancia_delta_integrale_26.png-4ea50e2c121a6a11d137678b541bd93e.ctex"
+path.s3tc="res://.godot/imported/lancia_delta_integrale_26.png-4ea50e2c121a6a11d137678b541bd93e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d57a741b73508d7c6ec8e0423d86d13b"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/cars/lancia_delta_integrale/lancia_delta_integrale_26.png"
-dest_files=["res://.godot/imported/lancia_delta_integrale_26.png-4ea50e2c121a6a11d137678b541bd93e.ctex"]
+dest_files=["res://.godot/imported/lancia_delta_integrale_26.png-4ea50e2c121a6a11d137678b541bd93e.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +43,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=2048
 detect_3d/compress_to=1

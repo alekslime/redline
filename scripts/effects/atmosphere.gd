@@ -12,8 +12,9 @@ const LOOKS: Array[String] = ["res://looks/midday.tres", "res://looks/golden_hou
 @export var look: LookPreset
 
 @export_group("Shadow quality (low, medium, high, ultra)")
-@export var shadow_map_sizes: Array[int] = [2048, 4096, 4096, 8192]
-@export var shadow_distances: Array[float] = [100.0, 150.0, 220.0, 350.0]   ## metres; further = less sharp up close
+@export var shadow_map_sizes: Array[int] = [1024, 4096, 4096, 8192]
+@export var shadow_distances: Array[float] = [70.0, 150.0, 220.0, 350.0]   ## metres; further = less sharp up close
+@export var lod_thresholds: Array[float] = [4.0, 1.0, 1.0, 1.0]   ## pixels of error allowed before a simpler version of a mesh is drawn
 
 @export_group("Sharpness (low, medium, high, ultra)")
 
@@ -201,6 +202,8 @@ func set_quality(level: int) -> void:
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if level == 0 \
 			else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	_env.ssao_enabled = level >= 1
+	_env.glow_enabled = level >= 1          # lamps and flames bloom; on a weak graphics chip it costs a few ms
+	get_viewport().mesh_lod_threshold = lod_thresholds[level]
 	RenderingServer.environment_set_ssao_quality(
 			RenderingServer.ENV_SSAO_QUALITY_HIGH if level == 3 else RenderingServer.ENV_SSAO_QUALITY_LOW,
 			level < 3, 0.5, 2, 50.0, 300.0)

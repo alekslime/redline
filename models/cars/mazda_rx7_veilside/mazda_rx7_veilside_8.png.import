@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bm23cx7j7s7ub"
-path="res://.godot/imported/mazda_rx7_veilside_8.png-95b5c78262ed1172b4b4b5e0c10b9fcc.ctex"
+path.s3tc="res://.godot/imported/mazda_rx7_veilside_8.png-95b5c78262ed1172b4b4b5e0c10b9fcc.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e91ab03dd1487b4cddd954d596d87d3f"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/cars/mazda_rx7_veilside/mazda_rx7_veilside_8.png"
-dest_files=["res://.godot/imported/mazda_rx7_veilside_8.png-95b5c78262ed1172b4b4b5e0c10b9fcc.ctex"]
+dest_files=["res://.godot/imported/mazda_rx7_veilside_8.png-95b5c78262ed1172b4b4b5e0c10b9fcc.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +43,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=2048
 detect_3d/compress_to=1

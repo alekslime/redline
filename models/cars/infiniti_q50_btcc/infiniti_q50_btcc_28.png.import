@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ys6bdae32vbp"
-path="res://.godot/imported/infiniti_q50_btcc_28.png-7c1d390ba83150e5bdaa262c5625b4cf.ctex"
+path.s3tc="res://.godot/imported/infiniti_q50_btcc_28.png-7c1d390ba83150e5bdaa262c5625b4cf.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7aa61342b9d52024bd252df9e2d89b0c"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/cars/infiniti_q50_btcc/infiniti_q50_btcc_28.png"
-dest_files=["res://.godot/imported/infiniti_q50_btcc_28.png-7c1d390ba83150e5bdaa262c5625b4cf.ctex"]
+dest_files=["res://.godot/imported/infiniti_q50_btcc_28.png-7c1d390ba83150e5bdaa262c5625b4cf.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +43,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=2048
 detect_3d/compress_to=1

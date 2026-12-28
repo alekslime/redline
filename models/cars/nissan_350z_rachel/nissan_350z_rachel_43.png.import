@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://o5hnxxbey766"
-path="res://.godot/imported/nissan_350z_rachel_43.png-5a2efc78e7e576816aea2e2a66601873.ctex"
+path.s3tc="res://.godot/imported/nissan_350z_rachel_43.png-5a2efc78e7e576816aea2e2a66601873.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0797edf866a2b91f789b80cd96c326f3"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/cars/nissan_350z_rachel/nissan_350z_rachel_43.png"
-dest_files=["res://.godot/imported/nissan_350z_rachel_43.png-5a2efc78e7e576816aea2e2a66601873.ctex"]
+dest_files=["res://.godot/imported/nissan_350z_rachel_43.png-5a2efc78e7e576816aea2e2a66601873.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +43,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=2048
 detect_3d/compress_to=1

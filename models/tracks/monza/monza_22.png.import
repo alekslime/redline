@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d0ndk1wjjiok8"
-path="res://.godot/imported/monza_22.png-5dd832b0e134155c813ba67b7b00e9db.ctex"
+path.s3tc="res://.godot/imported/monza_22.png-5dd832b0e134155c813ba67b7b00e9db.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "51811fdf9b4def0e5931eb0c93199f95"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/tracks/monza/monza_22.png"
-dest_files=["res://.godot/imported/monza_22.png-5dd832b0e134155c813ba67b7b00e9db.ctex"]
+dest_files=["res://.godot/imported/monza_22.png-5dd832b0e134155c813ba67b7b00e9db.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +43,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=2048
 detect_3d/compress_to=1

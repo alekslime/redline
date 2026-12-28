@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://br1521gy5msuu"
-path="res://.godot/imported/ferrari_enzo_17.png-31dd0ddb09d50d858f7fd84958f26872.ctex"
+path.s3tc="res://.godot/imported/ferrari_enzo_17.png-31dd0ddb09d50d858f7fd84958f26872.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "804932044d5358781a6006dfe7ca476f"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/cars/ferrari_enzo/ferrari_enzo_17.png"
-dest_files=["res://.godot/imported/ferrari_enzo_17.png-31dd0ddb09d50d858f7fd84958f26872.ctex"]
+dest_files=["res://.godot/imported/ferrari_enzo_17.png-31dd0ddb09d50d858f7fd84958f26872.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +43,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=2048
 detect_3d/compress_to=1
