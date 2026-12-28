@@ -85,7 +85,7 @@ static func _keep(cache: Dictionary, key: String, v: Variant) -> void:
 static func prepare(spec: CarSpec, patient := true) -> void:
 	if patient:
 		_wait_for_quiet()
-	var scene := load(spec.model_path) as PackedScene
+	var scene := _load_on_thread(spec.model_path)
 	if scene == null:                  # the game closing under it
 		return
 	_lock.lock()
@@ -133,6 +133,19 @@ static func _used(spec: CarSpec) -> void:
 	_lock.unlock()
 
 
+## A load() on a thread of WorkerThreadPool is never let go by Godot (4.8), nor is a load_threaded_get() that has to
+## wait there: the model and all its textures stayed in the graphics card's memory for good, which filled it car by
+## car. Waited for in a loop and only then taken, it goes when unused. The loading itself runs in the pool's
+## low-priority threads, so the tasks that wait here are added with high priority (prepare_now, warm_up): waiting
+## in those few threads, they left none to load in.
+static func _load_on_thread(path: String) -> PackedScene:
+	if ResourceLoader.load_threaded_request(path) != OK:
+		return null
+	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		OS.delay_msec(5)
+	return ResourceLoader.load_threaded_get(path) as PackedScene
+
+
 ## Whether a car of this kind was prepared and its model is loaded: building one is quick then.
 static func prepared(spec: CarSpec) -> bool:
 	return _cached(_hung, spec.resource_path) != null and ResourceLoader.has_cached(spec.model_path)
@@ -146,7 +159,7 @@ static func prepare_now(spec: CarSpec) -> int:
 		return running
 	var task := WorkerThreadPool.add_task(func() -> void:
 		if not _stopping:
-			prepare(spec, false), false, "prepare a car")
+			prepare(spec, false), true, "prepare a car")
 	_asked.append(task)
 	_preparing[spec.resource_path] = task
 	return task
@@ -182,7 +195,7 @@ static func warm_up(first: Array[int] = []) -> void:
 		for spec in specs:
 			if _stopping:
 				return
-			prepare(spec), false, "prepare cars")
+			prepare(spec), true, "prepare cars")
 
 
 ## Asks the warm-up to end after the car it is on. Don't wait for it by blocking: reading a mesh on that thread
