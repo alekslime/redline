@@ -61,6 +61,12 @@ var base_spec: CarSpec
 @export var upright_push := 110.0              ## how hard it is pushed back (1/s² per radian beyond that)
 @export var upright_damping := 16.0            ## how fast a roll is slowed down (1/s)
 @export var body_friction := 0.15             ## bodywork against barriers; high values make the car climb them
+## A barrier is no ramp: while the body touches one, it may lift the car this fast at most (m/s), and turn it over
+## no faster than this (rad/s). Armco's sloped face would otherwise throw a car 20 m in the air at 300 km/h.
+@export var wall_lift_most := 2.5
+@export var wall_roll_most := 2.0
+@export var body_kick_most := 3.0          ## m/s gained upward in one step from the body hitting hard ground
+@export var soft_lift_most := 4.0          ## the same off the road: a grass bank or a gravel trap is no ski jump either
 
 @export_group("Crashes")
 ## After a hard crash the car is left to the physics: it can spin, roll over and tumble, until it lies still.
@@ -144,6 +150,7 @@ var snow := 0.0                               ## 1 = the ground is covered in it
 var wetness := 0.0                            ## 0 dry, 1 wet road (game.gd sets it with the weather)
 var road_share := 1.0                         ## how many of the wheels are on asphalt or kerb, 0 to 1
 var _grip := PackedFloat32Array([1.0, 1.0, 1.0, 1.0])     # share of the normal grip per wheel, front pair first
+var _last_rise := 0.0                      # upward speed at the last physics step (_integrate_forces)
 var _feel: Array[Dictionary] = [{}, {}, {}, {}]           # the surface under each wheel
 var _ground := PackedInt64Array([-1, -1, -1, -1])          # which body that is, so it is only looked up when it changes
 var _want := PackedFloat32Array([1.0, 1.0, 1.0, 1.0])     # the grip it gives in this weather
@@ -165,6 +172,8 @@ func _ready() -> void:
 	var slick := PhysicsMaterial.new()
 	slick.friction = body_friction
 	physics_material_override = slick
+	contact_monitor = true          # _integrate_forces looks at what the body touches
+	max_contacts_reported = 4
 	_build()
 
 
@@ -221,6 +230,7 @@ func _build() -> void:
 	spec = _version(design)
 	_read_spec()
 	mass = car_mass
+	continuous_cd = true          # a fast car must not pass through a thin barrier between two physics steps
 	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
 	linear_damp = air_damping
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
@@ -283,6 +293,49 @@ func _make_wheel(pos: Vector3, is_front: bool) -> VehicleWheel3D:
 	w.use_as_traction = false      # we drive the car with our own forces below
 	add_child(w)
 	return w
+
+
+## Keeps a hit on a barrier from launching or flipping the car (see wall_lift_most). Barriers and the circuit's fence
+## have no "feel"; the ground has one, and counts too where it is soft or as steep as a wall. The road is left alone:
+## a crest on the asphalt may still lift the car as it should.
+func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+	var lift := INF
+	var was := _last_rise
+	_last_rise = state.linear_velocity.y
+	for i in state.get_contact_count():
+		var other := state.get_contact_collider_object(i)
+		if not other is StaticBody3D:
+			continue
+		var feel: Dictionary = (other as Node).get_meta(&"feel", {})
+		if feel.is_empty() or absf(state.get_contact_local_normal(i).y) < 0.7:
+			lift = minf(lift, wall_lift_most)
+			break
+		if not feel.get("hard", true):
+			lift = minf(lift, soft_lift_most)
+		elif state.linear_velocity.y - was > body_kick_most:
+			# The body itself struck the road hard enough to be thrown up: an edge or a ramp met side on, never
+			# what driving over a crest does (the springs take that). Let it bounce no faster than it fell.
+			lift = minf(lift, maxf(absf(was), soft_lift_most))
+	if lift == INF and not _wheels.is_empty():
+		for k in _wheels.size():
+			if _wheels[k].is_in_contact() and not _feel[k].get("hard", true):
+				lift = soft_lift_most
+				break
+	if lift == INF:
+		return
+	var v := state.linear_velocity
+	if v.y > lift:
+		v.y = lift
+		state.linear_velocity = v
+	if lift > wall_lift_most:
+		return
+	# Roll and pitch only: spinning round flat along the wall is what a real car does
+	var w := state.angular_velocity
+	var up := state.transform.basis.y.normalized()
+	var flat := up * w.dot(up)
+	var tip := w - flat
+	if tip.length() > wall_roll_most:
+		state.angular_velocity = flat + tip.normalized() * wall_roll_most
 
 
 func _physics_process(delta: float) -> void:
