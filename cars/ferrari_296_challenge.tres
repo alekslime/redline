@@ -22,6 +22,7 @@ head_material = "HGLOW2"
 head_picture = false
 split_ends = Array[String]([])
 exhaust_material = ""
+exhaust_tips = PackedVector3Array(-0.278, 0.698, 2.105, 0.277, 0.698, 2.105)
 has_livery = true
 livery_scale = 1.0
 own_paints = []

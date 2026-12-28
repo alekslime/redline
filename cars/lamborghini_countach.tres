@@ -20,6 +20,7 @@ tail_picture_material = ""
 head_material = "detail_int_d_6$"
 head_picture = false
 exhaust_material = ""
+exhaust_tips = PackedVector3Array(-0.237, 0.506, 2.363, -0.125, 0.506, 2.363, 0.123, 0.506, 2.363, 0.235, 0.506, 2.363)
 has_livery = false
 own_paints = [["Bianco Siderale", Color(0.85, 0.85, 0.84, 1)], ["Verde Medio", Color(0.2, 0.35, 0.18, 1)], ["Giallo", Color(0.85, 0.65, 0.02, 1)], ["Rosso Mars", Color(0.6, 0.02, 0.02, 1)], ["Blu Uranus", Color(0.03, 0.12, 0.45, 1)], ["Nero", Color(0.01, 0.01, 0.012, 1)]]
 under_shadow_size = Vector2(2.69, 5.39)

@@ -17,6 +17,7 @@ cabin_materials = Array[String](["grey2_", "singer_", "930_wunderbaum", "Materia
 tail_material = "930_lights_Rear"
 head_material = "930_lights_Front"
 exhaust_material = ""
+exhaust_tips = PackedVector3Array(-0.603, 0.376, 2.123)
 split_ends = Array[String](["930_lights"])
 has_livery = false
 own_paints = [["Grand Prix white", Color(0.85, 0.85, 0.82, 1)], ["Guards red", Color(0.62, 0.02, 0.02, 1)], ["Minerva blue", Color(0.03, 0.07, 0.3, 1)], ["Copper brown", Color(0.35, 0.15, 0.06, 1)], ["Black", Color(0.01, 0.01, 0.012, 1)], ["Light yellow", Color(0.85, 0.7, 0.2, 1)]]

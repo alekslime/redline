@@ -22,9 +22,12 @@ func _ready() -> void:
 func _build() -> void:
 	_flames.clear()               # the old ones went away with the old car
 	_light = null
-	if car.spec.exhaust_material == "":
-		return
-	var tips := _find_tips()
+	var tips: Array[Vector3] = []
+	tips.assign(car.spec.exhaust_tips)
+	if tips.is_empty():
+		if car.spec.exhaust_material == "":
+			return
+		tips = _find_tips()
 	if tips.is_empty():
 		push_warning("ExhaustFlames: exhaust mesh not found")
 		return
@@ -82,7 +85,10 @@ func _build() -> void:
 		_flames.append(p)
 
 	_light = OmniLight3D.new()
-	_light.position = (tips[0] + tips[1]) * 0.5 + Vector3(0, 0, 0.3)
+	var middle := Vector3.ZERO
+	for tip in tips:
+		middle += tip / tips.size()
+	_light.position = middle + Vector3(0, 0, 0.3)
 	_light.light_color = Color(1.0, 0.5, 0.15)
 	_light.omni_range = 3.0
 	_light.light_energy = 0.0
@@ -97,9 +103,9 @@ func _process(delta: float) -> void:
 func _on_pop(strength: float, big: bool) -> void:
 	if strength < min_strength or _flames.is_empty():
 		return
-	var first := randi() % 2
-	for i in 2:
-		# usually both pipes, sometimes only one
+	var first := randi() % _flames.size()
+	for i in _flames.size():
+		# usually every pipe, sometimes only one
 		if i != first and not big and randf() < 0.35:
 			continue
 		var p := _flames[i]

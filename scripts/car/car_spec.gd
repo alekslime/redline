@@ -31,6 +31,7 @@ extends Resource
 @export var head_picture := false             ## the same for head_material
 @export var head_material := "Emissive_Light_Front"
 @export var exhaust_material := "ESCAPAMENTO"  ## flames come from its two tips (material or part name); empty = no flames
+@export var exhaust_tips: PackedVector3Array = []   ## or the pipes' ends themselves, in the car's own metres (+z backwards)
 ## Materials used at both ends of the car. They are cut in two, named "..._Front" and "..._Rear" from then on,
 ## so a tail light can be red without the headlight turning red too.
 @export var split_ends: Array[String] = []

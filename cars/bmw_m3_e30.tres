@@ -21,6 +21,7 @@ head_material = "BMW_E30_M3_HEADLIGHT_REFLECTOR"
 head_picture = false
 split_ends = Array[String](["BMW_E30_M3_TAILLIGHT_REFLECTOR"])
 exhaust_material = ""
+exhaust_tips = PackedVector3Array(-0.468, 0.344, 2.244, -0.391, 0.344, 2.244)
 has_livery = false
 own_paints = [["Henna red", Color(0.5, 0.02, 0.02, 1)], ["Alpine white", Color(0.86, 0.86, 0.84, 1)], ["Diamond black", Color(0.02, 0.02, 0.025, 1)], ["Lachssilber", Color(0.6, 0.6, 0.62, 1)], ["Macao blue", Color(0.05, 0.1, 0.3, 1)], ["Brillantrot", Color(0.75, 0.04, 0.03, 1)]]
 under_shadow_size = Vector2(2.25, 4.80)

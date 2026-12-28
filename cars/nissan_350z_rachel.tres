@@ -20,6 +20,7 @@ tail_material = "nzobjMAT_Lights_160_Rear"
 head_material = "nzobjMAT_Lights_160_Front"
 head_picture = false
 exhaust_material = ""
+exhaust_tips = PackedVector3Array(-0.432, 0.336, 2.073, -0.329, 0.336, 2.073, 0.336, 0.336, 2.073, 0.439, 0.336, 2.073)
 has_livery = true
 own_paints = []
 drivetrain_efficiency = 0.86

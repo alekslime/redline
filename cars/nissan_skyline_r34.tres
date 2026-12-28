@@ -22,6 +22,7 @@ head_material = "r34_head_glass"
 head_picture = false
 split_ends = Array[String](["r34_tail"])
 exhaust_material = ""
+exhaust_tips = PackedVector3Array(-0.415, 0.385, 2.284)
 finishes = {}
 has_livery = false
 own_paints = [["Bayside blue", Color(0.02, 0.12, 0.5, 1)], ["Millennium jade", Color(0.42, 0.48, 0.42, 1)], ["White pearl", Color(0.86, 0.86, 0.84, 1)], ["Black pearl", Color(0.01, 0.01, 0.015, 1)], ["Sonic silver", Color(0.55, 0.56, 0.58, 1)], ["Active red", Color(0.6, 0.03, 0.03, 1)]]

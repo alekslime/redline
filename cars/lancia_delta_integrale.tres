@@ -22,6 +22,7 @@ head_material = "LightBump_Front"
 head_picture = false
 split_ends = Array[String](["LightBump_rear", "LightBump"])
 exhaust_material = ""
+exhaust_tips = PackedVector3Array(-0.549, 0.445, 1.842)
 finishes = {}
 has_livery = false
 own_paints = [["Bianco", Color(0.85, 0.85, 0.83, 1)], ["Rosso Monza", Color(0.6, 0.03, 0.03, 1)], ["Giallo Ginestra", Color(0.85, 0.65, 0.05, 1)], ["Verde York", Color(0.06, 0.18, 0.1, 1)], ["Blu Lancia", Color(0.04, 0.08, 0.3, 1)], ["Nero", Color(0.01, 0.01, 0.012, 1)]]
