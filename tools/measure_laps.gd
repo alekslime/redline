@@ -9,6 +9,7 @@ extends SceneTree
 const LOOKS := {"dry": 0, "wet": 4, "snow": 5}
 const LAPS := 2
 const PATIENCE := 60 * 900          ## steps before a car that is stuck is given up
+const LOST_AFTER := 7.0             ## seconds stuck before the car is put back on the road, as in a race (rivals.gd)
 
 
 func _initialize() -> void:
@@ -57,6 +58,15 @@ func _run() -> void:
 				await physics_frame
 				steps += 1
 				upright = minf(upright, g.car.global_basis.y.y)
+				# Wedged against a barrier: back on the road, as a race does it. The best of the two laps counts, so a
+				# clean second lap still gives a clean time.
+				if driver.lost > LOST_AFTER:
+					print("put back: %s %s at %s" % [g.car.spec.label, road, g.car.global_position.round()])
+					g.car.reset_state()
+					g.circuit.place_car(g.car, driver.index)
+					g.car.reset_physics_interpolation()
+					g.car.linear_velocity = g.circuit.direction(driver.index) * 12.0
+					driver.reset(0.0)
 			g.car.driver = null
 			line += "%s = %.1f, " % [road, g.clock.best_time]
 			if upright < 0.8:
