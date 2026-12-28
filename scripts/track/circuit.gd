@@ -307,10 +307,18 @@ func _ground_near(space: PhysicsDirectSpaceState3D, pos: Vector3, fallback: floa
 func _headroom(at: Vector3, ground: float) -> float:
 	var space := get_world_3d().direct_space_state
 	var from := Vector3(at.x, ground + 0.5, at.z)
-	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.UP * fence_height)
-	q.hit_back_faces = false        # from inside a barrier, its own top is no bridge
-	var hit := space.intersect_ray(q)
-	return fence_height if hit.is_empty() else maxf(2.5, hit.position.y - ground - 1.5)
+	# A bridge's road is seen from below, from its back: back faces count. A barrier's own top, close above the
+	# ground, is no bridge: the ray goes on past it.
+	for attempt in 4:
+		var q := PhysicsRayQueryParameters3D.create(from, Vector3(at.x, ground + fence_height, at.z))
+		q.hit_back_faces = true
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			return fence_height
+		if hit.position.y - ground >= 3.0:
+			return maxf(2.5, hit.position.y - ground - 1.5)
+		from = hit.position + Vector3.UP * 0.05
+	return fence_height
 
 
 ## One stretch of the fence, from a to b on the ground, standing on the outside of the line between them.
