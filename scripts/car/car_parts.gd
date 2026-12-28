@@ -10,12 +10,18 @@ static var _cut := {}          # name -> finished mesh, so ten cars of one kind 
 static var _ends := {}         # spec + node path -> {"_Front": mesh, "_Rear": mesh}
 static var _hung := {}         # spec -> {"tyres": the four tyre boxes, "pieces": node path -> a mesh or null per corner}
 static var _lock := Mutex.new()            # prepare() fills these on another thread
-static var _models: Array[PackedScene] = []    # kept loaded once prepared, so a race does not load them again
+static var _models: Array[PackedScene] = []    # the last ones prepared stay loaded, so a race does not load them again
+const KEEP_MODELS := 4                          ## more and their textures fill the memory of a laptop's graphics card
+const KEEP_KINDS := 6                           ## kinds of car whose pieces are kept (they hold the textures too)
+static var _kinds: Array[CarSpec] = []          # the kinds in the caches, the last used at the end
+const WARM_MOST := 12                           ## the warm-up prepares at most this many cars
 static var _warming := false
 static var _task := -1                          # the warm-up on WorkerThreadPool
 static var _stopping := false                   # the game is closing: the warm-up ends after the car it is on
 static var _quiet_from := 0                     # msec: prepare() waits until then (see hold())
 static var _asked: Array[int] = []              # prepare_now() tasks
+static var _garage_until := 0                   # msec: work in the background waits until then (see in_garage())
+static var _after_garage: Array = []            # [weak reference to who asked, work to start]
 
 
 ## Asks prepare() on its thread to wait `seconds`: reading a model's meshes back can hold up a frame, which is
@@ -25,8 +31,35 @@ static func hold(seconds := 1.5) -> void:
 
 
 static func _wait_for_quiet() -> void:
-	while Time.get_ticks_msec() < _quiet_from and not _stopping:
+	while (Time.get_ticks_msec() < _quiet_from or Time.get_ticks_msec() < _garage_until) and not _stopping:
 		OS.delay_msec(50)
+
+
+## The car selection is open: reading meshes back on other threads holds up the frames of the main thread, so the
+## warm-up waits, the dents and wheel smears start later (after_garage()) and only the car chosen is prepared.
+## game.gd calls it every frame while the garage is open.
+static func in_garage() -> void:
+	_garage_until = Time.get_ticks_msec() + 500
+
+
+## Starts `work` now, or once the car selection is closed if it is open; not at all if `who` is gone by then
+## (a car looked at in the garage and passed by).
+static func after_garage(who: Object, work: Callable) -> void:
+	if Time.get_ticks_msec() < _garage_until:
+		_after_garage.append([weakref(who), work])
+	else:
+		work.call()
+
+
+## game.gd calls it every frame.
+static func pump() -> void:
+	if _after_garage.is_empty() or Time.get_ticks_msec() < _garage_until:
+		return
+	var todo := _after_garage.duplicate()
+	_after_garage.clear()
+	for w: Array in todo:
+		if (w[0] as WeakRef).get_ref() != null:
+			(w[1] as Callable).call()
 
 
 static func _cached(cache: Dictionary, key: String) -> Variant:
@@ -53,7 +86,10 @@ static func prepare(spec: CarSpec, patient := true) -> void:
 	if scene == null:                  # the game closing under it
 		return
 	_lock.lock()
+	_models.erase(scene)
 	_models.append(scene)
+	if _models.size() > KEEP_MODELS:
+		_models.pop_front()
 	_lock.unlock()
 	# The same chain of nodes as in a car: car, CarBody, model turned by model_yaw_degrees
 	var root := Node3D.new()
@@ -78,6 +114,22 @@ static func prepare(spec: CarSpec, patient := true) -> void:
 	root.free()
 
 
+## Keeps the pieces of the last KEEP_KINDS kinds of car and lets the others go: the cars built from them keep
+## theirs, and another car of a kind let go is taken apart again.
+static func _used(spec: CarSpec) -> void:
+	_lock.lock()
+	_kinds.erase(spec)
+	_kinds.append(spec)
+	while _kinds.size() > KEEP_KINDS:
+		var old: CarSpec = _kinds.pop_front()
+		_hung.erase(old.resource_path)
+		for cache: Dictionary in [_ends, _cut]:
+			for key: String in cache.keys():
+				if key.begins_with(old.resource_path + " ") or key.begins_with(old.model_path + " "):
+					cache.erase(key)
+	_lock.unlock()
+
+
 ## Whether a car of this kind was prepared and its model is loaded: building one is quick then.
 static func prepared(spec: CarSpec) -> bool:
 	return _cached(_hung, spec.resource_path) != null and ResourceLoader.has_cached(spec.model_path)
@@ -97,15 +149,20 @@ static func is_done(task: int) -> bool:
 	return not task in _asked or WorkerThreadPool.is_task_completed(task)
 
 
-## Prepares every car that is installed, one after the other on another thread. Once per run of the game.
+## Prepares the cars of the next race (`first`: the player's car and its opponents; only the player's car when they
+## are more than WARM_MOST), one after the other on another thread. Once per run of the game. Preparing every car
+## kept all their textures in memory, which made the whole game slow on a laptop; the car selection prepares the car
+## looked at itself (prepare_now()).
 static func warm_up(first: Array[int] = []) -> void:
 	if _warming:
 		return
 	_warming = true
-	var order: Array[int] = first.duplicate()
-	for i in GameSettings.CARS.size():
-		if not i in order:
-			order.append(i)
+	var yours := GameSettings.car
+	var order: Array[int] = [yours]
+	if first.size() <= WARM_MOST:
+		for i in first:
+			if not i in order:
+				order.append(i)
 	var specs: Array[CarSpec] = []
 	for i in order:
 		if GameSettings.installed(i):
@@ -288,6 +345,7 @@ static func hang_wheels(car: Car, model: Node3D) -> void:
 ## Which triangles of the wheel materials go to which corner, worked out once for each kind of car.
 static func _wheels_known(spec: CarSpec, car: Node, model: Node3D) -> Dictionary:
 	var known: Variant = _cached(_hung, spec.resource_path)
+	_used(spec)
 	if known != null:
 		return known
 	var tyres := _tyre_boxes(spec, car, model)

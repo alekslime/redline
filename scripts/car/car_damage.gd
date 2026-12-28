@@ -75,6 +75,10 @@ func setup(car: Car, parts: Dictionary) -> void:
 	# Deeper in than any dent reaches: those points never move
 	var half := (_box.size * 0.5 - Vector3.ONE * (crush_most + 0.2)).max(Vector3.ZERO)
 	var inner := AABB(_box.get_center() - half, half * 2.0)
+	CarParts.after_garage(self, CarDamage._start_shaping.bind(todo, inner))
+
+
+static func _start_shaping(todo: Array, inner: AABB) -> void:
 	_tasks.append(WorkerThreadPool.add_task(func() -> void:
 		for t: Array in todo:
 			_shape(t[0], t[1], t[2], inner), false, "car damage"))

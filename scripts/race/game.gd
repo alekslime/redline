@@ -618,6 +618,9 @@ func close_game() -> void:
 func _process(_delta: float) -> void:
 	if menu and menu.screen == MenuSystem.View.NONE:
 		CarParts.hold(2.0)            # driving or loading (slow frames): cars waiting to be prepared wait for the menus
+	elif menu and menu.screen == MenuSystem.View.GARAGE:
+		CarParts.in_garage()
+	CarParts.pump()
 	if car:
 		atmosphere.follow_car(car, rivals.nearest() if rivals and rivals.active() else ghost)
 

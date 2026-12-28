@@ -138,14 +138,19 @@ func _add_smear(i: int, wheel: VehicleWheel3D) -> void:
 		_put_smear(wheel, _smears[key])
 		return
 	if not running:
-		_smear_lock.lock()
+		CarParts.after_garage(self, CarMotion._start_measuring.bind(key, rims, side, radius, looks))
+	_awaited.append([i, key])
+
+
+static func _start_measuring(key: String, rims: Array, side: float, radius: float, looks: Vector2) -> void:
+	_smear_lock.lock()
+	if not _measuring.has(key) and not _smears.has(key):
 		_measuring[key] = WorkerThreadPool.add_task(func() -> void:
 			var made := _measure(rims, side, radius, looks)
 			_smear_lock.lock()
 			_smears[key] = made
 			_smear_lock.unlock(), false, "wheel smear")
-		_smear_lock.unlock()
-	_awaited.append([i, key])
+	_smear_lock.unlock()
 
 
 ## Puts the smears in that were measured meanwhile.
