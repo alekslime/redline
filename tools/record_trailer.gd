@@ -142,6 +142,7 @@ func _initialize() -> void:
 	GameSettings.track = TRACK
 	GameSettings.look = LOOK
 	GameSettings.msaa = 2
+	GameSettings.resolution = 100        # never Auto: a take is not watched live
 	GameSettings.ghost = false
 	GameSettings.camera = 0
 	GameSettings.car = 0

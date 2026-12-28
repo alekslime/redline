@@ -187,10 +187,71 @@ func _cloud_texture() -> ImageTexture:
 
 
 ## Draws the 3D view smaller and sharpens it up again. Menus and HUD always keep every pixel.
+## `percent` 0 is Auto: the 3D view is drawn smaller while the graphics card can't keep up, see _process().
 func set_resolution(percent: int) -> void:
+	_auto = percent == 0
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), _auto)
+	set_process(_auto)
+	_auto_times.clear()
+	_auto_wait = 1.0
+	_draw_at(_auto_scale if _auto else percent / 100.0)
+
+
+func _draw_at(scale: float) -> void:
 	var view := get_viewport()
-	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if percent < 100 else Viewport.SCALING_3D_MODE_BILINEAR
-	view.scaling_3d_scale = percent / 100.0
+	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if scale < 0.999 else Viewport.SCALING_3D_MODE_BILINEAR
+	view.scaling_3d_scale = scale
+
+
+## Auto resolution: twice a second the graphics card's time for a frame (the middle one of the half second, so a
+## single stutter does not count) decides how big the 3D view can be. Part of that time does not depend on the size
+## (shadows, the models) and part grows with the pixels: time = fixed + per_pixel * scale². The two are measured
+## from the times at two sizes, then the biggest size that stays under AUTO_AIM ms is taken; down at once, up 5 %
+## at a time. Only the card's own time counts, so a slow processor does not make the picture worse for nothing.
+const AUTO_AIM := 13.5            ## ms; 16.7 is 60 frames a second, the rest is room for busier moments
+const AUTO_LEAST := 0.5
+var _auto := false
+var _auto_scale := 1.0
+var _auto_times := PackedFloat32Array()
+var _auto_wait := 0.0
+var _auto_last := Vector2(-1.0, -1.0)   # the size before, and its time
+var _auto_fixed := -1.0
+var _auto_per := -1.0
+
+
+func _process(delta: float) -> void:
+	if not _auto:
+		return
+	_auto_wait -= delta
+	var ms := RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())
+	if _auto_wait > 0.0 or ms <= 0.0:          # just changed: let the new size settle first
+		return
+	_auto_times.append(ms)
+	if _auto_wait > -0.5:
+		return
+	_auto_times.sort()
+	var now := _auto_times[_auto_times.size() / 2]
+	_auto_times.clear()
+	_auto_wait = 0.0
+	var s := _auto_scale
+	if _auto_last.x > 0.0 and absf(_auto_last.x - s) > 0.01:
+		var per := (_auto_last.y - now) / (_auto_last.x * _auto_last.x - s * s)
+		if per > 0.5:
+			_auto_per = per if _auto_per < 0.0 else lerpf(_auto_per, per, 0.5)
+	_auto_last = Vector2(s, now)
+	if _auto_per < 0.0:
+		_auto_per = 0.6 * now / (s * s)        # a guess until two sizes were measured
+	_auto_fixed = maxf(0.0, now - _auto_per * s * s)
+	var best := sqrt(maxf(0.0, AUTO_AIM - _auto_fixed) / _auto_per)
+	var scale := s
+	if best < s - 0.02:
+		scale = maxf(AUTO_LEAST, floorf(maxf(best, s - 0.2) * 20.0) / 20.0)
+	elif best > s + 0.07:
+		scale = minf(1.0, s + 0.05)
+	if not is_equal_approx(scale, s):
+		_auto_scale = scale
+		_draw_at(scale)
+		_auto_wait = 0.5
 
 
 func set_quality(level: int) -> void:

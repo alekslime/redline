@@ -142,7 +142,7 @@ const RIVAL_NAMES := ["Alone", "3 rivals", "6 rivals", "9 rivals"]
 const ALONE := {"race_length": 0, "rivals": 0}             ## what a time trial lends itself
 const LEVEL_NAMES := ["Easy", "Normal", "Hard"]
 const FIELD_NAMES := ["Same car", "My class", "All cars"]
-const RESOLUTIONS: Array[int] = [60, 70, 80, 90, 100]      ## per cent of the screen the 3D view is drawn at
+const RESOLUTIONS: Array[int] = [0, 60, 70, 80, 90, 100]      ## per cent of the screen the 3D view is drawn at; 0 = Auto
 const MSAA_MODES := [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_8X]
 
 # Driving (aids default to OFF)
@@ -188,7 +188,7 @@ static var car2 := 4            ## player two's car in split screen
 static var paints2: Array[int] = []    ## player two's colour of each car; filled from paints the first time
 static var paints: Array[int] = [0, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]      ## colour of each car, index into PAINTS
 static var quality := 2     ## graphics quality, index into QUALITY_NAMES
-static var resolution := 100        ## one of RESOLUTIONS
+static var resolution := 0          ## one of RESOLUTIONS
 # action -> Array of physical keycodes
 static var keys := {}
 
@@ -356,13 +356,12 @@ static func load_all() -> void:
 	motion_blur = clampi(int(cfg.get_value("video", "blur", 1)), 0, BLUR_NAMES.size() - 1)
 	camera = int(cfg.get_value("car", "camera", 0))
 	quality = clampi(int(cfg.get_value("video", "quality", 2)), 0, QUALITY_NAMES.size() - 1)
-	resolution = int(cfg.get_value("video", "resolution", 100))
+	resolution = int(cfg.get_value("video", "resolution", 0))
 	if not resolution in RESOLUTIONS:
-		resolution = 100
+		resolution = 0
 	if not cfg.has_section_key("video", "quality") and weak_graphics():
 		# The first start on a graphics chip built into the processor: what runs smoothly there. Settings can change it.
 		quality = 0
-		resolution = 80
 		msaa = 0
 	race_length = clampi(int(cfg.get_value("race", "length", 2)), 0, LAP_CHOICES.size() - 1)
 	rivals = clampi(int(cfg.get_value("race", "rivals", 3)), 0, RIVAL_CHOICES.size() - 1)

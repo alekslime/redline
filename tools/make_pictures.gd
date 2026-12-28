@@ -39,6 +39,7 @@ var _game: Node
 
 
 func _initialize() -> void:
+	GameSettings.resolution = 100        # never Auto
 	_run.call_deferred()
 
 

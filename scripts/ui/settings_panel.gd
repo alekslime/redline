@@ -224,7 +224,7 @@ func _build_video(page: Control) -> void:
 	_toggles["time"] = _add_choice(page, "Time of day", GameSettings.TIME_NAMES, 0, _on_choice.bind("time"))
 	_toggles["weather"] = _add_choice(page, "Weather", GameSettings.WEATHER_NAMES, 0, _on_choice.bind("weather"))
 	_add_choice(page, "Graphics quality", GameSettings.QUALITY_NAMES, GameSettings.quality, _on_choice.bind("quality"))
-	_add_choice(page, "Resolution", GameSettings.RESOLUTIONS.map(func(p: int) -> String: return "%d %%" % p),
+	_add_choice(page, "Resolution", GameSettings.RESOLUTIONS.map(func(p: int) -> String: return "Auto" if p == 0 else "%d %%" % p),
 			GameSettings.RESOLUTIONS.find(GameSettings.resolution), _on_choice.bind("resolution"))
 	_add_choice(page, "Anti-aliasing", GameSettings.MSAA_NAMES, GameSettings.msaa, _on_msaa)
 	_add_choice(page, "Motion blur", GameSettings.BLUR_NAMES, GameSettings.motion_blur, _on_choice.bind("blur"))

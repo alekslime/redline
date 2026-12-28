@@ -73,6 +73,7 @@ func _initialize() -> void:
 		GameSettings.paints[GameSettings.car] = int(_args.paint)
 	if _args.has("paint2"):
 		GameSettings.paints[int(_args.get("car2", 22))] = int(_args.paint2)
+	GameSettings.resolution = 100                    # never Auto: a take is not watched live
 	GameSettings.msaa = int(_args.get("msaa", 2))    # 0 to lighten a take that hangs the graphics card
 	GameSettings.ghost = false
 	GameSettings.camera = 0
