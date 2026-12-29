@@ -1,15 +1,12 @@
 # Roadmap
 
 ## Next (agreed with the user on 2026-12-29; each part starts when the user says so)
-- [ ] **A reason to come back**
-  - [ ] Career: several short championships, one for each class of car, in place of the one fixed season of six races
-  - [ ] Unlocks
-  - [ ] Online leaderboards
+- [ ] **Online leaderboard: set up its server** (needs an account at Cloudflare; the steps are in `server/leaderboard/README.md`). The game's side is done
 - [ ] **Help for new players**: an introduction to driving, and a line on the road that shows where to brake (the racing line and the target speeds for it exist already)
 - [ ] **Closer racing**: slipstream first; closer fights with the opponents
 
 ## Later, not decided yet
-- [ ] A build people can download: there is no export setup, the models alone take 2.2 GB on disk, and it has to leave out `audio/music`
+- [ ] A build people can download: there is no export setup, the models alone take 2.2 GB on disk, and it has to leave out `audio/music` (`audio/free_music` may go with it)
 - [ ] Trying it with people who don't know it, and on weak laptops
 - [ ] Steering wheels: setup and force feedback
 - [ ] Tyre wear and pit stops (when the user says so, as wear changes the feel)
@@ -28,6 +25,8 @@ Not planned: open world.
 **Racing**
 - [x] Race start, laps, sectors and results; races of 1, 3, 5 or 10 laps
 - [x] Computer opponents on a racing line of their own, with overtaking and recovery, on three levels; same car, my class or all cars
+- [x] Career: a short championship for every class of car and an open one, with cars and championships to win (2026-12-29)
+- [x] Leaderboard screen, the server for it, and your laps on this computer (2026-12-29)
 - [x] Championship with points, time trial medals for every car, circuit and weather, ghost of the best lap
 - [x] Qualifying with a grid screen, track limits with penalties
 - [x] Replays with pause, rewind and slow motion

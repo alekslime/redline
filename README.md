@@ -18,7 +18,9 @@
 - **Traction**: the tyres can only put down as much as their grip and the weight on them allow. Without traction control too much throttle spins the driven wheels and slides the tail out, and you can spin the car.
 - **Time and weather**: midday, golden hour and night, each clear, overcast, in rain or in snow. Wet and snowy roads have less grip, rain throws spray, and at night the floodlights and headlamps come on. In a race the weather can change: rain comes and the road gets wet, or it stops and the road dries.
 - **Opponents** on three levels, in your car, your class or all cars.
-- **Championship** over several rounds, **time trial** with medals for every car, track and weather, and a ghost of your best lap.
+- **Career**: a short championship for every class of car, with cars to win. Six cars are yours from the start; a podium wins the next one and a title the rest of the class. "Everything unlocked" in the settings skips that.
+- **Leaderboard** of the best laps for every circuit, road and class: on this computer, and online once somebody [sets up its server](server/leaderboard/README.md).
+- **Time trial** with medals for every car, track and weather, and a ghost of your best lap.
 - **Qualifying** for your place on the grid, **track limits** with warnings and time penalties, and **replays** of every race from the cinematic camera, with pause, rewind and slow motion.
 - **Split screen** for two on one computer, with keyboard or gamepads, top and bottom or side by side, each player with their own car, colour, aids, camera and vibration; and **online** races over the network.
 - **Sound** beside the engines: tyres on asphalt, kerbs, grass, gravel and snow, wind, spray, turbos and gearboxes, recorded crashes, a crowd in the grandstands, rain, thunder, birds and crickets. A volume slider for each kind.
@@ -56,7 +58,7 @@ From far away with a long lens, the way racing is filmed on television: the back
 | | |
 |---|---|
 | ![Main menu](screenshots/menu_main.jpg) | ![Car selection](screenshots/menu_garage.jpg) |
-| ![Championship](screenshots/menu_championship.jpg) | ![Time and weather](screenshots/menu_weather.jpg) |
+| ![Career](screenshots/menu_championship.jpg) | ![Time and weather](screenshots/menu_weather.jpg) |
 | ![Cockpit](screenshots/cockpit.jpg) | ![Cinematic camera](screenshots/trackside.jpg) |
 | ![Golden hour](screenshots/golden_hour.jpg) | ![Snow at night](screenshots/snow_night.jpg) |
 
@@ -178,6 +180,7 @@ The tools in `tools/` make what the game loads from the downloaded models and fr
 | `make_engine_sounds.js` | computes most engines' sound with the simulator (with gjs, or Node: `node --import ./tools/gjs_for_node.mjs tools/make_engine_sounds.js`) |
 | `make_engine_sim_sounds.py`, `engine_sim/record.cpp` | records eight of the cars' engines with engine-sim: fetches it, builds a recorder without its window and keeps only the sound (Windows, needs CMake and Visual Studio) |
 | `make_free_music.py` | downloads the free songs and gets them ready, with their credits (needs ffmpeg) |
+| `make_boards.py` | tells the leaderboard's server which cars and circuits there are, and which times are impossible |
 | `make_music.py` | gets the songs listed in it ready for the game from a folder of your own music (needs ffmpeg) |
 | `make_ev_sounds.py` | the electric car's sound: motor and gear whine and the inverter's tone, rising with the motor's speed |
 | `make_line.py`, `make_line_suzuka.py`, `make_line_spa.py`, `make_line_monza.py`, `make_line_nurburgring.py`, `check_line.gd` | the racing lines the computer drivers follow, and a check that they stay on the asphalt |

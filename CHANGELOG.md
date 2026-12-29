@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-29, step 56: a career, cars to win, a leaderboard
+- **Career** in place of the one championship: six short ones, one for each class of car, with four races each, and the old one over six races as "Open", where a season already begun goes on. Each keeps its own place on disk, so several can be under way.
+- **Cars to win**: one car of every class is yours from the start. A place on the podium of a race wins the next car, a title the rest of its class, and a place in the top three of a championship opens the next. Opponents still drive any car. Settings > Driving > "Everything unlocked" gives you everything at once.
+- In a class championship the opponents drive the cars nearest to yours in pace, so a small car meets no limousine it could never follow.
+- **Leaderboard**: the ten best laps for every circuit, road and class, and your own place. Online it needs a server, which is in `server/leaderboard/` and not set up yet; until then it shows the laps of this computer. Laps are sent only after you switch on "Share my laps", and can be deleted there again.
+- **14 free songs** in the repository, mostly drum and bass, under CC0 or CC BY (`audio/free_music/CREDITS.md`). Your own in `audio/music` play beside them.
+
 ## 2026-12-29, step 55: music
 - **Songs in the menus and races**, in a shuffled order: every song comes once before any comes again. A race begins with a song of its own, past its long intro; a restart keeps it, and the pause menu makes it quieter. It plays on while another circuit loads.
 - **A credit** slides in at the left when a song begins: title and artist, in the bottom left corner in the menus and above the map in a race.
