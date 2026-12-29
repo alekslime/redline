@@ -26,7 +26,7 @@ const SHOTS := [
 	["snow", 5, 6, 150, 40.0, "game", 0.0, true],
 	["snow_night", 11, 7, 30, 35.0, Vector3(-3.2, 1.0, -6.0), 42.0, false, 4],
 	["menu_weather", 8, 6, -4, 0.0, "show_weather", 0.0, false],
-	["menu_championship", 1, 6, -4, 0.0, "show_championship", 0.0, false],
+	["menu_championship", 1, 6, -4, 0.0, "show_career", 0.0, false],
 	["menu_settings", 1, 1, -4, 0.0, "show_settings", 0.0, false],
 	["menu_pause", 1, 1, 440, 30.0, "show_pause", 0.0, false],
 	# Taken on the circuit their name starts with (its TrackSpec.records); the ones above on Silverstone
