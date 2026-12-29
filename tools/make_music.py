@@ -54,24 +54,33 @@ def ffmpeg(*args):
     return r.stderr
 
 
+def file_name(artist, title):
+    return re.sub(r"[^a-z0-9]+", "_", f"{artist} {title}".lower()).strip("_")
+
+
+def convert(source, out, title, artist, skip, more=None):
+    """`source` as an .ogg as loud as all the others, with its tags; `more` tags by name. Returns the gain in dB."""
+    said = ffmpeg("-i", str(source), "-vn", "-af", "ebur128", "-f", "null", "-")
+    gain = LOUDNESS - float(re.findall(r"I:\s+(-?[\d.]+) LUFS", said)[-1])
+    tags = {"title": title, "artist": artist, "racestart": skip, **(more or {})}
+    part = out.with_suffix(".part")
+    ffmpeg("-v", "error", "-y", "-i", str(source), "-map", "0:a:0", "-map_metadata", "-1",
+           "-af", f"volume={gain:.2f}dB,alimiter=limit=0.89:level=disabled", "-ar", "44100", "-ac", "2",
+           "-c:a", "libvorbis", "-q:a", "5", *[a for k, v in tags.items() for a in ("-metadata", f"{k}={v}")],
+           "-f", "ogg", str(part))
+    part.replace(out)
+    return gain
+
+
 def make(song, files):
     start, title, artist, skip = song
     source = next((f for f in files if f.name.startswith(start)), None)
     if source is None:
         return f"NOT FOUND  {start}"
-    out = OUT / (re.sub(r"[^a-z0-9]+", "_", f"{artist} {title}".lower()).strip("_") + ".ogg")
+    out = OUT / (file_name(artist, title) + ".ogg")
     if out.exists():
         return f"there      {out.name}"
-    said = ffmpeg("-i", str(source), "-vn", "-af", "ebur128", "-f", "null", "-")
-    gain = LOUDNESS - float(re.findall(r"I:\s+(-?[\d.]+) LUFS", said)[-1])
-    part = out.with_suffix(".part")
-    ffmpeg("-v", "error", "-y", "-i", str(source), "-map", "0:a:0", "-map_metadata", "-1",
-           "-af", f"volume={gain:.2f}dB,alimiter=limit=0.89:level=disabled", "-ar", "44100", "-ac", "2",
-           "-c:a", "libvorbis", "-q:a", "5",
-           "-metadata", f"title={title}", "-metadata", f"artist={artist}", "-metadata", f"racestart={skip}",
-           "-f", "ogg", str(part))
-    part.replace(out)
-    return f"made       {out.name}  ({gain:+.1f} dB)"
+    return f"made       {out.name}  ({convert(source, out, title, artist, skip):+.1f} dB)"
 
 
 def main():

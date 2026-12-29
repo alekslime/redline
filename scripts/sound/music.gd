@@ -1,14 +1,15 @@
 class_name Music
 extends Node
-## The game's music: the songs in audio/music, in a shuffled order, through menus and races. A race begins with a song
+## The game's music: the songs in FOLDERS, in a shuffled order, through menus and races. A race begins with a song
 ## of its own, past its long intro; in the menus songs play from their start. Every new song shows its credit
 ## (song_credit.gd). It hangs on the root like Net, so a change of circuit, which loads the scene again, doesn't stop it.
 ##
-## The songs are not in the repository, as they are other people's recordings: tools/make_music.py puts them there.
+## audio/free_music is in the repository: songs that may be passed on (its CREDITS.md). audio/music is for your own, which
+## may not and stay on your computer; tools/make_music.py puts them there.
 ## Any .ogg or .mp3 with a title and artist tag will do; the optional tag "racestart" is where it starts in a race,
 ## in seconds. Without songs all of this is quiet.
 
-const FOLDER := "res://audio/music"
+const FOLDERS := ["res://audio/free_music", "res://audio/music"]
 const FADE_IN := 0.8             ## seconds
 const PAUSED_DB := -12.0         ## how much quieter it is behind the pause menu
 
@@ -40,10 +41,12 @@ static func of(tree: SceneTree) -> Music:
 
 func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	if DirAccess.dir_exists_absolute(FOLDER):
-		for file in ResourceLoader.list_directory(FOLDER):
+	for folder: String in FOLDERS:
+		if not DirAccess.dir_exists_absolute(folder):
+			continue
+		for file in ResourceLoader.list_directory(folder):
 			if file.get_extension() in ["ogg", "mp3"]:
-				_songs.append(FOLDER.path_join(file))
+				_songs.append(folder.path_join(file))
 	_player.bus = &"Music"
 	_player.finished.connect(next)
 	add_child(_player)
