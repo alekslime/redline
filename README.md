@@ -21,7 +21,8 @@
 - **Championship** over several rounds, **time trial** with medals for every car, track and weather, and a ghost of your best lap.
 - **Qualifying** for your place on the grid, **track limits** with warnings and time penalties, and **replays** of every race from the cinematic camera, with pause, rewind and slow motion.
 - **Split screen** for two on one computer, with keyboard or gamepads, top and bottom or side by side, each player with their own car, colour, aids, camera and vibration; and **online** races over the network.
-- **Sound** beside the engines: tyres on asphalt, kerbs, grass, gravel and snow, wind, spray, turbos and gearboxes, recorded crashes, a crowd in the grandstands, rain, thunder, birds and crickets. Four volume sliders.
+- **Sound** beside the engines: tyres on asphalt, kerbs, grass, gravel and snow, wind, spray, turbos and gearboxes, recorded crashes, a crowd in the grandstands, rain, thunder, birds and crickets. A volume slider for each kind.
+- **Music** in the menus and races, in a shuffled order, with the title and artist on the screen when a song begins. The songs are not in the repository: see [Music](#music).
 - **Photo mode** in the pause menu, and **gamepad vibration** in four strengths: the engine, gear changes, the road, kerb stripes, gravel, sliding and locking tyres, ABS, landings, scrapes and crashes.
 - Driver aids (traction control, ABS, stability control), manual or automatic gears, seven cameras including the cockpit and a **cinematic** one that films you like television: from beside the road, a crane, a helicopter, a car alongside.
 
@@ -82,6 +83,7 @@ All keys can be changed in Settings > Controls.
 | C | next camera (chase, close, far, roof, bonnet, cockpit, cinematic) |
 | B | look back (hold); in the cinematic camera: another shot |
 | T / R | back to the track / flip the car |
+| N | next song |
 | F3 | test numbers |
 | Esc | pause |
 
@@ -158,6 +160,11 @@ Choose one in the garage: left and right change the car, up and down switch betw
 
 On the race screen opponents drive your car, cars of your class, or all cars.
 
+## Music
+The game plays every `.ogg` and `.mp3` in `audio/music/`, and is quiet without any. That folder is in `.gitignore`: the songs it was made with are other people's recordings, which must not be passed on, neither here nor in a build of the game.
+
+Put songs of your own there and open the project in Godot once, so it imports them. The credit on the screen comes from their `title` and `artist` tags; an optional tag `racestart` says how many seconds of intro a race skips. `python tools/make_music.py <your music folder>` does this for the songs listed in it: equally loud, with their tags.
+
 ## Making things
 The tools in `tools/` make what the game loads from the downloaded models and from the game itself. Run them from the project folder. Godot scripts run as `godot --path . -s tools/<script>.gd -- <arguments>`, Python ones need Pillow and numpy.
 
@@ -168,6 +175,7 @@ The tools in `tools/` make what the game loads from the downloaded models and fr
 | `make_sounds.py` | every other sound: tyres on each ground, wind, kerbs, turbo, gearbox, crashes, crowd, weather, menus. Makes some from nothing and cuts the rest from CC0 recordings it downloads (needs scipy and ffmpeg) |
 | `make_engine_sounds.js` | computes most engines' sound with the simulator (with gjs, or Node: `node --import ./tools/gjs_for_node.mjs tools/make_engine_sounds.js`) |
 | `make_engine_sim_sounds.py`, `engine_sim/record.cpp` | records eight of the cars' engines with engine-sim: fetches it, builds a recorder without its window and keeps only the sound (Windows, needs CMake and Visual Studio) |
+| `make_music.py` | gets the songs listed in it ready for the game from a folder of your own music (needs ffmpeg) |
 | `make_ev_sounds.py` | the electric car's sound: motor and gear whine and the inverter's tone, rising with the motor's speed |
 | `make_line.py`, `make_line_suzuka.py`, `make_line_spa.py`, `make_line_monza.py`, `make_line_nurburgring.py`, `check_line.gd` | the racing lines the computer drivers follow, and a check that they stay on the asphalt |
 | `fix_suzuka.py`, `suzuka_boards.py`, `fix_spa.py`, `spa_boards.py`, `clean_tracks.py`, `split_track.gd` | prepare the Suzuka, Spa, Monza and Nürburgring models; cut a circuit into pieces when Godot imports it |
@@ -191,7 +199,7 @@ The tools in `tools/` make what the game loads from the downloaded models and fr
 | Folder | What is in it |
 |---|---|
 | `scripts/car` | the car: physics, specs, driver aids, crashes and damage, vibration, ghost car |
-| `scripts/sound` | engines, tyres and everything else a car sounds like |
+| `scripts/sound` | engines, tyres and everything else a car sounds like, and the music |
 | `scripts/race` | the game itself (`game.gd`), races, opponents and their drivers, laps and medals, settings, online, split screen, camera |
 | `scripts/track` | circuits, racing lines and everything at the trackside |
 | `scripts/effects` | weather, looks, smoke, dust, skid marks, motion blur, the sound of the crowd and nature |

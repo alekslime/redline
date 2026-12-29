@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-29, step 55: music
+- **Songs in the menus and races**, in a shuffled order: every song comes once before any comes again. A race begins with a song of its own, past its long intro; a restart keeps it, and the pause menu makes it quieter. It plays on while another circuit loads.
+- **A credit** slides in at the left when a song begins: title and artist, in the bottom left corner in the menus and above the map in a race.
+- Key N plays the next song (it can be changed), and Settings > Audio has a slider for the music.
+- The songs are not in the repository, as they are other people's recordings: `tools/make_music.py` gets them ready from a folder on your computer. Recordings and pictures made by the tools have no music.
+- Fixed: the medal's dot beside the lap times covered the last letter of its name.
+- New README pictures of the menus and the cockpit, and a roadmap that is up to date.
+
 ## 2026-12-25, step 54: a dark garage
 - **A black studio** in place of the grey one: two red stripes, leaning like the slashes of the logo, glow on the backdrop behind the car and fade out at both ends; a dark floor melts into the black.
 - **Studio lighting**: little light everywhere, a soft light from above, and long bright strip lamps that draw white streaks along the paint.
