@@ -34,6 +34,7 @@ const HELP := {
 	"Fullscreen": "The whole screen, or a window.",
 	"VSync": "Waits for the screen, so the picture never tears. Can add a little delay to the controls.",
 	"Master volume": "Everything you hear.",
+	"Music": "The songs in the menus and races. The key for the next song is on the Controls page.",
 	"Reset to defaults": "Every key back to how the game came.",
 }
 
@@ -213,7 +214,7 @@ func _build_audio(page: Control) -> void:
 	row.changed.connect(_on_volume)
 	page.add_child(row)
 	for bus: String in GameSettings.SOUND_BUSES:
-		var label: String = {"Engine": "Engines", "Effects": "Tyres, road and crashes", "World": "Crowd, weather and nature",
+		var label: String = {"Music": "Music", "Engine": "Engines", "Effects": "Tyres, road and crashes", "World": "Crowd, weather and nature",
 				"Interface": "Menus and signals"}[bus]
 		var r := OptionRow.new(label, steps, roundi(GameSettings.bus_volumes[bus] * 20.0), true)
 		r.changed.connect(_on_bus_volume.bind(bus))

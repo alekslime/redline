@@ -45,6 +45,7 @@ var two := {}
 const SPLIT_ROWS := 3             ## cars listed in the standings of a half
 var _standings: StandingsPanel
 var net: Net
+var music: Music             ## null while a tool runs the game
 var _round := 0             # counts the online races, so one that was left does not go on loading
 var _session := 0           # counts starts and returns to the menu, so a qualifying that was left ends
 var _q_best := INF          # qualifying: best lap without a cut
@@ -83,6 +84,7 @@ func _ready() -> void:
 		Input.joy_connection_changed.connect(_on_pads_changed)
 	GameSettings.apply_audio()
 	GameSettings.apply_video(get_tree())
+	music = Music.of(get_tree())
 	var m := MenuSystem.new()
 	add_child(m)
 	m.show_cover()
@@ -370,6 +372,7 @@ func _online_go(hold: float) -> void:
 		return
 	var laps: int = GameSettings.LAP_CHOICES[net.setup.laps]
 	_hold(false)
+	_start_music()
 	race.start(laps, hold)
 	start_lights.reset()
 	if laps == 0:
@@ -488,6 +491,7 @@ func _on_view(view: MenuSystem.View) -> void:
 	if photo.is_open() and view != MenuSystem.View.PHOTO:
 		photo.close()
 	_enter_showroom(view == MenuSystem.View.GARAGE)
+	_tell_music(view)
 	match view:
 		MenuSystem.View.PHOTO:
 			photo.car = car
@@ -510,6 +514,25 @@ func _on_view(view: MenuSystem.View) -> void:
 		MenuSystem.View.GARAGE:
 			menu_cam.show_shot("garage", true)
 			car.set_cabin_detail(true)
+
+
+## The song goes on from screen to screen; the pause menu makes it quieter, and the credit stands clear of the HUD.
+func _tell_music(view: MenuSystem.View) -> void:
+	if music == null:
+		return
+	var driving := view == MenuSystem.View.NONE
+	music.credit.place = SongCredit.Place.MENU if not driving else SongCredit.Place.SPLIT \
+			if not two.is_empty() and GameSettings.split_layout == 0 else SongCredit.Place.RACE
+	music.set_quiet(view == MenuSystem.View.PAUSE)
+	if view in [MenuSystem.View.MAIN, MenuSystem.View.CONDITIONS, MenuSystem.View.CHAMPIONSHIP, MenuSystem.View.LOBBY]:
+		music.in_menus()
+
+
+## The race's own song. Player two may have joined since the menu closed, so the place is asked for again.
+func _start_music() -> void:
+	if music:
+		_tell_music(MenuSystem.View.NONE)
+		music.in_race()
 
 
 ## The garage is a room of its own: the circuit, its weather and the sky are gone while it is open.
@@ -726,6 +749,7 @@ func _qualify(mine: int) -> int:
 	if mine != _session:
 		return -1
 	limits.reset()
+	_start_music()
 	race.start(0)                 # like practice: no lights, the clock starts at the line
 	_hold(false)
 	menu.fade_cover()
@@ -780,6 +804,7 @@ func _on_qualifying_cut(c: Car, _count: int, _penalty: float) -> void:
 
 ## The car stands on the grid and the menu is gone.
 func _begin() -> void:
+	_start_music()
 	_show_goal()
 	if race:
 		limits.reset()

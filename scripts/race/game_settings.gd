@@ -22,6 +22,7 @@ const ACTIONS := [
 	["look_back", "Look back (hold)"],
 	["reset_car", "Flip car upright"],
 	["reset_track", "Back to the track"],
+	["next_song", "Next song"],
 ]
 
 const DEFAULT_KEYS := {
@@ -40,6 +41,7 @@ const DEFAULT_KEYS := {
 	"look_back": [KEY_B],
 	"reset_car": [KEY_R],
 	"reset_track": [KEY_T],
+	"next_song": [KEY_N],
 	# Player two, in split screen: the keys around the arrows
 	"p2_accelerate": [KEY_UP],
 	"p2_brake": [KEY_DOWN],
@@ -169,8 +171,8 @@ static var pad_of: Array[int] = [-1, -2]
 # Audio / video
 static var master_volume := 0.8
 ## Each sound goes to one of these channels; its volume is a setting of its own. Bus name -> volume, 0 to 1.
-const SOUND_BUSES := ["Engine", "Effects", "World", "Interface"]
-static var bus_volumes := {"Engine": 1.0, "Effects": 1.0, "World": 1.0, "Interface": 0.8}
+const SOUND_BUSES := ["Music", "Engine", "Effects", "World", "Interface"]
+static var bus_volumes := {"Music": 0.5, "Engine": 1.0, "Effects": 1.0, "World": 1.0, "Interface": 0.8}
 static var fullscreen := false
 static var vsync := true
 static var msaa := 1

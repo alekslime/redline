@@ -17,3 +17,6 @@ __pycache__/
 /liveries/bus_*.webp.import
 # The Bentley "Blue Train": the same licence as the bus. Build it locally, see the README
 /models/cars/bentley_blue_train/
+
+# The game's music: other people's recordings, so they stay on this computer (tools/make_music.py puts them there)
+/audio/music/
