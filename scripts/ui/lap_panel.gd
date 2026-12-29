@@ -86,7 +86,7 @@ func _draw() -> void:
 		y += 34.0
 	if not goal.is_empty():
 		_row(y, goal[0].to_upper(), Circuit.format_time(goal[1]), UiStyle.WHITE)
-		UiStyle.disc(self, Vector2(W - 120.0, y - 8.0), 5.0, goal[2])
+		UiStyle.disc(self, Vector2(W - 130.0 - UiStyle.text_width(_label, goal[0].to_upper(), 12), y - 6.0), 5.0, goal[2])
 		y += 34.0
 	_draw_sectors(y - 18.0)
 	_limits_row(y + 22.0)
