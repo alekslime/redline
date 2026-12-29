@@ -548,7 +548,8 @@ func _shoot(name: String, s: Dictionary, car: Car, pan_at := Vector3.INF) -> voi
 	while true:
 		await process_frame
 		_place(s, car, pan_at)
-		_game.atmosphere.follow_car(car, _nearest_other(car))
+		var other := _nearest_other(car)
+		_game.atmosphere.follow_car(car, null, [other] as Array[Car] if other else [] as Array[Car])
 		frames += 1
 		if s.cam == "pan":
 			var fwd := car.linear_velocity.normalized()

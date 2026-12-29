@@ -37,7 +37,7 @@ const DEEP := 0.045                 ## metres behind the face of the rim that st
 
 static var _smears := {}            # model and axle -> mesh, measured once
 static var _smear_lock := Mutex.new()     # measuring runs on other threads
-static var _measuring := {}         # key -> its task on WorkerThreadPool
+static var _measuring := {}         # the keys being measured
 
 var lean := Transform3D.IDENTITY    ## of the body against the car; cameras on the body follow it
 var heat := Vector2.ZERO            ## front and rear discs, 0 cold to 1 orange
@@ -145,11 +145,13 @@ func _add_smear(i: int, wheel: VehicleWheel3D) -> void:
 static func _start_measuring(key: String, rims: Array, side: float, radius: float, looks: Vector2) -> void:
 	_smear_lock.lock()
 	if not _measuring.has(key) and not _smears.has(key):
-		_measuring[key] = WorkerThreadPool.add_task(func() -> void:
+		_measuring[key] = true
+		CarParts.in_turn(func() -> void:
 			var made := _measure(rims, side, radius, looks)
 			_smear_lock.lock()
 			_smears[key] = made
-			_smear_lock.unlock(), false, "wheel smear")
+			_measuring.erase(key)
+			_smear_lock.unlock(), true)
 	_smear_lock.unlock()
 
 
@@ -165,18 +167,6 @@ func _take_smears() -> void:
 			_awaited.erase(w)
 			_put_smear(wheels[w[0]], mesh)
 			_shown.z = -1.0              # shown or hidden as the speed asks, from this step on
-
-
-## Whether a rim is still being measured; game.gd lets frames run until this is false before it quits.
-static func busy() -> bool:
-	_smear_lock.lock()
-	for key in _measuring.keys():
-		if WorkerThreadPool.is_task_completed(_measuring[key]):
-			WorkerThreadPool.wait_for_task_completion(_measuring[key])
-			_measuring.erase(key)
-	var left := not _measuring.is_empty()
-	_smear_lock.unlock()
-	return left
 
 
 func _put_smear(wheel: VehicleWheel3D, mesh: ArrayMesh) -> void:

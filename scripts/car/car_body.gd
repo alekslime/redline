@@ -54,6 +54,10 @@ func setup(car: Car) -> Node3D:
 	_apply_finishes(m)
 	_trim_shadows(m)
 	CarParts.hang_wheels(car, m)
+	if car.light:
+		CarParts.join(car, m, _popup)
+		_apply_finishes(m)
+		_trim_shadows(m)
 	_setup_paint(m)
 	_setup_tail_lights(m)
 	_setup_headlights(m)

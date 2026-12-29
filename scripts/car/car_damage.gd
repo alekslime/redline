@@ -49,6 +49,8 @@ var _last := 0                        # msec of the last dent: scraping along a 
 var _jobs: Array[Dictionary] = []     # dents still being bent: {part, at, push, depth, radius, cells, next}
 var _waiting: Array[Vector3] = []     # hits that came before the parts were read
 var _made := {}                       # part -> [gen, own] made on another thread, to be put in (under _lock)
+var _using := false                   # whether it counts in _users
+var _asked := false                   # whether its shapes were asked for
 var _smoke: CPUParticles3D
 
 
@@ -64,24 +66,43 @@ func setup(car: Car, parts: Dictionary) -> void:
 		_parts.append({"mi": mi, "xf": xf, "key": key, "own": null, "gen": 0, "making": false})
 		var box := xf * mi.mesh.get_aabb()
 		_box = box if _box.size == Vector3.ZERO else _box.merge(box)
-	if not _shows() or _parts.is_empty():
+	_use()
+	# An opponent's are read at its first crash: most never have one, and nine kinds of car are a lot to read
+	if not car.light:
+		_read()
+
+
+func _enter_tree() -> void:
+	_use()
+
+
+## Counts this car among those that need the shapes. Opponents are taken out of the race and put back in.
+func _use() -> void:
+	if _using or not _shows() or _parts.is_empty():
 		return
+	_using = true
 	_lock.lock()
 	for p in _parts:
 		_users[p.key] = _users.get(p.key, 0) + 1
 	_lock.unlock()
-	# Read the meshes back on another thread, so the first crash does not hold up a frame
+
+
+## Reads the meshes back on another thread, so a crash does not hold up a frame.
+func _read() -> void:
+	if _asked or not _using:
+		return
+	_asked = true
 	var todo := _parts.map(func(p: Dictionary) -> Array: return [p.key, p.mi.mesh, p.xf])
 	# Deeper in than any dent reaches: those points never move
 	var half := (_box.size * 0.5 - Vector3.ONE * (crush_most + 0.2)).max(Vector3.ZERO)
 	var inner := AABB(_box.get_center() - half, half * 2.0)
-	CarParts.after_garage(self, CarDamage._start_shaping.bind(todo, inner))
+	CarParts.after_garage(self, CarDamage._start_shaping.bind(todo, inner, _car.light))
 
 
-static func _start_shaping(todo: Array, inner: AABB) -> void:
-	_tasks.append(WorkerThreadPool.add_task(func() -> void:
+static func _start_shaping(todo: Array, inner: AABB, soon: bool) -> void:
+	CarParts.in_turn(func() -> void:
 		for t: Array in todo:
-			_shape(t[0], t[1], t[2], inner), false, "car damage"))
+			_shape(t[0], t[1], t[2], inner), soon)
 
 
 ## Dents are only made where they can be seen: not with damage off, nor in the tools that run without a window.
@@ -90,8 +111,10 @@ static func _shows() -> bool:
 
 
 func _exit_tree() -> void:
-	if not _shows():
+	if not _using:
 		return
+	_using = false
+	_asked = false
 	_lock.lock()
 	for p in _parts:
 		var n: int = _users.get(p.key, 0) - 1
@@ -157,6 +180,8 @@ func take(jolt: Vector3) -> void:
 	if GameSettings.damage == GameSettings.Damage.FULL and engine >= smoke_from:
 		_smoking()
 	if _shows():
+		_use()
+		_read()
 		_waiting.append(jolt)
 		set_process(true)
 

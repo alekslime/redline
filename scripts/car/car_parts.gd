@@ -9,8 +9,10 @@ static var _cut := {}          # name -> finished mesh, so ten cars of one kind 
 # What the slow loops over every triangle found, per kind of car, so they run once and not for every car built:
 static var _ends := {}         # spec + node path -> {"_Front": mesh, "_Rear": mesh}
 static var _hung := {}         # spec -> {"tyres": the four tyre boxes, "pieces": node path -> a mesh or null per corner}
+static var _joined := {}       # spec + " joined" -> the body's meshes for an opponent, one per material (see joined())
 static var _lock := Mutex.new()            # prepare() fills these on another thread
 static var _models: Array[PackedScene] = []    # the last ones prepared stay loaded, so a race does not load them again
+static var _sounds: Array = []                  # [engine, its recordings] of the last ones, for the same reason
 const KEEP_MODELS := 4                          ## more and their textures fill the memory of a laptop's graphics card
 const KEEP_KINDS := 6                           ## kinds of car whose pieces are kept (they hold the textures too)
 static var _kinds: Array[CarSpec] = []          # the kinds in the caches, the last used at the end
@@ -21,6 +23,8 @@ static var _stopping := false                   # the game is closing: the warm-
 static var _quiet_from := 0                     # msec: prepare() waits until then (see hold())
 static var _asked: Array[int] = []              # prepare_now() tasks
 static var _preparing := {}                     # car file -> its prepare_now() task, while it runs
+static var _turns: Array = []                   # work for in_turn() (under _lock)
+static var _turning := false                    # whether a thread is at it
 static var _garage_until := 0                   # msec: work in the background waits until then (see in_garage())
 static var _after_garage: Array = []            # [weak reference to who asked, work to start]
 
@@ -54,6 +58,34 @@ static func after_garage(who: Object, work: Callable) -> void:
 		work.call()
 
 
+## Work that reads meshes, one piece after the other on one thread with high priority. Reading a mesh waits for the
+## main thread's next frame, and Godot loads files in the few low-priority threads: with such work waiting in each of
+## those, a load() on the main thread waited for them and they for it, and the game froze for good.
+static func in_turn(work: Callable, soon := false) -> void:
+	_lock.lock()
+	if soon:
+		_turns.push_front(work)
+	else:
+		_turns.append(work)
+	var start := not _turning
+	_turning = true
+	_lock.unlock()
+	if start:
+		_asked.append(WorkerThreadPool.add_task(_take_turns, true, "read meshes"))
+
+
+static func _take_turns() -> void:
+	while true:
+		_lock.lock()
+		var work: Variant = null if _turns.is_empty() or _stopping else _turns.pop_front()
+		if work == null:
+			_turning = false
+		_lock.unlock()
+		if work == null:
+			return
+		(work as Callable).call()
+
+
 ## game.gd calls it every frame.
 static func pump() -> void:
 	if _after_garage.is_empty() or Time.get_ticks_msec() < _garage_until:
@@ -82,10 +114,11 @@ static func _keep(cache: Dictionary, key: String, v: Variant) -> void:
 ## and lamps apart) without a car, so it can run on another thread while the menu is open. Building one afterwards
 ## only puts the pieces together. A model stays loaded once it was prepared. `patient`: wait while somebody uses
 ## the menus (the warm-up); the car selection, which wants its car now, is not.
-static func prepare(spec: CarSpec, patient := true) -> void:
+## `light`: for an opponent, whose body is joined into few meshes.
+static func prepare(spec: CarSpec, patient := true, light := false) -> void:
 	if patient:
 		_wait_for_quiet()
-	var scene := _load_on_thread(spec.model_path)
+	var scene := _load_on_thread(spec.model_path) as PackedScene
 	if scene == null:                  # the game closing under it
 		return
 	_lock.lock()
@@ -114,7 +147,32 @@ static func prepare(spec: CarSpec, patient := true) -> void:
 	if patient:
 		_wait_for_quiet()
 	_wheels_known(spec, root, m)
+	if light:
+		if patient:
+			_wait_for_quiet()
+		joined(spec)
+	else:
+		_load_sounds(spec.sound_set)
 	root.free()
+
+
+## The recordings of the engine: about 55 files, which held up the game for a tenth of a second at every car chosen.
+static func _load_sounds(engine: String) -> void:
+	_lock.lock()
+	var known := _sounds.any(func(s: Array) -> bool: return s[0] == engine)
+	_lock.unlock()
+	if known or not EngineClips.ENGINES.has(engine):
+		return
+	var clips: Array = EngineClips.ENGINES[engine].loops + EngineClips.ENGINES[engine].shifts
+	var paths := clips.map(func(c: Array) -> String: return "res://audio/%s.wav" % c[0])
+	for path: String in paths:
+		ResourceLoader.load_threaded_request(path)
+	var loaded := paths.map(_load_on_thread)
+	_lock.lock()
+	_sounds.append([engine, loaded])
+	if _sounds.size() > KEEP_MODELS:
+		_sounds.pop_front()
+	_lock.unlock()
 
 
 ## Keeps the pieces of the last KEEP_KINDS kinds of car and lets the others go: the cars built from them keep
@@ -126,7 +184,7 @@ static func _used(spec: CarSpec) -> void:
 	while _kinds.size() > KEEP_KINDS:
 		var old: CarSpec = _kinds.pop_front()
 		_hung.erase(old.resource_path)
-		for cache: Dictionary in [_ends, _cut]:
+		for cache: Dictionary in [_ends, _cut, _joined]:
 			for key: String in cache.keys():
 				if key.begins_with(old.resource_path + " ") or key.begins_with(old.model_path + " "):
 					cache.erase(key)
@@ -138,12 +196,12 @@ static func _used(spec: CarSpec) -> void:
 ## car. Waited for in a loop and only then taken, it goes when unused. The loading itself runs in the pool's
 ## low-priority threads, so the tasks that wait here are added with high priority (prepare_now, warm_up): waiting
 ## in those few threads, they left none to load in.
-static func _load_on_thread(path: String) -> PackedScene:
+static func _load_on_thread(path: String) -> Resource:
 	if ResourceLoader.load_threaded_request(path) != OK:
 		return null
 	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		OS.delay_msec(5)
-	return ResourceLoader.load_threaded_get(path) as PackedScene
+	return ResourceLoader.load_threaded_get(path)
 
 
 ## Whether a car of this kind was prepared and its model is loaded: building one is quick then.
@@ -153,15 +211,16 @@ static func prepared(spec: CarSpec) -> bool:
 
 ## Prepares this car on another thread at once, for the car selection: is_done(task) says when. Asked again while
 ## it is still being prepared (the car selection prepares the cars beside the one looked at), it is the same task.
-static func prepare_now(spec: CarSpec) -> int:
-	var running: int = _preparing.get(spec.resource_path, -1)
+static func prepare_now(spec: CarSpec, light := false) -> int:
+	var called := spec.resource_path + (" light" if light else "")
+	var running: int = _preparing.get(called, -1)
 	if running >= 0 and not is_done(running):
 		return running
 	var task := WorkerThreadPool.add_task(func() -> void:
 		if not _stopping:
-			prepare(spec, false), true, "prepare a car")
+			prepare(spec, false, light), true, "prepare a car")
 	_asked.append(task)
-	_preparing[spec.resource_path] = task
+	_preparing[called] = task
 	return task
 
 
@@ -195,7 +254,7 @@ static func warm_up(first: Array[int] = []) -> void:
 		for spec in specs:
 			if _stopping:
 				return
-			prepare(spec), true, "prepare cars")
+			prepare(spec, true, spec != specs[0] or GameSettings.opponents == 0), true, "prepare cars")
 
 
 ## Asks the warm-up to end after the car it is on. Don't wait for it by blocking: reading a mesh on that thread
@@ -426,3 +485,183 @@ static func _hang(car: Car, model: Node3D, parts: Array, tyres: Array[AABB]) -> 
 		all[part[1]].add_child(piece)
 	for part in parts:
 		(part[0] as MeshInstance3D).visible = false
+
+
+## The body of an opponent's car (all but the wheels and the lamps that swing up) with everything of one material in
+## one mesh, in the model's own space. The models come in up to 500 pieces, and moving and drawing every piece of
+## every opponent took more of the processor's time than all the rest of the game. Made once per kind of car.
+static func joined(spec: CarSpec) -> Array[Mesh]:
+	var out: Array[Mesh] = []
+	var key := spec.resource_path + " joined"
+	var known: Variant = _cached(_joined, key)
+	if known != null:
+		out.assign(known)
+		return out
+	var root := Node3D.new()
+	var body := Node3D.new()
+	root.add_child(body)
+	var m := (load(spec.model_path) as PackedScene).instantiate() as Node3D
+	m.rotation_degrees.y = spec.model_yaw_degrees
+	body.add_child(m)
+	var popup := m.find_child("Popup_Lamps", true, false)
+	var wheels := _wheels_known(spec, root, m)
+	var tyres: Array[AABB] = []
+	tyres.assign(wheels.tyres)
+	var groups := {}                  # material and kind of data -> {mat, arrays}
+	for node in m.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if popup and (mi == popup or popup.is_ancestor_of(mi)):
+			continue
+		var in_car := to_car(mi, root)
+		var xf := m.transform.affine_inverse() * in_car
+		var path := str(m.get_path_to(mi))
+		var mat := mi.get_active_material(0)
+		var pieces: Array = [mi.mesh]
+		if mat and mat.resource_name in spec.split_ends:
+			var ends := "%s %s" % [spec.resource_path, path]
+			var halves: Variant = _cached(_ends, ends)
+			if halves == null:
+				halves = _halves(root, mi, mat)
+				_keep(_ends, ends, halves)
+			pieces = []
+			for half: ArrayMesh in (halves as Dictionary).values():
+				var hmat := half.surface_get_material(0)
+				var cut: Array = []
+				if any_in(spec.wheel_materials, hmat.resource_name):
+					var probe := MeshInstance3D.new()
+					probe.name = mi.name + hmat.resource_name
+					probe.mesh = half
+					cut = _wheel_pieces(spec, probe, hmat, in_car, tyres)
+					probe.free()
+				pieces.append(half if cut.is_empty() else cut[BODY])
+		elif wheels.pieces.has(path) and not (wheels.pieces[path] as Array).is_empty():
+			pieces = [wheels.pieces[path][BODY]]
+		for mesh: Mesh in pieces:
+			if mesh:
+				_collect(groups, mesh, xf, mat if mesh == mi.mesh else null)
+	root.free()
+	out = _meshes(groups)
+	_keep(_joined, key, out)
+	return out
+
+
+static func _meshes(groups: Dictionary) -> Array[Mesh]:
+	var out: Array[Mesh] = []
+	for g: Dictionary in groups.values():
+		var im := ImporterMesh.new()
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, g.arrays, [], {}, g.mat, g.mat.resource_name if g.mat else "")
+		im.generate_lods(60.0, 0.0, [])
+		out.append(im.get_mesh())
+	return out
+
+
+## Adds the triangles of `mesh` to the group with its material. `worn`: the material on the model, if not the mesh's own.
+static func _collect(groups: Dictionary, mesh: Mesh, xf: Transform3D, worn: Material) -> void:
+	const KEPT := [Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]
+	for s in mesh.get_surface_count():
+		if mesh.surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
+			continue
+		var from := mesh.surface_get_arrays(s)
+		var mat := worn if worn and s == 0 else mesh.surface_get_material(s)
+		var key := str(mat.get_instance_id() if mat else 0)
+		for k: int in KEPT:
+			key += "1" if from[k] != null else "0"
+		if not groups.has(key):
+			var empty := []
+			empty.resize(Mesh.ARRAY_MAX)
+			groups[key] = {"mat": mat, "arrays": empty}
+		var to: Array = groups[key].arrays
+		var pos: PackedVector3Array = xf * (from[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+		var first := 0 if to[Mesh.ARRAY_VERTEX] == null else (to[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		var index: PackedInt32Array = from[Mesh.ARRAY_INDEX] if from[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(pos.size()))
+		var mirrored := xf.basis.determinant() < 0.0        # a mirrored piece would be inside out
+		if mirrored:
+			for i in range(0, index.size(), 3):
+				var swap := index[i]
+				index[i] = index[i + 1]
+				index[i + 1] = swap
+		for i in index.size():
+			index[i] += first
+		if from[Mesh.ARRAY_NORMAL] != null:
+			var turn := xf.basis.inverse().transposed()
+			var nor: PackedVector3Array = from[Mesh.ARRAY_NORMAL]
+			for i in nor.size():
+				nor[i] = (turn * nor[i]).normalized()
+			from[Mesh.ARRAY_NORMAL] = nor
+		if from[Mesh.ARRAY_TANGENT] != null:
+			var tan: PackedFloat32Array = from[Mesh.ARRAY_TANGENT]
+			for i in range(0, tan.size(), 4):
+				var t := (xf.basis * Vector3(tan[i], tan[i + 1], tan[i + 2])).normalized()
+				tan[i] = t.x
+				tan[i + 1] = t.y
+				tan[i + 2] = t.z
+				if mirrored:
+					tan[i + 3] = -tan[i + 3]
+			from[Mesh.ARRAY_TANGENT] = tan
+		from[Mesh.ARRAY_VERTEX] = pos
+		from[Mesh.ARRAY_INDEX] = index
+		for k: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_INDEX] + KEPT:
+			if from[k] == null:
+				continue
+			if to[k] == null:
+				to[k] = from[k]
+			else:
+				var all: Variant = to[k]
+				to[k] = null              # or adding to it would copy it
+				all.append_array(from[k])
+				to[k] = all
+
+
+## Puts the joined meshes in the place of the model's pieces. The wheels hang under the car already.
+static func join(car: Car, model: Node3D, popup: Node3D) -> void:
+	var spec := car.spec
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		if popup == null or not (node == popup or popup.is_ancestor_of(node)):
+			if node.get_child_count() == 0:
+				node.get_parent().remove_child(node)
+				node.free()
+			else:
+				(node as MeshInstance3D).mesh = null
+	_prune(model, popup)
+	for mesh in joined(spec):
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		model.add_child(mi)
+	var all := car.wheels()
+	for i in 4:
+		_join_wheel(spec, i, all[i])
+
+
+## The same for a wheel, where the model has it in many pieces (the Enzo's and the Demon's in over a hundred).
+static func _join_wheel(spec: CarSpec, i: int, wheel: VehicleWheel3D) -> void:
+	var pieces := wheel.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D)
+	if pieces.size() <= 8:
+		return
+	var key := "%s joined wheel %d" % [spec.resource_path, i]
+	var meshes: Variant = _cached(_joined, key)
+	if meshes == null:
+		var groups := {}
+		for p: MeshInstance3D in pieces:
+			_collect(groups, p.mesh, p.transform, null)
+		meshes = _meshes(groups)
+		_keep(_joined, key, meshes)
+	for p: MeshInstance3D in pieces:
+		wheel.remove_child(p)
+		p.free()
+	for mesh: Mesh in meshes:
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		var mat := mesh.surface_get_material(0)
+		if mat == null or not matches(spec.tyre_material, mat.resource_name):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		wheel.add_child(mi)
+
+
+static func _prune(node: Node, keep: Node3D) -> void:
+	for c in node.get_children():
+		if c == keep:
+			continue
+		_prune(c, keep)
+		if c.get_child_count() == 0:
+			node.remove_child(c)
+			c.free()

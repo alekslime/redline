@@ -18,7 +18,8 @@ var quiet := false               ## a second rain (split screen): only the spray
 @export_group("Wheel spray")
 @export var spray_start_kmh := 40.0
 @export var spray_full_kmh := 200.0
-@export var spray_opacity := 0.8
+@export var spray_opacity := 1.0
+@export var spray_clouds := Vector2i(12, 24)      ## for each front and each rear wheel. Big see-through clouds on top of each other are dear: 44 each took a third of the frame on a laptop
 @export_range(0.0, 1.0) var spray_drag := 0.4      ## share of the car's speed the spray keeps at first
 @export var spray_size := 2.8           ## metres across when a cloud has fully grown
 @export var spray_color := Color(0.75, 0.78, 0.82)
@@ -125,7 +126,7 @@ func _physics_process(_delta: float) -> void:
 
 func _build_spray() -> void:
 	for i in 4:
-		var p := Puff.emitter(44, 1.3, spray_opacity)
+		var p := Puff.emitter(spray_clouds.x if i < 2 else spray_clouds.y, 1.3, spray_opacity)
 		p.spread = 10.0
 		p.gravity = Vector3(0.0, -0.8, 0.0)
 		p.damping_min = 8.0

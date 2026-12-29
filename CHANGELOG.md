@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-29, step 57: no more freezes in the menus, faster races
+- **The car selection no longer freezes.** Every car seen for the first time stopped the game for 2 to 7 seconds; now it is under 0.2. Motion blur asked Godot for motion vectors, and with them Godot compiles each material in a second, much larger set of versions. The blur now knows the cars by their boxes (`motion_blur_mask.glsl`) and looks the same.
+- The shaders of all cars are compiled at the first start, with the progress on the loading screen (`ShaderWarmup`). The first start on a computer takes about 35 seconds instead of 70, later ones 8 instead of 16. After adding a car, run `tools/list_materials.gd`.
+- The engine's recordings are loaded beside the game too.
+- **Races with nine opponents run at twice the frame rate**: about 28 before, 60 now (Quadro M3000M, Silverstone in the rain, automatic resolution). The opponents' cars were drawn and moved in up to 500 pieces each; now everything of one material is one mesh (`CarParts.joined()`).
+- The spray behind the wheels needs less than half the clouds, and clouds too close to be seen are not drawn.
+- Fixed: the game could freeze for good when it loaded a file while several cars' models were being read for dents or wheel blur. That work now runs one piece after the other.
+- An opponent's dents are worked out at its first crash, and show after a second or two.
+
 ## 2026-12-29, step 56: a career, cars to win, a leaderboard
 - **Career** in place of the one championship: six short ones, one for each class of car, with four races each, and the old one over six races as "Open", where a season already begun goes on. Each keeps its own place on disk, so several can be under way.
 - **Cars to win**: one car of every class is yours from the start. A place on the podium of a race wins the next car, a title the rest of its class, and a place in the top three of a championship opens the next. Opponents still drive any car. Settings > Driving > "Everything unlocked" gives you everything at once.

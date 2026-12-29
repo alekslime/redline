@@ -153,8 +153,8 @@ func set_motion_blur(level: int) -> void:
 
 
 ## The blur needs to know where the car is, to keep it sharp. game.gd calls this every frame.
-## `other` is a second car that stays sharp: the ghost, or the opponent nearest to you.
-func follow_car(car: Car, other: Node3D = null) -> void:
+## The `ghost` and the cars in `others` stay sharp too.
+func follow_car(car: Car, ghost: Node3D = null, others: Array[Car] = []) -> void:
 	if _blur:
 		_blur.sharp_box = car.spec.sharp_box
 		_blur.car_transform = car.get_global_transform_interpolated()
@@ -163,11 +163,15 @@ func follow_car(car: Car, other: Node3D = null) -> void:
 			_blur.wheel_centres.append(w.get_global_transform_interpolated().origin)
 		_blur.wheel_radius = car.wheel_radius
 		_blur.wheel_half_width = 0.17 * maxf(1.0, car.wheel_radius / 0.34)
-		if other and other.visible:
-			_blur.other_box = (other as Car).spec.sharp_box if other is Car else car.spec.sharp_box     # the ghost is your own car
-			_blur.other_transform = other.get_global_transform_interpolated()
+		if ghost and ghost.visible:
+			_blur.other_box = car.spec.sharp_box         # the ghost is your own car
+			_blur.other_transform = ghost.get_global_transform_interpolated()
 		else:
 			_blur.other_box = AABB()
+		var sharp := []             # a new list: the one before may still be read while a frame is drawn
+		for c in others:
+			sharp.append([c.get_global_transform_interpolated(), c.spec.sharp_box])
+		_blur.others = sharp
 
 
 func _cloud_texture() -> ImageTexture:

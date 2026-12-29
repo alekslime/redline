@@ -19,6 +19,10 @@ void vertex() {
 	MODELVIEW_MATRIX = VIEW_MATRIX * card;
 	MODELVIEW_NORMAL_MATRIX = mat3(VIEW_MATRIX);
 	NORMAL = vec3(0.0, 1.0, 0.0);
+	// Too close to be seen, or not there yet: not drawn at all, as such a cloud would cover the whole screen
+	if (-(MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).z < camera_fade.x || COLOR.a * opacity < 0.004) {
+		VERTEX = vec3(0.0);
+	}
 }
 
 void fragment() {

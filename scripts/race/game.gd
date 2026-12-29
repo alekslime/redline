@@ -92,6 +92,8 @@ func _ready() -> void:
 	m.show_cover()
 	await get_tree().process_frame     # so the cover is on screen during the slow part
 	await get_tree().process_frame
+	if not _run_by_tool():
+		await ShaderWarmup.run(get_tree(), m.show_cover)
 	_build_world()
 	var track: TrackSpec = load(GameSettings.TRACKS[GameSettings.track])
 	var on_circuit := use_circuit and ResourceLoader.exists(track.model_path)
@@ -642,7 +644,7 @@ func _notification(what: int) -> void:
 ## the window's close button both come here.
 func close_game() -> void:
 	CarParts.stop()
-	while CarParts.busy() or CarDamage.busy() or CarMotion.busy():
+	while CarParts.busy() or CarDamage.busy():
 		await get_tree().process_frame
 	get_tree().quit()
 
@@ -654,7 +656,10 @@ func _process(_delta: float) -> void:
 		CarParts.in_garage()
 	CarParts.pump()
 	if car:
-		atmosphere.follow_car(car, rivals.nearest() if rivals and rivals.active() else ghost)
+		var others: Array[Car] = []
+		if rivals and rivals.active():
+			others = rivals.nearest(MotionBlur.MOST_CARS - 1)
+		atmosphere.follow_car(car, ghost, others)
 
 
 ## Puts the car back on the grid and the clock at zero, without loading everything again.

@@ -76,6 +76,7 @@ func line_up(count: int, level: int, you_at := -1) -> void:
 		_specs = await _choose_cars(count)
 	while _cars.size() < count:
 		var spec := car.base_spec if same else _specs[_cars.size()]
+		await _prepare(spec)
 		var c := Car.new()
 		c.light = true
 		c.spec = spec
@@ -124,6 +125,13 @@ func line_up(count: int, level: int, you_at := -1) -> void:
 	you = field[count]
 	clock = 0.0
 	_started = false
+
+
+## Joins the pieces of this kind of car on another thread, so the frames go on meanwhile.
+func _prepare(spec: CarSpec) -> void:
+	var task := CarParts.prepare_now(spec, true)
+	while not CarParts.is_done(task):
+		await get_tree().process_frame
 
 
 ## Online cars don't collide: two computers never agree on who hit whom, and a car pulled to where another computer
@@ -186,6 +194,7 @@ func line_up_online(net: Net) -> void:
 		c.light = true
 		var shown := GameSettings.stand_in(who.car)         # a car this computer does not have looks like one of its class
 		c.spec = load(GameSettings.CARS[shown])
+		await _prepare(c.spec)
 		var paint := mini(who.paint, GameSettings.colours(c.spec).size() - 1)
 		c.paint_color = GameSettings.colours(c.spec)[paint][1]
 		c.design = GameSettings.design(c.spec, paint)
@@ -355,16 +364,16 @@ func racer_of(p: int) -> Racer:
 	return null
 
 
-## The opponent closest to you, or null.
-func nearest() -> Car:
-	var best: Car = null
-	var d := 60.0 * 60.0
+## The opponents within 150 m of you, the closest first, at most `most`.
+func nearest(most: int) -> Array[Car]:
+	var near: Array[Car] = []
+	var here := car.global_position
 	for r in field:
-		var dd := r.car.global_position.distance_squared_to(car.global_position)
-		if not r.is_you() and dd < d:
-			d = dd
-			best = r.car
-	return best
+		if not r.is_you() and r.car.global_position.distance_squared_to(here) < 150.0 * 150.0:
+			near.append(r.car)
+	near.sort_custom(func(a: Car, b: Car) -> bool:
+		return a.global_position.distance_squared_to(here) < b.global_position.distance_squared_to(here))
+	return near.slice(0, most)
 
 
 ## Seconds between two cars, from the distance and the speed of the one behind.
