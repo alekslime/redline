@@ -1,76 +1,60 @@
 # Roadmap
 
-## Next, in the order the user agreed on 2026-12-17 (one at a time)
-- [x] Race start, laps and results
-- [x] Grip that depends on the surface: grass, sand, wet road
-- [x] Ghost car of the best lap, best times saved per car
-- [x] Track details: start line, kerbs, stretched grass beside the kerbs, dark gaps between the floodlights at night
-- [x] Effects: dust and grass when leaving the road, better tyre smoke
-- [x] Computer opponents:
-  1. Done: a racing line inside the white lines, with the room to either side (`tools/make_line.py`, check with `tools/check_line.gd`).
-  2. Done: target speed for every point, from the bend, `corner_accel` and `brake_accel` of the car, and the rain.
-  3. Done: `racing_driver.gd` drives clean laps in both cars, dry and wet.
-  4. Done: a full grid from `Circuit.grid_slot()`, overtaking, not driving into each other, recovery when stuck.
-  5. Done: positions in the HUD and results, number and strength of opponents in the menu. Frame time with ten cars, 1080p, Quadro M3000M: about 31 ms by day, 39 ms at night.
-- [x] Frame rate: track tiles, shared wheels, lower resolution per quality level
-- [x] Resolution as its own setting (60 to 100 %), separate from quality
-- [x] Mixed races: same car, my class (race or road) or all cars
-- [ ] Ultra takes 41 ms with ten cars: its soft shadows are the costly part
-- [ ] Loading a mixed grid the first time takes up to 30 s (shaders); building them while the menu is open would hide it
+## Next (agreed with the user on 2026-12-29; each part starts when the user says so)
+- [ ] **A reason to come back**
+  - [ ] Career: several short championships, one for each class of car, in place of the one fixed season of six races
+  - [ ] Unlocks
+  - [ ] Online leaderboards
+- [ ] **Help for new players**: an introduction to driving, and a line on the road that shows where to brake (the racing line and the target speeds for it exist already)
+- [ ] **Closer racing**: slipstream first; closer fights with the opponents
+
+## Later, not decided yet
+- [ ] A build people can download: there is no export setup, the models alone take 2.2 GB on disk, and it has to leave out `audio/music`
+- [ ] Trying it with people who don't know it, and on weak laptops
+- [ ] Steering wheels: setup and force feedback
+- [ ] Tyre wear and pit stops (when the user says so, as wear changes the feel)
+- [ ] Computer opponents in online races
+
+## Known gaps
+- [ ] Ultra took 41 ms a frame with ten cars (Quadro M3000M, 1080p): its soft shadows are the costly part. Not measured again since
+- [ ] Loading a mixed grid the first time took up to 30 s. Cars are now prepared while the menus are open; not measured again since
 - [ ] Measure `lap_seconds` again when a car's engine, grip or aero change
-- [x] A second circuit: Suzuka (2001 layout), chosen on the race screen
-- [x] Sector times in the lap panel
-- [x] Best sectors kept on disk with the best lap
-- [x] Suzuka in the rain: the Porsche and the Challenger driven by the computer run wide out of the chicane before the last corner (on the grass, then back). Fixed for all cars: braking planned with the slope and less grip in the wet (2026-12-23)
-- [x] Split screen for two players, gamepads (2026-12-18)
-- [x] Online play: host or join by address (2026-12-18)
-- [ ] Online: soft contact between cars, computer opponents, joining over the internet without opening a port
-- [x] Lap times of every car per circuit and weather (`lap_targets.gd`)
-- [x] A livery for every car, car selection on a stage, snow (2026-12-18)
 - [ ] Snow: roofs, walls and parked things stay bare
+- [ ] Changing the circuit prints an error from `rumble.gd`: it stops the gamepad's vibration after its car is already gone
 
-Both cars keep their speed and brakes as they are (user, 2026-12-17).
+Not planned: open world.
 
-## The big list (user, 2026-12-18: all of it, in this order)
-- [x] 1. Car look: glowing brake discs, wheel blur, visible body roll and dive
-- [x] 2. Trackside: marshal posts, braking boards, grass, people in the stands
-- [x] 3. Championship over both circuits with points; time trial medals per car and circuit
-- [ ] 4. Race depth: qualifying, penalties for cutting, tyre wear and pit stops (optional, as wear changes the feel)
-- [ ] 5. Replays from trackside cameras
-- [ ] 6. Online: soft contact, computer opponents, joining without opening a port
-- [ ] 7. Smaller: controller vibration, changing weather, a third circuit (needs a model)
+## Done
+**Racing**
+- [x] Race start, laps, sectors and results; races of 1, 3, 5 or 10 laps
+- [x] Computer opponents on a racing line of their own, with overtaking and recovery, on three levels; same car, my class or all cars
+- [x] Championship with points, time trial medals for every car, circuit and weather, ghost of the best lap
+- [x] Qualifying with a grid screen, track limits with penalties
+- [x] Replays with pause, rewind and slow motion
+- [x] Split screen, with a car, colours, aids and camera for player two (2026-12-25)
+- [x] Online: host or join by address, soft contact between cars, the router's port opened by itself (UPnP), changing weather
 
-Not planned: car damage, open world.
+**Cars and driving**
+- [x] 45 cars, each with its own engine sound, colours and livery
+- [x] Grip that depends on the surface and the weather; traction limited by grip and weight (2026-12-25)
+- [x] Crashes that spin, roll and tumble, and damage that dents the cars and slows them (2026-12-25)
+- [x] Gamepads, with vibration in four strengths
+- [x] Cars stay on the ground and inside the circuit (2026-12-28)
 
-## Visual work
-In the user's priority order. One step at a time, each judged by eye.
+**Circuits and weather**
+- [x] Six circuits: Silverstone, Suzuka, Spa-Francorchamps, Monza, the Nürburgring GP circuit and Redline Park
+- [x] Midday, golden hour and night, each clear, overcast, in rain or in snow; weather that changes during a race
+- [x] Trackside: marshal posts, braking boards, grass, people in the stands
 
-- [x] **0. Art direction**: all three, as time-of-day presets. Midday is the default
-- [x] **1. Lighting and atmosphere**: sky, sun, shadows, ambient light, fog; time-of-day presets as exported values
-- [ ] **2. Post-processing, subtle** (built with motion blur, waiting to be judged): tonemapping, gentle bloom, SSAO, soft grading, light FOV push with speed
-- [ ] **3. Car look** (built, waiting to be judged): clearcoat paint, reflections, headlights, tail lights, brake glow, wheel spin, suspension, body roll, paint choice
-- [ ] **4. Track look** (surfaces, kerbs, start line and floodlights done; left: trackside): road and kerb materials, tidy trackside, grass and sand clearly different from asphalt
-- [ ] **5. Effects, restrained** (rain done; left: dust off the grass, better smoke): tyre smoke, dust off the grass, optional rain and weather presets
-- [ ] **6. HUD and menus** (menus, garage and HUD built, waiting to be judged; flat speedometer 2026-12-18; countdown and results too): minimal transitions, car select with rotating preview, start countdown, finish screen
-- [ ] **7. Cameras** (seven views, look back and photo mode built, waiting to be judged): smoother chase, bonnet camera, photo mode without HUD
+**Look and sound**
+- [x] Lighting for every time of day, motion blur, car paint, lamps, brake glow, smoke, dust, rain and skid marks
+- [x] Seven cameras, photo mode
+- [x] New menus and HUD, the dark garage studio, the logo and the icon (2026-12-25)
+- [x] Sounds beside the engines: tyres, wind, kerbs, crashes, crowd, weather, menus
+- [x] Music in the menus and races, with a credit for every song (2026-12-29)
 
-The graphics quality setting (low, medium, high, ultra) started with step 1 (shadows) and grows with each step.
-
-## Seen in the first screenshots
-- Step 4: grass is stretched beside some kerbs; the start line floats as a bright box.
-
-## Support work, only when a visual step needs it or the user asks
-- [x] Exhaust sound: real pops, pops on shifts, longer loops, shifts per gearbox, cockpit sound (2026-12-18)
-- [ ] Sound: recordings with steady revs would make better low-rev loops than a quick rev-up
-- [x] Racing line: 5.79 km now, against the real 5.89 km, and every point is on the asphalt or kerbs (`check_line.gd`, 2026-12-23)
-- [x] Lap limit: races of 1, 3, 5 or 10 laps
-- [x] An engine of its own for every car (2026-12-19)
-- [x] Six more vehicles: Aventador, derby car, MX-5, and a lorry, a box van and a bus as a heavy class (2026-12-20)
+**Speed and upkeep**
+- [x] Graphics quality in four levels, and a resolution that follows what the graphics card can do (2026-12-28)
+- [x] Much less graphics memory: compressed textures, and only the cars that are needed stay loaded (2026-12-28)
+- [x] Git LFS, checks before a commit (`tools/check.sh`) and on GitHub
 - [x] The Scania bus model has the Sketchfab Standard licence: removed from the repository and its history (2026-12-23)
-- [x] Git LFS for models, pictures, sounds and fonts (2026-12-23)
-- [x] Qualifying, track limits, replays, gamepad vibration, checks before a commit (2026-12-23)
-- [x] Online: soft contact between cars, and joining without opening a port by hand (UPnP; a virtual LAN when the router refuses) (2026-12-23)
-- [x] Weather that changes during a race (2026-12-24)
-- [x] Qualifying grid screen, track limits on the HUD, replay controls, exact replays, changing weather online, faster lap measuring, GitHub checks (2026-12-24)
-- [ ] Tyre wear and pit stops (when the user says so)
-- [ ] A third circuit
