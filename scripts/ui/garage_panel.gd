@@ -30,6 +30,7 @@ const CLASSES := [
 static var _class := 0          # the class on show; kept while the game runs
 
 var player := 0                 ## whose car is chosen: 0 player one, 1 player two
+var career := false             ## the car for the championship on show: only the cars of its class
 var _shown := 0                 # the car whose name and paints are shown; chosen once Enter is pressed
 var _stage := -1                # the car standing on the stage (its model can still be loading)
 var _cards: Array[MenuCard] = []      # by index into CARS
@@ -38,6 +39,8 @@ var _loading := false
 var _who := Control.new()       # PLAYER TWO over the car's name, when it is their turn
 var _paints: HBoxContainer
 var _cars: HBoxContainer
+var _strip: ScrollContainer
+var _by_name: Array[int] = []        # the cars in order of their names
 var _facts: CarFacts
 var _paint_name := Control.new()      # PAINT and the name of the chosen one, over the swatches
 
@@ -87,6 +90,8 @@ func _init() -> void:
 	order.sort_custom(func(a: int, b: int) -> bool: return names[a] < names[b])
 	for i: int in order:
 		_cars.add_child(_cards[i])
+	_by_name.assign(order)
+	_strip = strip
 	_tabs = MenuCard.row(self, 22.0, 100.0)
 	_tabs.add_theme_constant_override("separation", 26)
 	for n in CLASSES.size():
@@ -118,15 +123,24 @@ func _init() -> void:
 
 
 ## Begins with the car in use, in the class on show if it is one of them. Call it once this is on screen.
-func open(for_player := 0) -> void:
+func open(for_player := 0, for_career := false) -> void:
 	player = for_player
+	career = for_career
 	_who.queue_redraw()
 	_stage = GameSettings.car                    # what stands there now
 	_mark_car(_car_now())
-	if not _class_has(_class, _shown):
+	# In the career in the order they are won, yours from the start first
+	var stand: Array[int] = Championship.cars_of(Championship.which) if career and Championship.which != Championship.OPEN else _by_name
+	for k in stand.size():
+		_cars.move_child(_cards[stand[k]], k)
+	for n in _tabs.get_child_count():
+		(_tabs.get_child(n) as Control).visible = not career or n == 0
+	(_tabs.get_child(0) as Button).text = (Championship.season().name as String) if career and Championship.which != Championship.OPEN else "ALL"
+	if career or not _class_has(_class, _shown):
 		_class = 0
 	_show_class(_class)
-	if player == 1:
+	_strip.ensure_control_visible.call_deferred(_cards[_shown])      # the strip has its new width only then
+	if player == 1 or career:
 		_bring(_shown)                           # player one's car stood there
 
 
@@ -138,13 +152,15 @@ func _input(event: InputEvent) -> void:
 		step = {KEY_Q: -1, KEY_E: 1}.get((event as InputEventKey).physical_keycode, 0)
 	elif event is InputEventJoypadButton:
 		step = {JOY_BUTTON_LEFT_SHOULDER: -1, JOY_BUTTON_RIGHT_SHOULDER: 1}.get((event as InputEventJoypadButton).button_index, 0)
-	if step != 0:
+	if step != 0 and not career:
 		UiSounds.play("ui_move")
 		_show_class(wrapi(_class + step, 0, CLASSES.size()))
 		get_viewport().set_input_as_handled()
 
 
 func _class_has(n: int, i: int) -> bool:
+	if career and not i in Championship.cars_of(Championship.which):
+		return false
 	return GameSettings.installed(i) and (n == 0 or GameSettings.CARS[i].get_file().get_basename() in CLASSES[n][1])
 
 
@@ -244,6 +260,8 @@ func _set_loading(on: bool) -> void:
 
 ## The car of the player choosing, and their colour of car i.
 func _car_now() -> int:
+	if career:
+		return Championship.car
 	return GameSettings.car2 if player == 1 else GameSettings.car
 
 
@@ -272,12 +290,9 @@ static func picture_path(i: int, paint := -1) -> String:
 
 
 func _choose_paint(i: int) -> void:
-	if _stage != _shown and not await _bring(_shown):
+	if not Championship.owns(_shown) or (_stage != _shown and not await _bring(_shown)):
 		return
-	if player == 1:
-		GameSettings.car2 = _shown
-	else:
-		GameSettings.car = _shown
+	_take(_shown)
 	_paints_now()[_shown] = i
 	GameSettings.save_all()
 	paint_previewed.emit(i)
@@ -286,14 +301,28 @@ func _choose_paint(i: int) -> void:
 
 func _choose_car(i: int) -> void:
 	_mark_car(i)
-	if not await _bring(i):
+	if not await _bring(i) or not Championship.owns(i):          # a locked one can be looked at
 		return
-	if player == 1:
+	_take(i)
+	GameSettings.save_all()
+	chosen.emit()
+
+
+func _take(i: int) -> void:
+	if career:
+		Championship.car = i
+		Championship.save()
+	elif player == 1:
 		GameSettings.car2 = i
 	else:
 		GameSettings.car = i
-	GameSettings.save_all()
-	chosen.emit()
+
+
+## How a car that is still locked is won.
+static func _lock_text(i: int) -> String:
+	if Championship.owns(i):
+		return ""
+	return "LOCKED: WIN IT IN THE %s CHAMPIONSHIP" % Championship.SEASONS[Championship.class_of(i)].name
 
 
 ## Puts car i on the stage in the chooser's colour.
@@ -329,6 +358,7 @@ func _mark_car(i: int) -> void:
 	for n in _cards.size():
 		var c := _cards[n]
 		c.marked = n == i
+		c.locked = not Championship.owns(n)
 		c.picture = picture_of(n, _paint_of(n))
 		c.focus_neighbor_top = c.get_path_to(_paints.get_child(_paint_of(i)))
 	for p in _paints.get_children():
@@ -342,7 +372,8 @@ func _mark_car(i: int) -> void:
 func _mark_count() -> void:
 	var cars := _class_cars(_class)
 	var k := cars.find(_shown)
-	_facts.count = "%s   %s / %d%s" % [CLASSES[_class][0], str(k + 1) if k >= 0 else "-", cars.size(),
+	_facts.locked = _lock_text(_shown)
+	_facts.count = "%s   %s / %d%s" % [Championship.season().name if career else CLASSES[_class][0], str(k + 1) if k >= 0 else "-", cars.size(),
 			"      LOADING" if _loading else ""]
 	_facts.queue_redraw()
 

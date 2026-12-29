@@ -42,10 +42,10 @@ func show_order(rivals: Rivals, limits: TrackLimits = null) -> void:
 
 
 ## Any order of drivers: rows of [name, time or gap, is it you, car]. The qualifying screen uses it.
-func show_rows(rows: Array) -> void:
+func show_rows(rows: Array, plate := false) -> void:
 	_order = rows
-	_plate = false
-	_mixed = _order.any(func(row: Array) -> bool: return row[3] != _order[0][3])
+	_plate = plate
+	_mixed = plate or _order.any(func(row: Array) -> bool: return row[3] != _order[0][3])
 	size = Vector2(W_CARS if _mixed else W, _order.size() * ROW + 4.0)
 	queue_redraw()
 

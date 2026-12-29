@@ -45,6 +45,7 @@ var two := {}
 const SPLIT_ROWS := 3             ## cars listed in the standings of a half
 var _standings: StandingsPanel
 var net: Net
+var board: Leaderboard
 var music: Music             ## null while a tool runs the game
 var _round := 0             # counts the online races, so one that was left does not go on loading
 var _session := 0           # counts starts and returns to the menu, so a qualifying that was left ends
@@ -85,6 +86,7 @@ func _ready() -> void:
 	GameSettings.apply_audio()
 	GameSettings.apply_video(get_tree())
 	music = Music.of(get_tree())
+	board = Leaderboard.of(get_tree())
 	var m := MenuSystem.new()
 	add_child(m)
 	m.show_cover()
@@ -257,6 +259,7 @@ func _ready() -> void:
 		clock.lap_completed.connect(_on_medal_lap)
 	net.car = car
 	menu.net = net
+	menu.board = board
 	menu.circuit = circuit
 	net.people_changed.connect(menu.refresh_people)
 	net.router_answered.connect(menu.refresh_join_text)
@@ -324,6 +327,9 @@ func _show_goal() -> void:
 func _on_medal_lap(_number: int, time: float, is_best: bool) -> void:
 	if not (race and race.state != Race.State.OFF and race.laps > 0 and _number >= race.laps):   # the flag has its own sound
 		UiSounds.play("best_lap" if is_best else "lap")
+	# Alone, in practice or a time trial. Not when a tool drives: its laps are the computer's
+	if clock.last_counted and not _wanted.is_empty() and (not _run_by_tool() or "leaderboard" in OS.get_cmdline_user_args()):
+		board.add_lap(circuit.spec, GameSettings.CARS[_car_shown], atmosphere.look.road(), time)
 	if not is_best or _wanted.is_empty():
 		return
 	var before := _medal
@@ -430,6 +436,9 @@ func _on_option(key: String, value) -> void:
 			if trackside:
 				trackside.set_quality(value)
 		"resolution": atmosphere.set_resolution(GameSettings.resolution)
+		"all_unlocked":
+			if GameSettings.mode == GameSettings.Mode.RACE and race.state == Race.State.OFF:
+				_show_car(GameSettings.car)         # another one, if the chosen car is locked again
 	if not two.is_empty():               # player two has aids of their own; the rest is for both
 		match key:
 			"tc2": two.car.tc_on = value
@@ -500,7 +509,7 @@ func _on_view(view: MenuSystem.View) -> void:
 		MenuSystem.View.NONE, MenuSystem.View.PAUSE:
 			if not split.is_open():
 				cam.make_current()
-		MenuSystem.View.CHAMPIONSHIP:
+		MenuSystem.View.CHAMPIONSHIP, MenuSystem.View.CAREER, MenuSystem.View.LEADERBOARD:
 			menu_cam.show_shot("results", not menu_cam.current)
 		MenuSystem.View.MAIN, MenuSystem.View.ONLINE, MenuSystem.View.LOBBY:
 			_drop_player_two()
@@ -524,7 +533,7 @@ func _tell_music(view: MenuSystem.View) -> void:
 	music.credit.place = SongCredit.Place.MENU if not driving else SongCredit.Place.SPLIT \
 			if not two.is_empty() and GameSettings.split_layout == 0 else SongCredit.Place.RACE
 	music.set_quiet(view == MenuSystem.View.PAUSE)
-	if view in [MenuSystem.View.MAIN, MenuSystem.View.CONDITIONS, MenuSystem.View.CHAMPIONSHIP, MenuSystem.View.LOBBY]:
+	if view in [MenuSystem.View.MAIN, MenuSystem.View.CONDITIONS, MenuSystem.View.CAREER, MenuSystem.View.CHAMPIONSHIP, MenuSystem.View.LOBBY]:
 		music.in_menus()
 
 

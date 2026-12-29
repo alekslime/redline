@@ -1,0 +1,16 @@
+name = "redline-leaderboard"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "redline-leaderboard"
+# `npx wrangler d1 create redline-leaderboard` prints the real one
+database_id = "00000000-0000-0000-0000-000000000000"
+
+# At most 30 requests a minute that write, from one address
+[[unsafe.bindings]]
+name = "WRITES"
+type = "ratelimit"
+namespace_id = "1001"
+simple = { limit = 30, period = 60 }

@@ -22,12 +22,16 @@ signal paint_previewed(index: int)
 signal car_previewed(index: int)            ## index into GameSettings.CARS
 signal showroom_idle(on: bool)              ## the car selection was left alone: only the car, in close-ups
 
-enum View { NONE, MAIN, CONDITIONS, GARAGE, PAUSE, SETTINGS, RESULTS, PHOTO, ONLINE, LOBBY, WEATHER, CHAMPIONSHIP, GRID }
+enum View { NONE, MAIN, CONDITIONS, GARAGE, PAUSE, SETTINGS, RESULTS, PHOTO, ONLINE, LOBBY, WEATHER, CHAMPIONSHIP, GRID, CAREER, LEADERBOARD }
 
 @export var car: Car:
 	set(value):
 		car = value
 		_settings.car = value
+var board: Leaderboard:
+	set(value):
+		board = value
+		_leaders.board = value
 var net: Net                  ## the online connection (game.gd sets it)
 var circuit: Circuit          ## the loaded circuit, drawn on the race screen (game.gd sets it)
 var world_runs := false       ## an online race: the menus do not stop it
@@ -64,7 +68,11 @@ var _settings := SettingsPanel.new()
 var _setup := RaceSetup.new()
 var _weather := WeatherPicker.new()
 var _garage := GaragePanel.new()
+var _career := CareerPanel.new()
+var _leaders := LeaderboardPanel.new()
 var _season := SeasonPanel.new()
+var _prizes := CarWall.new()     # the cars a race has won, beside its results
+var _news: Label                 # and the championships it has opened
 var _online := OnlinePanel.new()
 var _track_loaded := GameSettings.track      # the circuit this menu was built with
 var _home := View.MAIN           # where the car selection goes back to
@@ -110,10 +118,11 @@ func show_main() -> void:
 	_home = View.MAIN
 	_open(View.MAIN, "", subtitle, [
 		["RACE", show_conditions, "Up to 9 opponents, 1 to 10 laps"],
-		["CHAMPIONSHIP", show_championship, "%d races against the same nine drivers" % Championship.ROUNDS.size()],
+		["CAREER", show_career, "Short championships by class, and cars to win"],
 		["TIME TRIAL", _time_trial, "Alone against the clock, for a medal"],
 		["SPLIT SCREEN", _split_screen, "Two players on one screen"],
 		["ONLINE", show_online, "Race friends at home or over the internet"],
+		["LEADERBOARD", show_leaderboard, "The best laps of every circuit"],
 		["GARAGE", show_garage, "Choose your car and its paint"],
 		["SETTINGS", show_settings, "Driving aids, controls, sound and picture"],
 		["QUIT", _quit],
@@ -142,26 +151,47 @@ func _time_trial() -> void:
 	show_conditions()
 
 
+func show_leaderboard() -> void:
+	_open(View.LEADERBOARD, "LEADERBOARD", "", [])
+	_leaders.open()
+
+
+## Every championship, and what it has to win.
+func show_career() -> void:
+	_end_mode()
+	_open(View.CAREER, "CAREER", "%d OF %d CARS      %d OF %d TITLES" % [range(GameSettings.CARS.size()).filter(
+			func(i: int) -> bool: return GameSettings.installed(i) and Championship.owns(i)).size(),
+			GameSettings.CARS.size() - GameSettings.missing_cars().size(), Championship.titles(), Championship.SEASONS.size()], [])
+	_career.open()
+
+
+func _choose_season(n: int) -> void:
+	Championship.select(n)
+	Championship.save()
+	show_championship()
+
+
 ## Before the season its options, during it the table, at the end who has won.
 func show_championship() -> void:
 	_end_mode()                # a season only lends its settings while one of its races runs
 	_home = View.CHAMPIONSHIP
 	var entries := []
-	var head := "CHAMPIONSHIP"
-	var sub := "%d RACES AGAINST THE SAME NINE DRIVERS" % Championship.ROUNDS.size()
+	var name: String = Championship.season().name
+	var head := name + " CHAMPIONSHIP"
+	var car_name := (load(GameSettings.CARS[Championship.car]) as CarSpec).label.to_upper()
+	var sub := "%d RACES AGAINST THE SAME NINE DRIVERS      %s" % [Championship.rounds().size(), car_name]
 	if not Championship.running:
-		entries = [["START", _start_season], ["CHOOSE CAR", show_garage.bind(View.CHAMPIONSHIP)], ["MAIN MENU", show_main]]
-		sub += "      %s" % (load(GameSettings.CARS[GameSettings.car]) as CarSpec).label.to_upper()
+		entries = [["START", _start_season], ["CHOOSE CAR", show_garage.bind(View.CHAMPIONSHIP)], ["CAREER", show_career]]
 	elif Championship.is_over():
 		var place := Championship.standing()
-		head = "CHAMPION" if place == 1 else "%s IN THE CHAMPIONSHIP" % nth(place)
+		head = "%s CHAMPION" % name if place == 1 else "%s IN THE CHAMPIONSHIP" % nth(place)
 		sub = "FINAL TABLE"
-		entries = [["NEW SEASON", _end_season], ["MAIN MENU", show_main]]
+		entries = [["CAREER", _leave_season], ["RACE IT AGAIN", _end_season]]
 	else:
-		var r: Array = Championship.ROUNDS[Championship.round]
-		sub = "RACE %d OF %d      %s      %s" % [Championship.round + 1, Championship.ROUNDS.size(),
-				(load(GameSettings.TRACKS[r[0]]) as TrackSpec).label.to_upper(), GameSettings.LOOK_NAMES[r[1]].to_upper()]
-		entries = [["RACE", _call_round], ["GIVE UP", _ask_give_up], ["MAIN MENU", show_main]]
+		var r: Array = Championship.rounds()[Championship.round]
+		sub = "RACE %d OF %d      %s      %s      %s" % [Championship.round + 1, Championship.rounds().size(),
+				(load(GameSettings.TRACKS[r[0]]) as TrackSpec).label.to_upper(), GameSettings.LOOK_NAMES[r[1]].to_upper(), car_name]
+		entries = [["RACE", _call_round], ["CHOOSE CAR", show_garage.bind(View.CHAMPIONSHIP)], ["GIVE UP", _ask_give_up], ["CAREER", show_career]]
 	_table.show_points(Championship.table())
 	_open(View.CHAMPIONSHIP, head, sub, entries)
 	_season.refresh()
@@ -179,6 +209,11 @@ func _ask_give_up() -> void:
 func _end_season() -> void:
 	Championship.give_up()
 	show_championship()
+
+
+func _leave_season() -> void:
+	Championship.give_up()
+	show_career()
 
 
 func _call_round() -> void:
@@ -298,7 +333,8 @@ func _keep_weather(look: int) -> void:
 func show_garage(from := View.MAIN, player := 0) -> void:
 	_home = from
 	_open(View.GARAGE, "", "", [])
-	_garage.open(player)
+	_garage.open(player, from == View.CHAMPIONSHIP)
+	_refresh_hint()
 
 
 ## The race is over. `lap_times` in order, `total` from the start lights to the flag.
@@ -322,6 +358,19 @@ func show_results(lap_times: Array[float], total: float, again := false) -> void
 		for who in rivals.order:
 			names.append(who.name)
 		Championship.score(names)
+	if GameSettings.mode == GameSettings.Mode.CHAMPIONSHIP:
+		_show_prizes()
+
+
+## What the race has won: new cars, and championships that are open now.
+func _show_prizes() -> void:
+	var x := _table.position.x + _table.size.x + 50.0
+	_prizes.visible = not Championship.new_cars.is_empty()
+	_prizes.show_cars("NEW CAR" if Championship.new_cars.size() == 1 else "NEW CARS", Championship.new_cars, 3)
+	_prizes.position = Vector2(x, 140.0)
+	_news.visible = not Championship.opened.is_empty()
+	_news.text = "NOW OPEN      " + "   ".join(Championship.opened.map(func(n: int) -> String: return Championship.SEASONS[n].name))
+	_news.position = Vector2(x, 140.0 + (_prizes.size.y + 12.0 if _prizes.visible else 0.0))
 
 
 ## After qualifying: the grid in order with everybody's lap, yours marked. `rows` as ResultTable.show_rows().
@@ -430,8 +479,13 @@ func _input(event: InputEvent) -> void:
 			View.WEATHER:
 				look_previewed.emit(GameSettings.look)     # nothing was chosen
 				show_conditions(RaceSetup.Focus.WEATHER)
-			View.CHAMPIONSHIP:
+			View.CAREER, View.LEADERBOARD:
 				show_main()
+			View.CHAMPIONSHIP:
+				if Championship.running and Championship.is_over():
+					_leave_season()
+				else:
+					show_career()
 			View.RESULTS:
 				_to_main()
 			View.GRID:
@@ -555,7 +609,7 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 	screen = view
 	get_tree().paused = not (world_runs and view in [View.PAUSE, View.SETTINGS, View.RESULTS])
 	_root.visible = true
-	_dim.visible = view == View.PAUSE or view == View.CHAMPIONSHIP or (view == View.SETTINGS and _return_to == View.PAUSE)
+	_dim.visible = view in [View.PAUSE, View.CHAMPIONSHIP, View.CAREER, View.LEADERBOARD] or (view == View.SETTINGS and _return_to == View.PAUSE)
 	# Over the race the picture is softened, so the menu reads on it; the championship only darkens
 	_dim.material = _blur if view == View.PAUSE or (view == View.SETTINGS and _return_to == View.PAUSE) else null
 	_logo.visible = false
@@ -573,6 +627,10 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 	_table.visible = view == View.RESULTS or view == View.GRID or (view == View.CHAMPIONSHIP and Championship.running)
 	_table.position = Vector2(400.0, 150.0) if view == View.CHAMPIONSHIP else Vector2(MARGIN, 140.0)
 	_season.visible = view == View.CHAMPIONSHIP
+	_career.visible = view == View.CAREER
+	_leaders.visible = view == View.LEADERBOARD
+	_prizes.visible = false
+	_news.visible = false
 	_settings.visible = view == View.SETTINGS
 	_tabs.visible = view == View.SETTINGS
 	_setup.visible = view == View.CONDITIONS
@@ -580,7 +638,7 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 	_garage.visible = view == View.GARAGE
 	_online.visible = view == View.ONLINE or view == View.LOBBY
 	_online.show_lobby(view == View.LOBBY)
-	_foot.visible = view in [View.CONDITIONS, View.WEATHER, View.CHAMPIONSHIP]
+	_foot.visible = view in [View.CONDITIONS, View.WEATHER, View.CHAMPIONSHIP, View.CAREER]
 	_head.visible = _foot.visible
 	_shade.visible = not _foot.visible and view != View.GARAGE          # the dark studio needs no shades
 	_list.clear()
@@ -606,7 +664,7 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 ## Out of the car selection, to the screen it was opened from.
 func _leave_garage() -> void:
 	var two := _garage.player == 1
-	if two:
+	if two or _garage.career:
 		car_previewed.emit(GameSettings.car)        # player one's car stands on the stage again
 	if _home == View.CONDITIONS:
 		show_conditions(RaceSetup.Focus.CAR_TWO if two else RaceSetup.Focus.CAR)
@@ -787,11 +845,15 @@ func _refresh_hint() -> void:
 			keys = [["↑ ↓", "Choose"], ["← →", "Change"], ["ENTER", "Select"], ["ESC", "Back"]]
 		View.CHAMPIONSHIP:
 			keys = [["↑ ↓", "Choose"], ["← →", "Change"], ["ENTER", "Select"], ["ESC", "Back"]]
+		View.CAREER:
+			keys = [["← →", "Choose"], ["ENTER", "Open"], ["ESC", "Back"]]
 		View.WEATHER:
 			keys = [["← →", "Choose"], ["ENTER", "Take it"], ["ESC", "Back"]]
 		View.GARAGE:
 			keys = [["Q  E", "Class"], ["← →", "Choose"], ["↑ ↓", "Paint or car"], ["ENTER", "Take it"], ["ESC", "Back"]]
-		View.SETTINGS:
+			if _garage.career:
+				keys.pop_front()
+		View.SETTINGS, View.LEADERBOARD:
 			keys = [["↑ ↓", "Choose"], ["← →", "Change"], ["ESC", "Back"]]
 		View.PAUSE:
 			keys = [[GameSettings.key_label("change_camera"), "Camera"], [GameSettings.key_label("reset_track"), "Back to track"],
@@ -807,7 +869,7 @@ func _refresh_hint() -> void:
 func _build_screens() -> void:
 	_table = ResultTable.new()
 	_table.position = Vector2(MARGIN, 160.0)
-	for part: Control in [_settings, _setup, _weather, _season, _table, _garage, _online]:
+	for part: Control in [_settings, _setup, _weather, _career, _leaders, _season, _prizes, _table, _garage, _online]:
 		part.visible = false
 		_root.add_child(part)
 	_settings.option_changed.connect(option_changed.emit)
@@ -821,3 +883,10 @@ func _build_screens() -> void:
 	_garage.car_previewed.connect(car_previewed.emit)
 	_garage.paint_previewed.connect(paint_previewed.emit)
 	_garage.chosen.connect(_leave_garage)
+	_career.chosen.connect(_choose_season)
+	_news = Label.new()
+	_news.add_theme_font_override("font", UiStyle.label_font())
+	_news.add_theme_font_size_override("font_size", 10)
+	_news.add_theme_color_override("font_color", UiStyle.YELLOW)
+	_news.visible = false
+	_root.add_child(_news)

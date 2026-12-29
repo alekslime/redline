@@ -106,6 +106,7 @@ enum Mode { RACE, TRIAL, CHAMPIONSHIP }
 static var mode := Mode.RACE         ## what the main menu started; not saved
 static var _kept := {}               ## your own choices while a championship or time trial uses others; see lend()
 static var player_name := "DRIVER"   ## what others see online
+static var share_laps := false       ## whether your best laps go to the online leaderboard (leaderboard.gd)
 static var last_address := ""        ## of the race joined last
 static var players := 1             ## 2 = split screen; chosen on the main menu each time, not saved
 ## Saved as a number, so add new cars at the end
@@ -184,6 +185,8 @@ static var rivals := 3          ## index into RIVAL_CHOICES
 static var opponents := 0       ## which cars they drive, index into FIELD_NAMES
 static var track := 0           ## index into TRACKS
 static var reopen := ""         ## a menu to show once the game has loaded again (after changing the circuit)
+static var field_cars: Array[int] = []      ## the cars opponents may drive, set by the career; empty = `opponents` decides
+static var all_unlocked := false         ## every car and championship, without winning them in the career
 static var level := 1           ## how good they are, index into LEVEL_NAMES
 static var car := 0             ## index into CARS
 static var car2 := 4            ## player two's car in split screen
@@ -244,6 +247,8 @@ static func missing_cars() -> Array[int]:
 
 ## The numbers in CARS of the cars opponents may drive.
 static func opponent_cars(yours: CarSpec) -> Array[int]:
+	if not field_cars.is_empty():
+		return field_cars
 	var out: Array[int] = []
 	for i in CARS.size():
 		if not installed(i):
@@ -348,6 +353,7 @@ static func load_all() -> void:
 	damage = clampi(int(cfg.get_value("driving", "damage", Damage.FULL)), 0, DAMAGE_NAMES.size() - 1) as Damage
 	qualifying = cfg.get_value("race", "qualifying", false)
 	changing_weather = cfg.get_value("race", "changing_weather", false)
+	all_unlocked = cfg.get_value("race", "all_unlocked", false)
 	master_volume = clampf(float(cfg.get_value("audio", "master", 0.8)), 0.0, 1.0)
 	for bus: String in SOUND_BUSES:
 		bus_volumes[bus] = clampf(float(cfg.get_value("audio", bus.to_lower(), bus_volumes[bus])), 0.0, 1.0)
@@ -387,6 +393,7 @@ static func load_all() -> void:
 	camera2 = int(cfg.get_value("player_two", "camera", 0))
 	split_layout = clampi(int(cfg.get_value("player_two", "layout", 0)), 0, SPLIT_NAMES.size() - 1)
 	player_name = str(cfg.get_value("online", "name", "DRIVER")).left(12)
+	share_laps = cfg.get_value("online", "share_laps", false)
 	last_address = str(cfg.get_value("online", "address", ""))
 	keys = {}
 	for action in DEFAULT_KEYS:
@@ -421,6 +428,7 @@ static func save_all() -> void:
 	cfg.set_value("driving", "damage", damage)
 	cfg.set_value("race", "qualifying", qualifying)
 	cfg.set_value("race", "changing_weather", changing_weather)
+	cfg.set_value("race", "all_unlocked", all_unlocked)
 	cfg.set_value("audio", "master", master_volume)
 	for bus: String in SOUND_BUSES:
 		cfg.set_value("audio", bus.to_lower(), bus_volumes[bus])
@@ -444,6 +452,7 @@ static func save_all() -> void:
 		cfg.set_value("car", "paint_%d" % i, paints[i])
 	cfg.set_value("online", "name", player_name)
 	cfg.set_value("online", "address", last_address)
+	cfg.set_value("online", "share_laps", share_laps)
 	for action in keys:
 		cfg.set_value("controls", action, keys[action])
 	cfg.save(PATH)

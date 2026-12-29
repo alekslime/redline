@@ -17,6 +17,7 @@ var last_time := -1.0          ## -1 = none yet
 var best_time := -1.0
 var running := false
 var lap_counts := true         ## false = this lap can't become the best one
+var last_counted := false      ## the same for the lap that has just ended
 ## Each lap falls into three sectors of about the same length. Times of this lap (-1 = not yet, or a gate missed)
 ## and the best of each (only from laps that count; ghost_car.gd keeps them per car and weather on disk).
 var sectors: Array[float] = [-1.0, -1.0, -1.0]
@@ -102,6 +103,7 @@ func _end_sector(s: int, split: float) -> void:
 func _finish_lap(time: float) -> void:
 	_end_sector(2, time)
 	last_time = time
+	last_counted = lap_counts
 	var is_best := lap_counts and (best_time < 0.0 or time < best_time)
 	if is_best:
 		best_time = time

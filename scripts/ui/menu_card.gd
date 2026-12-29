@@ -10,6 +10,7 @@ var go := false              ## the one that starts the race: all red, with an a
 var lit := false             ## shown bright without the focus
 var marked := false          ## the current choice of a row that does not have the focus
 var dark := false            ## dark letters and lines, for the light grey of the car selection
+var locked := false          ## not yours yet: dark, with a padlock
 var paint := false           ## a paint: a round swatch, no name
 
 const MARGIN := 64.0          ## of every menu, to the edges of the screen
@@ -86,10 +87,12 @@ func _draw() -> void:
 		var ps := picture.get_size()
 		var k := minf(ps.x / top.size.x, ps.y / top.size.y)
 		var cut := top.size * k
-		draw_texture_rect_region(picture, top, Rect2((ps - cut) * 0.5, cut), Color.WHITE.darkened(0.0 if lit else 0.3 * (1.0 - on)))
+		draw_texture_rect_region(picture, top, Rect2((ps - cut) * 0.5, cut), Color(0.28, 0.28, 0.3) if locked else Color.WHITE.darkened(0.0 if lit else 0.3 * (1.0 - on)))
 	else:
 		draw_rect(top, swatch)
 	draw_rect(top.grow(-0.5), Color(ink, 0.18 + 0.82 * _glow), false, 1.0 + _glow)
+	if locked:
+		CarWall.draw_lock(self, top.get_center(), 0.6 + 0.4 * on)
 	draw_rect(Rect2(0, top.end.y + 3.0, size.x, 2.0), Color(UiStyle.YELLOW, on) if on > 0.05 else Color(ink, 0.12))
 	# A long name gets smaller letters rather than being cut off
 	var letters := 12

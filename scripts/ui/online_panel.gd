@@ -5,6 +5,7 @@ extends PanelContainer
 var _fields := VBoxContainer.new()
 var _people := GridContainer.new()
 var _status := Label.new()
+var _name_field: LineEdit
 
 
 func _init() -> void:
@@ -16,8 +17,8 @@ func _init() -> void:
 	add_child(all)
 	_fields.add_theme_constant_override("separation", 8)
 	all.add_child(_fields)
-	_add_field("Your name", GameSettings.player_name, Net.NAME_LENGTH, func(t: String) -> void: GameSettings.player_name = t)
-	_add_field("Address of the host (only to join)", GameSettings.last_address, 60, func(t: String) -> void: GameSettings.last_address = t)
+	_name_field = add_field(_fields, "Your name", GameSettings.player_name, Net.NAME_LENGTH, func(t: String) -> void: GameSettings.player_name = t)
+	add_field(_fields, "Address of the host (only to join)", GameSettings.last_address, 60, func(t: String) -> void: GameSettings.last_address = t)
 	_people.columns = 4
 	all.add_child(_people)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -31,6 +32,7 @@ func _init() -> void:
 
 ## The fields to fill in, or the people who are connected.
 func show_lobby(on: bool) -> void:
+	_name_field.text = GameSettings.player_name        # the leaderboard has it too
 	_fields.visible = not on
 	_people.visible = on
 
@@ -60,13 +62,13 @@ func list_people(net: Net) -> void:
 			_people.add_child(l)
 
 
-func _add_field(text: String, value: String, most: int, changed: Callable) -> void:
+static func add_field(to: Control, text: String, value: String, most: int, changed: Callable) -> LineEdit:
 	var l := Label.new()
 	l.text = text.to_upper()
 	l.add_theme_font_override("font", UiStyle.label_font())
 	l.add_theme_font_size_override("font_size", 8)
 	l.add_theme_color_override("font_color", UiStyle.dim(0.7))
-	_fields.add_child(l)
+	to.add_child(l)
 	var e := LineEdit.new()
 	e.text = value
 	e.max_length = most
@@ -82,4 +84,5 @@ func _add_field(text: String, value: String, most: int, changed: Callable) -> vo
 		b.border_color = UiStyle.YELLOW if state == "focus" else UiStyle.dim(0.35)
 		e.add_theme_stylebox_override(state, b)
 	e.text_changed.connect(changed)
-	_fields.add_child(e)
+	to.add_child(e)
+	return e

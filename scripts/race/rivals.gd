@@ -67,7 +67,7 @@ func line_up(count: int, level: int, you_at := -1) -> void:
 	if players.is_empty():
 		players = [car]
 	var same := GameSettings.opponents == 0
-	var wanted := [car.base_spec, GameSettings.opponents, 0 if same else count]
+	var wanted := [car.base_spec, GameSettings.opponents, 0 if same else count, GameSettings.field_cars.duplicate()]
 	if _made_for != wanted:
 		for c in _cars:
 			c.free()
@@ -249,7 +249,7 @@ func _choose_cars(count: int) -> Array[CarSpec]:
 	var out: Array[CarSpec] = []
 	if GameSettings.opponents == 0:
 		return out
-	var pool := GameSettings.opponent_cars(car.base_spec)
+	var pool := GameSettings.opponent_cars(car.base_spec).duplicate()
 	if GameSettings.mode == GameSettings.Mode.CHAMPIONSHIP:
 		seed(Championship.dice)          # the same drivers in the same cars, race after race
 	pool.shuffle()
