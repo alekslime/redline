@@ -327,6 +327,9 @@ func leave() -> void:
 	for c: Car in _online.values():
 		c.queue_free()
 	_online = {}
+	for r in field:
+		if is_instance_valid(r.car):
+			r.car.tow = 0.0
 	field.clear()
 	order.clear()
 	you = null
@@ -401,6 +404,7 @@ func _physics_process(delta: float) -> void:
 				_put_back(r)
 			_play_engine(r)
 			r.car.visible = not _blocks_view(r.car)
+	Slipstream.update(field, delta)
 	_sort()
 	_lend_effects()
 

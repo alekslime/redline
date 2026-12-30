@@ -88,7 +88,7 @@ func _process(delta: float) -> void:
 	want.kerb = clampf(on.kerb * 2.0, 0.0, 1.0) * clampf(speed / 8.0, 0.0, 1.0)
 	want.grass = clampf(on.grass * 1.5, 0.0, 1.0) * clampf(speed / 12.0, 0.0, 1.0) * (1.0 - 0.5 * car.snow)
 	want.gravel = clampf(on.gravel * 1.5, 0.0, 1.0) * clampf(speed / 8.0, 0.0, 1.0)
-	want.wind = pow(clampf(speed / 75.0, 0.0, 1.0), 2.0)
+	want.wind = pow(clampf(speed / 75.0, 0.0, 1.0), 2.0) * (1.0 - 0.65 * car.tow)      # quieter behind another car
 	_pitch("road", 0.6 + 0.8 * clampf(speed / 55.0, 0.0, 1.0))
 	_pitch("wet", 0.8 + 0.4 * clampf(speed / 55.0, 0.0, 1.0))
 	_pitch("snow", 0.8 + 0.4 * clampf(speed / 40.0, 0.0, 1.0))

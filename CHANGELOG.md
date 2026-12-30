@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-30, step 59: slipstream
+- **Slipstream**: behind another car there is less air to push away, up to 60 % less drag right behind its bumper and a little up to 70 metres back. SLIPSTREAM over the rev bar shows how deep you are in it, and the wind gets quieter. It works for the opponents too, for player two, and online behind the other players' cars.
+- The opponents use it: on a straight they stay behind the car in front, pull out late, and keep the speed they have gained.
+- Medals, the ghost and the leaderboard are not touched: they only count laps driven alone.
+- **Fixed: after "Race again" the opponents drove off the road.** Their cars are kept between races, and Godot took the turned and rolled wheels they had stopped with for the new straight-ahead. In the first race too their springs were mounted lower than yours; now they are the same.
+- `tools/measure_slipstream.gd` lets ten computer drivers race with and without it, or two of the same car on the longest straight.
+
 ## 2026-12-30, step 58: every car from the start
 - **No car is locked any more**, neither in the garage nor in the career. Podiums and titles no longer win cars; a place in the top three of a championship still opens the next one.
 - The setting "Everything unlocked" is now "All championships open".

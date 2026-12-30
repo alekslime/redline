@@ -11,6 +11,9 @@ const RISKY_GAP := 1.75       ## the same during a risky move: that close, they 
 const RISKY_SPEED := 1.22     ## how much too fast it goes into a corner then
 const FAR_POINTS := 24        ## a car more points of the line away than this (118 m) does not matter yet
 const WHITE_LINE := 1.2       ## middle of the car stays this far inside the white line
+const TOW_SPEED := 30.0       ## m/s from which it stays in a slipstream before it pulls out
+const TOW_LOOK := 2.5         ## seconds without a corner to brake for, or it does not
+const SWERVE := 4.0           ## m/s sideways at most, when it changes its place on the road
 const WET_BRAKING := 0.85     ## on a wet road the cars stop shorter than their cornering grip says (measured); planned with this share
 
 var skill := 1.0              ## 1 = uses all the grip there is; 0.9 = brakes earlier and corners slower
@@ -129,16 +132,35 @@ func _watch_traffic(v: float, delta: float) -> void:
 			if p >= free.x and p <= free.y and cost < best:
 				best = cost
 				goal = p
+		var straight := best < INF and v > TOW_SPEED and _speed_at(v * TOW_LOOK) > v + 1.0
+		var tucked := straight and _sits_in_tow(in_way, in_way_gap, v)
+		if tucked:
+			goal = in_way.beside
 		if absf(me.beside - in_way.beside) < side_gap - 0.4 or best == INF:
 			# Still behind it: no faster than that car, plus what the distance allows
 			var close := lerpf(9.0, 6.0, nerve) + _length_with(in_way) - CAR_LENGTH
 			if _rush <= 0.0:
 				_limit = maxf(in_way.speed + (in_way_gap - close) * 0.7, 3.0)
+				if straight and not tucked:
+					# Pulling out: keeps the speed it has gained, as long as it is beside that car before it reaches it
+					var aside := (side_gap - absf(me.beside - in_way.beside)) / SWERVE + 0.2
+					_limit = maxf(_limit, in_way.speed + (in_way_gap - _length_with(in_way)) / aside)
 	if free.x > free.y:                # squeezed from both sides: the middle of what is left
 		goal = (free.x + free.y) * 0.5
 	else:
 		goal = clampf(goal, free.x, free.y)
-	offset = move_toward(offset, goal, clampf(v * 0.1, 1.0, 4.0) * delta)
+	offset = move_toward(offset, goal, clampf(v * 0.1, 1.0, SWERVE) * delta)
+
+
+## Whether it stays behind the car in front on a straight, for its slipstream, and pulls out later: until it has
+## just the room left to get past at the speed it gains.
+func _sits_in_tow(r: Racer, gap: float, v: float) -> bool:
+	if Slipstream.strength <= 0.0 or _rush > 0.0:
+		return false
+	var room := _length_with(r) + 5.0 + maxf(v - r.speed, 0.0) * 1.4
+	if absf(me.beside - r.beside) > 1.2:
+		room += 12.0                   # on its way out already: does not turn back for a little more
+	return gap > room
 
 
 ## Metres to another car along the road, from middle to middle; negative = it is behind.

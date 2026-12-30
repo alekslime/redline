@@ -3,7 +3,7 @@
 ## Next (agreed with the user on 2026-12-29; each part starts when the user says so)
 - [ ] **Online leaderboard: set up its server** (needs an account at Cloudflare; the steps are in `server/leaderboard/README.md`). The game's side is done
 - [ ] **Help for new players**: an introduction to driving, and a line on the road that shows where to brake (the racing line and the target speeds for it exist already)
-- [ ] **Closer racing**: slipstream first; closer fights with the opponents
+- [ ] **Closer racing**: closer fights with the opponents (the slipstream is done)
 
 ## Later, not decided yet
 - [ ] A build people can download: there is no export setup, the models alone take 2.2 GB on disk, and it has to leave out `audio/music` (`audio/free_music` may go with it)
@@ -25,6 +25,7 @@ Not planned: open world.
 **Racing**
 - [x] Race start, laps, sectors and results; races of 1, 3, 5 or 10 laps
 - [x] Computer opponents on a racing line of their own, with overtaking and recovery, on three levels; same car, my class or all cars
+- [x] Slipstream, for you and the opponents (2026-12-30)
 - [x] Career: a short championship for every class of car and an open one, with titles to win and every car free from the start (2026-12-30)
 - [x] Leaderboard screen, the server for it, and your laps on this computer (2026-12-29)
 - [x] Championship with points, time trial medals for every car, circuit and weather, ghost of the best lap

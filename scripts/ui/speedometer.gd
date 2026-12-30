@@ -31,6 +31,7 @@ var _rpm := 1000.0
 var _top := 9000.0                          ## end of the bar for this car
 var _speed := 0.0
 var _gear := ""
+var _tow := 0.0                             ## the slipstream shown, 0 to 1
 var _pop := 0.0                             ## 1 just after a gear change, falls to 0
 var _medium: Font
 var _bold: Font
@@ -52,6 +53,7 @@ func _process(delta: float) -> void:
 		return
 	_rpm = lerpf(_rpm, car.rpm, 1.0 - exp(-rpm_follow * delta))
 	_speed = lerpf(_speed, car.speed_kmh() * (0.621371 if use_mph else 1.0), 1.0 - exp(-speed_follow * delta))
+	_tow = lerpf(_tow, smoothstep(0.12, 0.6, car.tow), 1.0 - exp(-8.0 * delta))
 	if car.gear_label() != _gear:
 		_pop = 1.0 if _gear != "" else 0.0
 		_gear = car.gear_label()
@@ -67,6 +69,7 @@ func _draw() -> void:
 	_top = maxf(max_rpm, ceilf(red / 1000.0 + 0.5) * 1000.0)
 	_draw_rev_bar(red)
 	_draw_numbers(red)
+	_draw_tow()
 
 
 ## One leaning segment for every step of revs: white up to the revs, red close to the redline, dim beyond.
@@ -88,6 +91,19 @@ func _draw_rev_bar(red: float) -> void:
 		var shade := UiStyle.slanted(Rect2(r.position + Vector2(0, 1.5), r.size))
 		UiStyle.shape(self, shade, Color(UiStyle.SHADOW, 0.35))
 		UiStyle.shape(self, UiStyle.slanted(r), colour)
+
+
+## Behind another car: SLIPSTREAM over the rev bar, with a line that grows the deeper you are in it.
+func _draw_tow() -> void:
+	if _tow < 0.03:
+		return
+	var label := UiStyle.label_font()
+	var seen := clampf(_tow * 3.0, 0.0, 1.0)
+	UiStyle.text(self, label, Vector2(4.0, -12.0), "SLIPSTREAM", 12, Color(UiStyle.YELLOW, seen))
+	var from := UiStyle.text_width(label, "SLIPSTREAM", 12) + 14.0
+	var line := Rect2(from, -18.0, W - from, 3.0)
+	draw_rect(line, UiStyle.dim(0.22 * seen))
+	draw_rect(Rect2(line.position, Vector2(line.size.x * _tow, line.size.y)), Color(UiStyle.YELLOW, seen))
 
 
 ## The gear in its yellow box (it flashes red when it is time to shift up), the speed, and its unit.
