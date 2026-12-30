@@ -18,7 +18,7 @@
 - **Traction**: the tyres can only put down as much as their grip and the weight on them allow. Without traction control too much throttle spins the driven wheels and slides the tail out, and you can spin the car.
 - **Time and weather**: midday, golden hour and night, each clear, overcast, in rain or in snow. Wet and snowy roads have less grip, rain throws spray, and at night the floodlights and headlamps come on. In a race the weather can change: rain comes and the road gets wet, or it stops and the road dries.
 - **Opponents** on three levels, in your car, your class or all cars.
-- **Career**: a short championship for every class of car, with cars to win. Six cars are yours from the start; a podium wins the next one and a title the rest of the class. "Everything unlocked" in the settings skips that.
+- **Career**: a short championship for every class of car, where a place in the top three opens the next one. Every car is yours to drive from the start.
 - **Leaderboard** of the best laps for every circuit, road and class: on this computer, and online once somebody [sets up its server](server/leaderboard/README.md).
 - **Time trial** with medals for every car, track and weather, and a ghost of your best lap.
 - **Qualifying** for your place on the grid, **track limits** with warnings and time penalties, and **replays** of every race from the cinematic camera, with pause, rewind and slow motion.

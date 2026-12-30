@@ -129,7 +129,7 @@ func open(for_player := 0, for_career := false) -> void:
 	_who.queue_redraw()
 	_stage = GameSettings.car                    # what stands there now
 	_mark_car(_car_now())
-	# In the career in the order they are won, yours from the start first
+	# In the career in the order of its list
 	var stand: Array[int] = Championship.cars_of(Championship.which) if career and Championship.which != Championship.OPEN else _by_name
 	for k in stand.size():
 		_cars.move_child(_cards[stand[k]], k)
@@ -290,7 +290,7 @@ static func picture_path(i: int, paint := -1) -> String:
 
 
 func _choose_paint(i: int) -> void:
-	if not Championship.owns(_shown) or (_stage != _shown and not await _bring(_shown)):
+	if _stage != _shown and not await _bring(_shown):
 		return
 	_take(_shown)
 	_paints_now()[_shown] = i
@@ -301,7 +301,7 @@ func _choose_paint(i: int) -> void:
 
 func _choose_car(i: int) -> void:
 	_mark_car(i)
-	if not await _bring(i) or not Championship.owns(i):          # a locked one can be looked at
+	if not await _bring(i):
 		return
 	_take(i)
 	GameSettings.save_all()
@@ -316,13 +316,6 @@ func _take(i: int) -> void:
 		GameSettings.car2 = i
 	else:
 		GameSettings.car = i
-
-
-## How a car that is still locked is won.
-static func _lock_text(i: int) -> String:
-	if Championship.owns(i):
-		return ""
-	return "LOCKED: WIN IT IN THE %s CHAMPIONSHIP" % Championship.SEASONS[Championship.class_of(i)].name
 
 
 ## Puts car i on the stage in the chooser's colour.
@@ -358,7 +351,6 @@ func _mark_car(i: int) -> void:
 	for n in _cards.size():
 		var c := _cards[n]
 		c.marked = n == i
-		c.locked = not Championship.owns(n)
 		c.picture = picture_of(n, _paint_of(n))
 		c.focus_neighbor_top = c.get_path_to(_paints.get_child(_paint_of(i)))
 	for p in _paints.get_children():
@@ -372,7 +364,6 @@ func _mark_car(i: int) -> void:
 func _mark_count() -> void:
 	var cars := _class_cars(_class)
 	var k := cars.find(_shown)
-	_facts.locked = _lock_text(_shown)
 	_facts.count = "%s   %s / %d%s" % [Championship.season().name if career else CLASSES[_class][0], str(k + 1) if k >= 0 else "-", cars.size(),
 			"      LOADING" if _loading else ""]
 	_facts.queue_redraw()

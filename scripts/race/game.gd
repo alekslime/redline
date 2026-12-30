@@ -438,9 +438,6 @@ func _on_option(key: String, value) -> void:
 			if trackside:
 				trackside.set_quality(value)
 		"resolution": atmosphere.set_resolution(GameSettings.resolution)
-		"all_unlocked":
-			if GameSettings.mode == GameSettings.Mode.RACE and race.state == Race.State.OFF:
-				_show_car(GameSettings.car)         # another one, if the chosen car is locked again
 	if not two.is_empty():               # player two has aids of their own; the rest is for both
 		match key:
 			"tc2": two.car.tc_on = value

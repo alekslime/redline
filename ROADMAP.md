@@ -25,7 +25,7 @@ Not planned: open world.
 **Racing**
 - [x] Race start, laps, sectors and results; races of 1, 3, 5 or 10 laps
 - [x] Computer opponents on a racing line of their own, with overtaking and recovery, on three levels; same car, my class or all cars
-- [x] Career: a short championship for every class of car and an open one, with cars and championships to win (2026-12-29)
+- [x] Career: a short championship for every class of car and an open one, with titles to win and every car free from the start (2026-12-30)
 - [x] Leaderboard screen, the server for it, and your laps on this computer (2026-12-29)
 - [x] Championship with points, time trial medals for every car, circuit and weather, ghost of the best lap
 - [x] Qualifying with a grid screen, track limits with penalties

@@ -186,7 +186,7 @@ static var opponents := 0       ## which cars they drive, index into FIELD_NAMES
 static var track := 0           ## index into TRACKS
 static var reopen := ""         ## a menu to show once the game has loaded again (after changing the circuit)
 static var field_cars: Array[int] = []      ## the cars opponents may drive, set by the career; empty = `opponents` decides
-static var all_unlocked := false         ## every car and championship, without winning them in the career
+static var all_open := false             ## every championship at once, without a podium in the one before
 static var level := 1           ## how good they are, index into LEVEL_NAMES
 static var car := 0             ## index into CARS
 static var car2 := 4            ## player two's car in split screen
@@ -353,7 +353,7 @@ static func load_all() -> void:
 	damage = clampi(int(cfg.get_value("driving", "damage", Damage.FULL)), 0, DAMAGE_NAMES.size() - 1) as Damage
 	qualifying = cfg.get_value("race", "qualifying", false)
 	changing_weather = cfg.get_value("race", "changing_weather", false)
-	all_unlocked = cfg.get_value("race", "all_unlocked", false)
+	all_open = cfg.get_value("race", "all_unlocked", false)
 	master_volume = clampf(float(cfg.get_value("audio", "master", 0.8)), 0.0, 1.0)
 	for bus: String in SOUND_BUSES:
 		bus_volumes[bus] = clampf(float(cfg.get_value("audio", bus.to_lower(), bus_volumes[bus])), 0.0, 1.0)
@@ -428,7 +428,7 @@ static func save_all() -> void:
 	cfg.set_value("driving", "damage", damage)
 	cfg.set_value("race", "qualifying", qualifying)
 	cfg.set_value("race", "changing_weather", changing_weather)
-	cfg.set_value("race", "all_unlocked", all_unlocked)
+	cfg.set_value("race", "all_unlocked", all_open)
 	cfg.set_value("audio", "master", master_volume)
 	for bus: String in SOUND_BUSES:
 		cfg.set_value("audio", bus.to_lower(), bus_volumes[bus])

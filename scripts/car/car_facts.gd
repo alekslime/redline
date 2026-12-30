@@ -8,7 +8,6 @@ const ROW := 14.0
 
 var _spec: CarSpec
 var count := ""             ## "7 / 21", over the name
-var locked := ""            ## how it is won, when it is not yours yet; over the name too
 var dark := false           ## dark letters, for a light background
 var _bars := {}              # name -> 0..1
 var _shown := {}             # what is drawn now, on its way there
@@ -55,9 +54,6 @@ func _draw() -> void:
 	var ink := UiStyle.INK if dark else UiStyle.WHITE
 	var label := UiStyle.label_font()
 	UiStyle.text(self, label, Vector2(0, 8), "CAR SELECTION      %s" % count, 8, Color(ink, 0.65))
-	if locked != "":
-		var x := UiStyle.text_width(label, "CAR SELECTION      %s" % count, 8) + 24.0
-		UiStyle.text(self, label, Vector2(x, 8), locked, 8, UiStyle.YELLOW)
 	var big := UiStyle.font(600, false, 1)
 	var title := _spec.label.to_upper()
 	var size_px := 40

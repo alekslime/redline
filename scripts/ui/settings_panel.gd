@@ -25,7 +25,7 @@ const HELP := {
 	"Player two: gearbox": "Player two's own aids, gearbox and vibration in split screen.",
 	"Player two: vibration": "How hard player two's gamepad shakes.",
 	"Damage": "Crashes dent and crumple the cars. Full: a damaged car also loses power, pulls to one side and smokes, until the race restarts.",
-	"Everything unlocked": "Every car and every championship at once, without winning them in the career. What you have won is kept, so you can switch it off again.",
+	"All championships open": "Every championship of the career at once. Off: a place in the top three opens the next one.",
 	"Time of day": "The look of the menus and of the next race.",
 	"Weather": "The look of the menus and of the next race.",
 	"Graphics quality": "Shadows, reflections and how far you can see. Lower it if the game does not run smoothly.",
@@ -166,7 +166,7 @@ func _build_driving(page: Control) -> void:
 	_add_toggle(list, "Ghost of your best lap", "ghost")
 	_add_choice(list, "Gamepad vibration", GameSettings.VIBRATION_NAMES, GameSettings.vibration, _on_choice.bind("vibration"))
 	_add_choice(list, "Damage", GameSettings.DAMAGE_NAMES, GameSettings.damage, _on_choice.bind("damage"))
-	_add_toggle(list, "Everything unlocked", "all_unlocked")
+	_add_toggle(list, "All championships open", "all_open")
 	_add_note(list, "PLAYER TWO, IN SPLIT SCREEN")
 	_add_choice(list, "Split screen", GameSettings.SPLIT_NAMES, GameSettings.split_layout, _on_choice.bind("layout"))
 	_add_toggle(list, "Player two: traction control", "tc2")
@@ -272,7 +272,7 @@ func _value_of(key: String) -> bool:
 		"manual": return car.manual if car else GameSettings.manual
 		"mph": return GameSettings.use_mph
 		"ghost": return GameSettings.ghost
-		"all_unlocked": return GameSettings.all_unlocked
+		"all_open": return GameSettings.all_open
 		"tc2": return GameSettings.tc2
 		"abs2": return GameSettings.abs2
 		"esp2": return GameSettings.esp2
@@ -297,9 +297,7 @@ func _on_toggle(i: int, key: String) -> void:
 		"manual": GameSettings.manual = v
 		"mph": GameSettings.use_mph = v
 		"ghost": GameSettings.ghost = v
-		"all_unlocked":
-			GameSettings.all_unlocked = v
-			Championship.check_cars()          # a locked car can't stay chosen
+		"all_open": GameSettings.all_open = v
 		"tc2": GameSettings.tc2 = v
 		"abs2": GameSettings.abs2 = v
 		"esp2": GameSettings.esp2 = v

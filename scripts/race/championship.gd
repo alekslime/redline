@@ -5,9 +5,8 @@ extends RefCounted
 ## another one was driven meanwhile. While one of its races runs, it lends GameSettings its own circuit, weather, car
 ## and so on; what you chose for single races comes back afterwards.
 ##
-## What it gives: the first car of every class is yours from the start. A place on the podium of a race wins the next
-## one in the list, the title wins all that are left, and a place on the podium of the championship opens the next.
-## Only your own cars are locked; opponents drive any. Settings > Driving > Everything unlocked ends all of that.
+## Every car may be driven from the start. A place on the podium of a championship opens the next one;
+## Settings > Driving > All championships open ends that.
 
 const PATH := "user://championship.cfg"
 const POINTS: Array[int] = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
@@ -17,7 +16,7 @@ const PODIUM := 3
 const FIELD := 5                         ## opponents come in the cars of the class nearest to yours in pace, this many kinds
 const OPEN := 6                          ## index into SEASONS: any car, and your choice of opponents
 
-## Every championship. `cars` by file name, the first one yours from the start, the others in the order they are won.
+## Every championship. `cars` by file name, the first one is proposed.
 ## `rounds`: [circuit, look], see GameSettings.TRACKS and LOOK_NAMES. `after`: the championship that opens it.
 const SEASONS := [
 	{id = "road", name = "ROAD", about = "Everyday cars, and a few that only look it", after = -1,
@@ -43,7 +42,7 @@ const SEASONS := [
 		cars = ["maserati_gt3", "derby_car", "hoonicorn", "bmw_m3_gtr", "infiniti_q50_btcc", "opel_astra_dtm", "mercedes_c_dtm",
 				"mercedes_amg_gt3", "ligier_js2_r", "ferrari_296_challenge"],
 		rounds = [[0, 0], [1, 4], [4, 3], [2, 0]]},
-	{id = "open", name = "OPEN", about = "Any car of yours, against whom you like, over six races", after = -1, cars = [],
+	{id = "open", name = "OPEN", about = "Any car, against whom you like, over six races", after = -1, cars = [],
 		rounds = [[0, 0], [1, 1], [2, 2], [0, 4], [1, 3], [0, 5]]},
 ]
 
@@ -61,9 +60,7 @@ static var opponents := 1                ## index into GameSettings.FIELD_NAMES;
 static var length := 2                   ## index into GameSettings.LAP_CHOICES, at least 1
 # The whole career
 static var trophies := {}                ## id of a championship -> your best final place
-static var won := {}                     ## file name of a car -> true: won in the career
 # What the last race brought, for the results screen
-static var new_cars: Array[int] = []     ## indices into GameSettings.CARS
 static var opened: Array[int] = []       ## indices into SEASONS
 
 
@@ -75,7 +72,7 @@ static func rounds() -> Array:
 	return SEASONS[which].rounds
 
 
-# ------------------------------------------------------------------ what is yours
+# ------------------------------------------------------------------ cars, and what is open
 
 static func file_of(i: int) -> String:
 	return GameSettings.CARS[i].get_file().get_basename()
@@ -93,7 +90,7 @@ static func class_of(i: int) -> int:
 	return -1
 
 
-## The cars of championship `n` that are installed here, in the order they are won; every car for the open one.
+## The cars of championship `n` that are installed here; every car for the open one.
 static func cars_of(n: int) -> Array[int]:
 	var out: Array[int] = []
 	var files: Array = SEASONS[n].cars
@@ -103,22 +100,10 @@ static func cars_of(n: int) -> Array[int]:
 	return out
 
 
-## Whether you may drive car `i`.
-static func owns(i: int) -> bool:
-	if GameSettings.all_unlocked or won.has(file_of(i)):
-		return true
-	var n := class_of(i)
-	return n < 0 or (GameSettings.installed(i) and cars_of(n)[0] == i)
-
-
-static func owned_of(n: int) -> int:
-	return cars_of(n).filter(owns).size()
-
-
 ## Whether championship `n` may be driven. One that is running always goes on.
 static func is_open(n: int) -> bool:
 	var before: int = SEASONS[n].after
-	return before < 0 or GameSettings.all_unlocked or trophies.has(SEASONS[n].id) \
+	return before < 0 or GameSettings.all_open or trophies.has(SEASONS[n].id) \
 			or int(trophies.get(SEASONS[before].id, 99)) <= PODIUM or is_running(n)
 
 
@@ -132,24 +117,6 @@ static func round_of(n: int) -> int:
 
 static func titles() -> int:
 	return trophies.values().count(1)
-
-
-## The next car a place on the podium wins, or -1 when all are yours.
-static func next_prize() -> int:
-	if season().cars.is_empty():
-		return -1
-	for i in cars_of(which):
-		if not owns(i):
-			return i
-	return -1
-
-
-## No car that is still locked stays chosen: the first one of its class takes its place.
-static func check_cars() -> void:
-	if not owns(GameSettings.car):
-		GameSettings.car = cars_of(class_of(GameSettings.car))[0]
-	if not owns(GameSettings.car2):
-		GameSettings.car2 = cars_of(class_of(GameSettings.car2))[0]
 
 
 # ------------------------------------------------------------------ one championship
@@ -168,7 +135,7 @@ static func select(n: int) -> void:
 	length = clampi(int(_read(which, "length", 2)), 1, GameSettings.LAP_CHOICES.size() - 1)
 	var cars := cars_of(which)
 	car = GameSettings.stand_in(int(_read(which, "car", GameSettings.car if which == OPEN else cars[0])))
-	if not car in cars or not owns(car):
+	if not car in cars:
 		car = GameSettings.car if which == OPEN else cars[0]
 
 
@@ -178,7 +145,6 @@ static func start() -> void:
 	points = {}
 	gained = {}
 	places = []
-	new_cars = []
 	opened = []
 	dice = randi() % 1000000
 	save()
@@ -209,7 +175,6 @@ static func field_cars() -> Array[int]:
 ## Puts the next race into the settings.
 static func prepare() -> void:
 	var r: Array = rounds()[mini(round, rounds().size() - 1)]
-	new_cars = []
 	opened = []
 	GameSettings.lend({"track": r[0], "look": r[1], "car": car, "race_length": length, "rivals": RIVALS,
 			"level": level, "opponents": opponents if which == OPEN else 1, "field_cars": field_cars()})
@@ -223,30 +188,20 @@ static func score(order: Array[String]) -> void:
 		points[order[i]] = int(points.get(order[i], 0)) + gained[order[i]]
 	places.append(order.find(YOU) + 1)
 	round += 1
-	_reward(places.back())
+	_reward()
 	save()
 
 
-## The prizes of the race just driven, and of the championship when it was the last one.
-static func _reward(place: int) -> void:
-	new_cars = []
+## The championships that open when the race just driven was the last one.
+static func _reward() -> void:
 	opened = []
+	if not is_over():
+		return
 	var shut := range(SEASONS.size()).filter(func(n: int) -> bool: return not is_open(n))
-	if place <= PODIUM and next_prize() >= 0:
-		_win(next_prize())
-	if is_over():
-		var final := standing()
-		trophies[season().id] = mini(final, int(trophies.get(season().id, 99)))
-		while final == 1 and next_prize() >= 0:
-			_win(next_prize())
+	trophies[season().id] = mini(standing(), int(trophies.get(season().id, 99)))
 	for n: int in shut:
 		if is_open(n):
 			opened.append(n)
-
-
-static func _win(i: int) -> void:
-	won[file_of(i)] = true
-	new_cars.append(i)
 
 
 ## The table: [name, points, points of the last race, is it you], best first. Who won the last race goes first on a tie.
@@ -287,14 +242,7 @@ static func load_all() -> void:
 	_file = ConfigFile.new()
 	_file.load(PATH)                     # a missing file just leaves a career not begun
 	trophies = _dictionary("trophies")
-	won = _dictionary("won")
-	if not _file.has_section("career"):
-		# The first time with a career: the cars you drive already stay yours
-		for i: int in [GameSettings.car, GameSettings.car2]:
-			if not owns(i):
-				won[file_of(i)] = true
 	select(int(_file.get_value("career", "which", OPEN if _read(OPEN, "running", false) else 0)))
-	check_cars()
 
 
 static func _dictionary(key: String) -> Dictionary:
@@ -305,7 +253,7 @@ static func _dictionary(key: String) -> Dictionary:
 static func save() -> void:
 	if _file == null:
 		_file = ConfigFile.new()
-	for pair: Array in [["which", which], ["trophies", trophies], ["won", won]]:
+	for pair: Array in [["which", which], ["trophies", trophies]]:
 		_file.set_value("career", pair[0], pair[1])
 	for pair: Array in [["running", running], ["round", round], ["points", points], ["gained", gained], ["places", places],
 			["dice", dice], ["car", car], ["level", level], ["opponents", opponents], ["length", length]]:

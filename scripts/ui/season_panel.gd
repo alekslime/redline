@@ -1,6 +1,6 @@
 class_name SeasonPanel
 extends Control
-## One championship beside its table: a card for every race, and the options and the cars to win before it begins.
+## One championship beside its table: a card for every race, and the options and its cars before it begins.
 
 var _rounds: HBoxContainer
 var _options := VBoxContainer.new()
@@ -55,14 +55,8 @@ func refresh() -> void:
 		c.lit = not Championship.running or n == Championship.round
 		c.marked = Championship.running and n == Championship.round
 		_rounds.add_child(c)
-	# Before it begins every car it wins; while it runs only the next one, beside the table
-	var next := Championship.next_prize()
-	_wall.visible = Championship.which != Championship.OPEN and (not Championship.running or next >= 0) \
-			and not (Championship.running and Championship.is_over())
-	if not Championship.running:
+	_wall.visible = Championship.which != Championship.OPEN and not Championship.running
+	if _wall.visible:
+		var cars := Championship.cars_of(Championship.which)
 		_wall.position = Vector2(460.0, 150.0)
-		_wall.show_cars("CARS   %d / %d" % [Championship.owned_of(Championship.which), Championship.cars_of(Championship.which).size()],
-				Championship.cars_of(Championship.which))
-	elif next >= 0:
-		_wall.position = Vector2(900.0, 150.0)
-		_wall.show_cars("PODIUM WINS", [next] as Array[int], 1)
+		_wall.show_cars("CARS   %d" % cars.size(), cars)

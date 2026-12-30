@@ -1,7 +1,7 @@
 class_name CareerPanel
 extends Control
 ## The career: a card for every championship along the bottom, and above them what the one in focus is about, how it
-## stands and the cars it wins.
+## stands and its cars.
 
 signal chosen(index: int)           ## index into Championship.SEASONS; it is open
 
@@ -34,7 +34,7 @@ func open() -> void:
 	for n in _cards.get_child_count():
 		var c := _cards.get_child(n) as MenuCard
 		var cars := Championship.cars_of(n)
-		c.picture = GaragePanel.picture_of(GameSettings.car if n == Championship.OPEN else cars.filter(Championship.owns).back())
+		c.picture = GaragePanel.picture_of(GameSettings.car if n == Championship.OPEN else cars.back())
 		c.locked = not Championship.is_open(n)
 		c.focus_neighbor_left = c.get_path_to(_cards.get_child(n - 1))
 		c.focus_neighbor_right = c.get_path_to(_cards.get_child((n + 1) % _cards.get_child_count()))
@@ -47,7 +47,7 @@ func _show(n: int) -> void:
 	var cars: Array[int] = Championship.cars_of(n)
 	_wall.visible = n != Championship.OPEN
 	if _wall.visible:
-		_wall.show_cars("CARS   %d / %d" % [Championship.owned_of(n), cars.size()], cars)
+		_wall.show_cars("CARS   %d" % cars.size(), cars)
 	_about.queue_redraw()
 
 
@@ -73,6 +73,4 @@ func _lines(s: Dictionary) -> Array:
 	var best := int(Championship.trophies.get(s.id, 0))
 	out.append(["BEST RESULT", "Champion" if best == 1 else MenuSystem.nth(best).to_lower() if best > 0 else "-",
 			LapTargets.METALS[best - 1] if best > 0 and best <= 3 else UiStyle.WHITE])
-	if _shown != Championship.OPEN:
-		out.append(["PRIZES", "Podium: the next car.  Title: all of them", UiStyle.WHITE])
 	return out

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-30, step 58: every car from the start
+- **No car is locked any more**, neither in the garage nor in the career. Podiums and titles no longer win cars; a place in the top three of a championship still opens the next one.
+- The setting "Everything unlocked" is now "All championships open".
+
 ## 2026-12-29, step 57: no more freezes in the menus, faster races
 - **The car selection no longer freezes.** Every car seen for the first time stopped the game for 2 to 7 seconds; now it is under 0.2. Motion blur asked Godot for motion vectors, and with them Godot compiles each material in a second, much larger set of versions. The blur now knows the cars by their boxes (`motion_blur_mask.glsl`) and looks the same.
 - The shaders of all cars are compiled at the first start, with the progress on the loading screen (`ShaderWarmup`). The first start on a computer takes about 35 seconds instead of 70, later ones 8 instead of 16. After adding a car, run `tools/list_materials.gd`.

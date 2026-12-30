@@ -71,8 +71,7 @@ var _garage := GaragePanel.new()
 var _career := CareerPanel.new()
 var _leaders := LeaderboardPanel.new()
 var _season := SeasonPanel.new()
-var _prizes := CarWall.new()     # the cars a race has won, beside its results
-var _news: Label                 # and the championships it has opened
+var _news: Label                 # the championships a race has opened, beside its results
 var _online := OnlinePanel.new()
 var _track_loaded := GameSettings.track      # the circuit this menu was built with
 var _home := View.MAIN           # where the car selection goes back to
@@ -118,7 +117,7 @@ func show_main() -> void:
 	_home = View.MAIN
 	_open(View.MAIN, "", subtitle, [
 		["RACE", show_conditions, "Up to 9 opponents, 1 to 10 laps"],
-		["CAREER", show_career, "Short championships by class, and cars to win"],
+		["CAREER", show_career, "Short championships, one for every class of car"],
 		["TIME TRIAL", _time_trial, "Alone against the clock, for a medal"],
 		["SPLIT SCREEN", _split_screen, "Two players on one screen"],
 		["ONLINE", show_online, "Race friends at home or over the internet"],
@@ -156,12 +155,10 @@ func show_leaderboard() -> void:
 	_leaders.open()
 
 
-## Every championship, and what it has to win.
+## Every championship.
 func show_career() -> void:
 	_end_mode()
-	_open(View.CAREER, "CAREER", "%d OF %d CARS      %d OF %d TITLES" % [range(GameSettings.CARS.size()).filter(
-			func(i: int) -> bool: return GameSettings.installed(i) and Championship.owns(i)).size(),
-			GameSettings.CARS.size() - GameSettings.missing_cars().size(), Championship.titles(), Championship.SEASONS.size()], [])
+	_open(View.CAREER, "CAREER", "%d OF %d TITLES" % [Championship.titles(), Championship.SEASONS.size()], [])
 	_career.open()
 
 
@@ -359,18 +356,14 @@ func show_results(lap_times: Array[float], total: float, again := false) -> void
 			names.append(who.name)
 		Championship.score(names)
 	if GameSettings.mode == GameSettings.Mode.CHAMPIONSHIP:
-		_show_prizes()
+		_show_news()
 
 
-## What the race has won: new cars, and championships that are open now.
-func _show_prizes() -> void:
-	var x := _table.position.x + _table.size.x + 50.0
-	_prizes.visible = not Championship.new_cars.is_empty()
-	_prizes.show_cars("NEW CAR" if Championship.new_cars.size() == 1 else "NEW CARS", Championship.new_cars, 3)
-	_prizes.position = Vector2(x, 140.0)
+## The championships that are open now.
+func _show_news() -> void:
 	_news.visible = not Championship.opened.is_empty()
 	_news.text = "NOW OPEN      " + "   ".join(Championship.opened.map(func(n: int) -> String: return Championship.SEASONS[n].name))
-	_news.position = Vector2(x, 140.0 + (_prizes.size.y + 12.0 if _prizes.visible else 0.0))
+	_news.position = Vector2(_table.position.x + _table.size.x + 50.0, 140.0)
 
 
 ## After qualifying: the grid in order with everybody's lap, yours marked. `rows` as ResultTable.show_rows().
@@ -629,7 +622,6 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 	_season.visible = view == View.CHAMPIONSHIP
 	_career.visible = view == View.CAREER
 	_leaders.visible = view == View.LEADERBOARD
-	_prizes.visible = false
 	_news.visible = false
 	_settings.visible = view == View.SETTINGS
 	_tabs.visible = view == View.SETTINGS
@@ -869,7 +861,7 @@ func _refresh_hint() -> void:
 func _build_screens() -> void:
 	_table = ResultTable.new()
 	_table.position = Vector2(MARGIN, 160.0)
-	for part: Control in [_settings, _setup, _weather, _career, _leaders, _season, _prizes, _table, _garage, _online]:
+	for part: Control in [_settings, _setup, _weather, _career, _leaders, _season, _table, _garage, _online]:
 		part.visible = false
 		_root.add_child(part)
 	_settings.option_changed.connect(option_changed.emit)
