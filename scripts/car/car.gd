@@ -130,6 +130,7 @@ var player := 0                               ## whose controls drive it: 0 = pl
 var hands_off := false                        ## a menu is open while the world runs on (online)
 var throttle_in := 0.0
 var brake_in := 0.0
+var tow := 0.0                                ## how deep it is in the slipstream of a car in front, 0 to 1 (slipstream.gd)
 var hand_in := 0.0                            ## the handbrake, 0 to 1
 var contacts := 0
 var gear := 1
@@ -175,6 +176,14 @@ func _ready() -> void:
 	contact_monitor = true          # _integrate_forces looks at what the body touches
 	max_contacts_reported = 4
 	_build()
+
+
+## Godot reads where a wheel sits and which way it points as it enters the tree, and turns, rolls and springs the same
+## node while driving. A car that comes back (the opponents, for every race) must have its wheels straight by then, or
+## its springs and axles point anywhere and it drives off the road. The car enters before its wheels do.
+func _enter_tree() -> void:
+	for w in _wheels:
+		w.transform = Transform3D(Basis.IDENTITY, Vector3(w.position.x, axle_height, w.position.z))
 
 
 ## Turns this into another car, on the spot. Everything that points at the car keeps working.
@@ -503,7 +512,7 @@ func _physics_process(delta: float) -> void:
 
 	# --- Aero ---
 	apply_force(-global_basis.y * downforce * speed * speed, global_basis * (center_of_mass + Vector3(0.0, 0.0, downforce_rear)))
-	apply_central_force(-linear_velocity * linear_velocity.length() * drag)
+	apply_central_force(-linear_velocity * linear_velocity.length() * drag * (1.0 - tow * Slipstream.strength))
 
 	# --- Reset ---
 	if just_pressed("reset_car"):
@@ -827,6 +836,7 @@ func reset_state() -> void:
 	rpm = idle_rpm
 	in_reverse = false
 	throttle_in = 0.0
+	tow = 0.0
 	steering = 0.0
 	_shift_timer = 0.0
 	_handbrake_amount = 0.0
