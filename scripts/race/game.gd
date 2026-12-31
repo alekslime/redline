@@ -23,6 +23,8 @@ var trackside: Trackside
 var showroom: Showroom
 var marks: SkidMarks
 var menu_cam: MenuCamera
+var racing_line: RacingLine
+var school: DrivingSchool      ## only while a first lap is being driven
 var hud: CanvasLayer
 var notice: Notice
 var photo: PhotoMode
@@ -75,6 +77,8 @@ func _ready() -> void:
 		Championship.prepare()             # the saved settings just came back
 	elif GameSettings.mode == GameSettings.Mode.TRIAL:
 		GameSettings.lend(GameSettings.ALONE)
+	elif GameSettings.mode == GameSettings.Mode.SCHOOL:
+		GameSettings.lend(GameSettings.SCHOOL)
 	net = Net.of(get_tree())
 	if net.called:                     # an online race on another circuit than the one saved here
 		GameSettings.track = net.setup.track
@@ -173,6 +177,10 @@ func _ready() -> void:
 		ghost.clock = clock
 		add_child(ghost)
 		_lap_panel.ghost = ghost
+		racing_line = RacingLine.new()
+		racing_line.car = car
+		racing_line.circuit = circuit
+		add_child(racing_line)
 		race = Race.new()
 		race.set_players([car] as Array[Car], [clock] as Array[LapClock])
 		add_child(race)
@@ -257,6 +265,7 @@ func _ready() -> void:
 	menu.quit_requested.connect(close_game)
 	menu.track_chosen.connect(_change_track.bind("conditions"))
 	menu.round_called.connect(_start_round)
+	menu.school_called.connect(_start_school)
 	if clock:
 		clock.lap_completed.connect(_on_medal_lap)
 	net.car = car
@@ -276,12 +285,14 @@ func _ready() -> void:
 		GameSettings.reopen = ""
 		_start_online()
 		return
-	if GameSettings.reopen == "championship":
+	if GameSettings.reopen in ["championship", "school"]:
 		GameSettings.reopen = ""
 		_restart()
 		return
 	if GameSettings.reopen == "conditions":
 		menu.show_conditions()
+	elif GameSettings.first_start and (not _run_by_tool() or "welcome" in OS.get_cmdline_user_args()):
+		menu.show_welcome()
 	else:
 		menu.show_main()
 	GameSettings.reopen = ""
@@ -310,6 +321,42 @@ func _start_round() -> void:
 	_show_car(GameSettings.car)
 	_show_look(GameSettings.look)
 	menu.start_game()                  # asks for the start, like the race screen does
+
+
+## The driving school, on its own circuit.
+func _start_school() -> void:
+	if circuit == null or load(GameSettings.TRACKS[GameSettings.track]) != circuit.spec:
+		_change_track("school")
+		return
+	_show_car(GameSettings.car)
+	_show_look(GameSettings.look)
+	menu.start_game()
+
+
+func _begin_school() -> void:
+	_end_school()
+	car.tc_on = true
+	car.abs_on = true
+	car.esp_on = true
+	car.manual = false
+	racing_line.forced = true
+	_wanted = []                     # no medals here
+	_lap_panel.goal = []
+	school = DrivingSchool.new()
+	school.car = car
+	school.circuit = circuit
+	school.clock = clock
+	school.finished.connect(func(time: float) -> void:
+		_end_school()
+		menu.show_school_end(time))
+	hud.add_child(school)
+
+
+## Leaves the aids on and the line there until the main menu: the lap may go on.
+func _end_school() -> void:
+	if school:
+		school.queue_free()
+		school = null
 
 
 ## In practice and time trials: the next medal to win, beside the lap times.
@@ -816,7 +863,10 @@ func _on_qualifying_cut(c: Car, _count: int, _penalty: float) -> void:
 ## The car stands on the grid and the menu is gone.
 func _begin() -> void:
 	_start_music()
-	_show_goal()
+	if GameSettings.mode == GameSettings.Mode.SCHOOL:
+		_begin_school()
+	else:
+		_show_goal()
 	if race:
 		limits.reset()
 		race.start(GameSettings.LAP_CHOICES[GameSettings.race_length])
@@ -887,10 +937,20 @@ func _back_to_main() -> void:
 	if rivals:
 		rivals.leave()
 		ghost.silent = false
+	if racing_line and racing_line.forced:
+		_end_school()
+		racing_line.forced = false
+		car.tc_on = GameSettings.tc
+		car.abs_on = GameSettings.abs_aid
+		car.esp_on = GameSettings.esp
+		car.manual = GameSettings.manual
 	_to_grid()
 	await _settle()
 	if GameSettings.mode == GameSettings.Mode.CHAMPIONSHIP:
 		menu.show_championship()
+	elif GameSettings.reopen == "conditions":      # the driving school sends its pupil to a race
+		GameSettings.reopen = ""
+		menu.show_conditions()
 	else:
 		menu.show_main()
 	menu.fade_cover()

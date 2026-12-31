@@ -13,12 +13,12 @@ var cameras: Array[Camera3D] = []        ## the players' cameras (game.gd sets t
 @export var race: Race
 var limits: TrackLimits                  ## penalties of the people driving, added at the finish (game.gd sets it)
 
-@export_group("Levels (easy, normal, hard)")
-@export var skills: Array[float] = [0.8, 0.9, 0.99]
+@export_group("Levels (beginner, easy, normal, hard)")
+@export var skills: Array[float] = [0.66, 0.8, 0.9, 0.99]
 @export var pace_to_skill := 2.1         ## measured: 10 % less skill makes a lap 5 % longer
 @export var spread := 0.03               ## how much slower the last opponent is than the first
 @export var form := 4.0                  ## championship: places a driver can be better or worse on the day
-@export var nerves: Array[float] = [0.45, 0.75, 0.9]     ## how often they risk something
+@export var nerves: Array[float] = [0.2, 0.45, 0.75, 0.9]     ## how often they risk something
 
 @export_group("Sound")
 @export var pop_min_rpm := 4500.0        ## opponents crackle on lift-off and upshifts above this
@@ -34,6 +34,10 @@ var limits: TrackLimits                  ## penalties of the people driving, add
 
 ## Made-up drivers, front of the grid first
 const NAMES := ["MORETTI", "LINDQVIST", "OKAFOR", "HALE", "NOVAK", "DUARTE", "TANAKA", "VOGEL", "REYES"]
+## What each is like: how much more (or less) they risk than the level asks for, how often they defend their place,
+## and how calm they stay with a car on their bumper
+const STYLES := {"MORETTI": [0.2, 0.9, 0.6], "LINDQVIST": [-0.1, 0.6, 0.95], "OKAFOR": [0.05, 0.7, 0.8], "HALE": [-0.25, 0.3, 0.9],
+		"NOVAK": [0.15, 0.8, 0.35], "DUARTE": [0.2, 0.5, 0.4], "TANAKA": [0.0, 0.6, 0.7], "VOGEL": [-0.15, 0.9, 0.5], "REYES": [0.1, 0.4, 0.3]}
 const COLORS := [Color(0.6, 0.02, 0.04), Color(0.9, 0.9, 0.88), Color(0.04, 0.11, 0.32), Color(0.75, 0.42, 0.03), Color(0.02, 0.2, 0.11),
 		Color(0.6, 0.61, 0.63), Color(0.03, 0.3, 0.42), Color(0.2, 0.2, 0.21), Color(0.32, 0.03, 0.12)]
 
@@ -110,7 +114,10 @@ func line_up(count: int, level: int, you_at := -1) -> void:
 		# Over a season everybody has good and bad days, or the first driver would win every race
 		var rank := clampf(i + randf_range(-form, form), 0.0, count - 1) if GameSettings.mode == GameSettings.Mode.CHAMPIONSHIP else float(i)
 		r.driver.skill = minf((skills[level] - spread * rank / maxf(count - 1, 1)) * _hold_back(c.spec), 1.0)
-		r.driver.nerve = clampf(nerves[level] + randf_range(-0.2, 0.2), 0.0, 1.0)
+		var style: Array = STYLES[NAMES[i]]
+		r.driver.nerve = clampf(nerves[level] + style[0] + randf_range(-0.05, 0.05), 0.0, 1.0)
+		r.driver.guard = style[1]
+		r.driver.calm = style[2]
 		r.driver.me = r
 		r.driver.field = field
 		_release[i] = randf_range(0.08, 0.35)

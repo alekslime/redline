@@ -15,6 +15,7 @@ signal quit_requested                      ## game.gd quits once background work
 signal grid_accepted                       ## the qualifying screen's START RACE (or Esc)
 signal replay_requested                    ## the results screen's REPLAY
 signal track_chosen                       ## GameSettings.track changed: the world has to be built again
+signal school_called                      ## the driving school
 signal round_called                       ## the next race of the championship
 signal option_changed(key: String, value)   ## "tc" "abs" "esp" "manual" "mph" "look" "quality" "resolution" "blur" (the rest is applied here)
 signal look_previewed(index: int)           ## shown behind the menu, not chosen yet
@@ -22,7 +23,7 @@ signal paint_previewed(index: int)
 signal car_previewed(index: int)            ## index into GameSettings.CARS
 signal showroom_idle(on: bool)              ## the car selection was left alone: only the car, in close-ups
 
-enum View { NONE, MAIN, CONDITIONS, GARAGE, PAUSE, SETTINGS, RESULTS, PHOTO, ONLINE, LOBBY, WEATHER, CHAMPIONSHIP, GRID, CAREER, LEADERBOARD }
+enum View { NONE, MAIN, CONDITIONS, GARAGE, PAUSE, SETTINGS, RESULTS, PHOTO, ONLINE, LOBBY, WEATHER, CHAMPIONSHIP, GRID, CAREER, LEADERBOARD, SCHOOL }
 
 @export var car: Car:
 	set(value):
@@ -119,6 +120,7 @@ func show_main() -> void:
 		["RACE", show_conditions, "Up to 9 opponents, 1 to 10 laps"],
 		["CAREER", show_career, "Short championships, one for every class of car"],
 		["TIME TRIAL", _time_trial, "Alone against the clock, for a medal"],
+		["DRIVING SCHOOL", _call_school, "New here? A first lap, step by step"],
 		["SPLIT SCREEN", _split_screen, "Two players on one screen"],
 		["ONLINE", show_online, "Race friends at home or over the internet"],
 		["LEADERBOARD", show_leaderboard, "The best laps of every circuit"],
@@ -148,6 +150,58 @@ func _time_trial() -> void:
 	GameSettings.mode = GameSettings.Mode.TRIAL
 	GameSettings.lend(GameSettings.ALONE)
 	show_conditions()
+
+
+func _call_school() -> void:
+	GameSettings.mode = GameSettings.Mode.SCHOOL
+	GameSettings.lend(GameSettings.SCHOOL)
+	school_called.emit()
+
+
+## The very first start: who has never driven gets the help switched on and the school.
+func show_welcome() -> void:
+	_open(View.SCHOOL, "NEW TO RACING GAMES?", "YOU CAN CHANGE ALL OF THIS LATER IN THE SETTINGS", [
+		["YES, SHOW ME HOW", _welcome.bind(true), "Aids on, a line on the road, easy opponents, and a first lap step by step"],
+		["NO, I CAN DRIVE", _welcome.bind(false), "Straight to the main menu"],
+	])
+
+
+func _welcome(new_here: bool) -> void:
+	GameSettings.first_start = false
+	if new_here:
+		GameSettings.tc = true
+		GameSettings.abs_aid = true
+		GameSettings.esp = true
+		GameSettings.racing_line = 2
+		GameSettings.level = 0
+		car.tc_on = true
+		car.abs_on = true
+		car.esp_on = true
+	GameSettings.save_all()
+	if new_here:
+		_call_school()
+	else:
+		show_main()
+
+
+## The first lap is done.
+func show_school_end(lap_time: float) -> void:
+	_open(View.SCHOOL, "YOU CAN DRIVE", "YOUR FIRST LAP      %s" % Circuit.format_time(lap_time), [
+		["A FIRST RACE", _first_race, "Three opponents who take it easy"],
+		["DRIVE ON", _resume, "Stay here and practise"],
+		["MAIN MENU", _to_main],
+	])
+
+
+## The race screen, filled in for a beginner.
+func _first_race() -> void:
+	_end_mode()
+	GameSettings.level = 0
+	GameSettings.rivals = 1
+	GameSettings.race_length = 2
+	GameSettings.save_all()
+	GameSettings.reopen = "conditions"
+	main_menu_requested.emit()
 
 
 func show_leaderboard() -> void:
@@ -474,6 +528,11 @@ func _input(event: InputEvent) -> void:
 				show_conditions(RaceSetup.Focus.WEATHER)
 			View.CAREER, View.LEADERBOARD:
 				show_main()
+			View.SCHOOL:
+				if GameSettings.first_start:
+					_welcome(false)
+				else:
+					_to_main()
 			View.CHAMPIONSHIP:
 				if Championship.running and Championship.is_over():
 					_leave_season()
@@ -602,7 +661,7 @@ func _open(view: View, head: String, sub: String, entries: Array) -> void:
 	screen = view
 	get_tree().paused = not (world_runs and view in [View.PAUSE, View.SETTINGS, View.RESULTS])
 	_root.visible = true
-	_dim.visible = view in [View.PAUSE, View.CHAMPIONSHIP, View.CAREER, View.LEADERBOARD] or (view == View.SETTINGS and _return_to == View.PAUSE)
+	_dim.visible = view in [View.PAUSE, View.CHAMPIONSHIP, View.CAREER, View.LEADERBOARD, View.SCHOOL] or (view == View.SETTINGS and _return_to == View.PAUSE)
 	# Over the race the picture is softened, so the menu reads on it; the championship only darkens
 	_dim.material = _blur if view == View.PAUSE or (view == View.SETTINGS and _return_to == View.PAUSE) else null
 	_logo.visible = false

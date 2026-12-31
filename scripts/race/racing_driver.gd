@@ -1,23 +1,34 @@
 class_name RacingDriver
 extends RefCounted
 ## Drives one car around the circuit. It uses the same pedals and steering as you do: no extra grip or power.
-## It overtakes where there is room, waits where there isn't, and sometimes takes a risk that ends in a crash.
+## It overtakes where there is room, waits where there isn't, and sometimes takes a risk that ends in a crash. It
+## covers the inside before a corner when somebody comes close, and makes mistakes with a car on its bumper for long.
 ## Make one with the car and the circuit, then set `car.driver`. Alone on the track it needs nothing else;
 ## in a race rivals.gd gives it `me` and `field`.
 
 const CAR_LENGTH := 5.6       ## closer than this, two cars are side by side; more for long ones, see _length_with()
 const SIDE_GAP := 2.5         ## metres between the middles of two cars side by side; more for wide ones
-const RISKY_GAP := 1.75       ## the same during a risky move: that close, they touch
+const RISKY_GAP := 2.05       ## the same during a risky move: that close, they may touch
 const RISKY_SPEED := 1.22     ## how much too fast it goes into a corner then
 const FAR_POINTS := 24        ## a car more points of the line away than this (118 m) does not matter yet
 const WHITE_LINE := 1.2       ## middle of the car stays this far inside the white line
 const TOW_SPEED := 30.0       ## m/s from which it stays in a slipstream before it pulls out
 const TOW_LOOK := 2.5         ## seconds without a corner to brake for, or it does not
 const SWERVE := 4.0           ## m/s sideways at most, when it changes its place on the road
+const DEFEND_FROM := 0.45     ## seconds: a car closer behind than this is worth defending against
+const DEFEND_BY := 2.4        ## metres it moves to the inside then
+const DEFEND_AHEAD := 4.5     ## seconds before the corner it makes up its mind
+const PRESSED := 7.0          ## seconds with a car on its bumper until it is as likely to slip as it gets
+const SLIP_CHANCE := 0.5      ## at every corner then, for a driver without any calm
+const LATE_BRAKING := 0.07    ## how much faster into a corner beside the car it is passing, with all the nerve there is
 const WET_BRAKING := 0.85     ## on a wet road the cars stop shorter than their cornering grip says (measured); planned with this share
 
 var skill := 1.0              ## 1 = uses all the grip there is; 0.9 = brakes earlier and corners slower
 var nerve := 0.5              ## 0 = careful, 1 = close behind and often a risky move
+var guard := 0.5              ## how often it defends its place, 0 to 1
+var calm := 0.7               ## 1 = never makes a mistake under pressure
+var slips := 0                ## mistakes made, and
+var guards := 0               ## places defended, since the start (for the tests)
 var throttle := 0.0
 var brake := 0.0
 var steer := 0.0
@@ -34,10 +45,19 @@ var _line: PackedVector3Array
 var _speeds := PackedFloat32Array()      # m/s allowed at every point
 var _bends := PackedFloat32Array()       # 1 / radius, positive = turns right
 var _made_for := Vector3(-1.0, -1.0, -1.0)     # skill, wetness and snow the speeds were made for
+var _brakes := 8.0                       # m/s² it can brake with on this road
 var _limit := INF                        # m/s because of a car in front
 var _rush := 0.0                         # seconds left of a risky move
 var _next_rush := 5.0
 var _backing := 0.0
+var _pressure := 0.0                     # seconds somebody has been right behind
+var _slip := 0.0                         # seconds left of a mistake
+var _corner := 0                         # point of the next corner, and
+var _inside := 0.0                       # its inside: 1 = right, -1 = left, 0 = none near
+var _judged := -1                        # the corner it has decided about whether to defend
+var _guarding := false
+var _braked := false
+var _attacks := false                    # has pulled out beside the car in front
 
 
 func _init(car: Car, circuit: Circuit) -> void:
@@ -54,7 +74,25 @@ func reset(beside: float) -> void:
 	lost = 0.0
 	_rush = 0.0
 	_backing = 0.0
+	_pressure = 0.0
+	_slip = 0.0
+	_judged = -1
+	_guarding = false
+	slips = 0
+	guards = 0
 	_next_rush = randf_range(6.0, 25.0)
+
+
+## m/s that every point of the line allows this car in this weather (the line on the road is coloured by them).
+func speeds() -> PackedFloat32Array:
+	if _made_for != Vector3(skill, _car.wetness, _car.snow):
+		_plan_speeds()
+	return _speeds
+
+
+## The car became another one.
+func forget_speeds() -> void:
+	_made_for = Vector3(-1.0, -1.0, -1.0)
 
 
 ## Sets the pedals and the wheel. Called by the car on every physics step.
@@ -79,6 +117,12 @@ func drive(delta: float) -> void:
 	var want := minf(_speed_at(v * 0.05), _speed_at(v * 0.25)) * _off_line_factor(v)
 	if _rush > 0.0:
 		want *= lerpf(1.08, RISKY_SPEED, nerve)
+	if me:
+		_maybe_slip(want < v - 1.0, delta)
+		if _attacks:
+			want *= 1.0 + LATE_BRAKING * nerve
+		if _slip > 0.0:
+			want *= 1.1                    # brakes too late, and runs wide (_watch_traffic)
 	want = minf(want, _limit)
 	var over := v - want
 	brake = clampf(over * 0.5, 0.0, 1.0) if over > 0.4 and v > 2.0 else 0.0     # the brake is also reverse
@@ -101,20 +145,36 @@ func _watch_traffic(v: float, delta: float) -> void:
 	var free := _free_road(v)          # x = furthest left, y = furthest right, beside the racing line
 	var beside_gap := RISKY_GAP if _rush > 0.0 else SIDE_GAP
 	var in_way: Racer = null
-	var in_way_gap := clampf(14.0 + v * 0.9, 15.0, 75.0)
+	var chaser: Racer = null
+	var chaser_gap := -(6.0 + v * DEFEND_FROM)
+	_attacks = false
+	var in_way_far := clampf(14.0 + v * 0.9, 15.0, 75.0)
+	var in_way_gap := in_way_far
 	for r in field:
 		if r == me or absi(wrapi(r.index - index, -_line.size() / 2, _line.size() / 2)) > FAR_POINTS:
 			continue
 		var gap := gap_to(r)
+		if gap > -2.0 and gap < 16.0 and r.speed > 20.0 and absf(r.beside - me.beside) > _side_gap(r) - 0.6 \
+				and absf(r.beside - me.beside) < 6.0:
+			_attacks = true
 		if absf(gap) < _length_with(r):
 			var wide := beside_gap + _side_gap(r) - SIDE_GAP
 			if r.beside > me.beside:
 				free.y = minf(free.y, r.beside - wide)
 			else:
 				free.x = maxf(free.x, r.beside + wide)
+			if free.x > free.y and gap > 0.5:
+				_limit = minf(_limit, maxf(r.speed - 1.5, 3.0))       # no room for both: the one behind gives way
 		elif gap > 0.0 and gap < in_way_gap and r.speed < v + 1.5 and absf(r.beside - offset) < _side_gap(r) + 0.3:
 			in_way = r
 			in_way_gap = gap
+		elif gap < 0.0 and gap > chaser_gap:
+			chaser = r
+			chaser_gap = gap
+		if gap > _length_with(r) - 1.0 and gap < in_way_far and r.speed < v and absf(r.beside - me.beside) < _side_gap(r) - 0.4:
+			# Never faster than it can still brake for, whatever it is up to
+			var left := maxf(gap - _length_with(r) - 0.8, 0.0)
+			_limit = minf(_limit, maxf(sqrt(r.speed * r.speed + 2.0 * _brakes * left), 3.0))
 	_rush = maxf(_rush - delta, 0.0)
 	# Somebody close ahead or alongside is a reason to try something
 	if in_way and in_way_gap < 22.0 or free.y - free.x < 9.0:
@@ -128,7 +188,7 @@ func _watch_traffic(v: float, delta: float) -> void:
 		var past := [in_way.beside - side_gap - 0.4, in_way.beside + side_gap + 0.4]
 		var best := INF
 		for p in past:
-			var cost: float = absf(p - me.beside) + 0.3 * absf(p)
+			var cost: float = absf(p - me.beside) + 0.3 * absf(p) - 1.2 * signf(p - in_way.beside) * _inside      # the inside wins the corner
 			if p >= free.x and p <= free.y and cost < best:
 				best = cost
 				goal = p
@@ -140,16 +200,57 @@ func _watch_traffic(v: float, delta: float) -> void:
 			# Still behind it: no faster than that car, plus what the distance allows
 			var close := lerpf(9.0, 6.0, nerve) + _length_with(in_way) - CAR_LENGTH
 			if _rush <= 0.0:
-				_limit = maxf(in_way.speed + (in_way_gap - close) * 0.7, 3.0)
+				var behind := maxf(in_way.speed + (in_way_gap - close) * 0.7, 3.0)
 				if straight and not tucked:
 					# Pulling out: keeps the speed it has gained, as long as it is beside that car before it reaches it
 					var aside := (side_gap - absf(me.beside - in_way.beside)) / SWERVE + 0.2
-					_limit = maxf(_limit, in_way.speed + (in_way_gap - _length_with(in_way)) / aside)
+					behind = maxf(behind, in_way.speed + (in_way_gap - _length_with(in_way)) / aside)
+				_limit = minf(_limit, behind)
+	_pressure = clampf(_pressure + (delta if chaser and chaser_gap > -(6.0 + v * 0.3) else -2.0 * delta), 0.0, PRESSED)
+	if _slip > 0.0:
+		goal = -_inside * 3.0
+	elif _defends(chaser, chaser_gap, v) and (in_way == null or in_way_gap > 30.0):
+		goal = _inside * DEFEND_BY
 	if free.x > free.y:                # squeezed from both sides: the middle of what is left
 		goal = (free.x + free.y) * 0.5
 	else:
 		goal = clampf(goal, free.x, free.y)
 	offset = move_toward(offset, goal, clampf(v * 0.1, 1.0, SWERVE) * delta)
+
+
+## Looks for the next corner, and once for each one decides whether to cover its inside against the car behind. It
+## moves over once and in time, never across the nose of a car that is there already.
+func _defends(chaser: Racer, gap: float, v: float) -> bool:
+	var n := _bends.size()
+	if absf(_bends[index]) > 0.004:        # in the corner: back to the racing line
+		_guarding = false
+		return false
+	if _guarding:
+		return chaser != null
+	_inside = 0.0
+	for k in range(4, int(v * DEFEND_AHEAD / Circuit.LINE_STEP) + 5, 2):
+		var i := (index + k) % n
+		if absf(_bends[i]) > 0.006 and _speeds[i] < v:
+			_corner = i
+			_inside = signf(_bends[i])
+			break
+	if chaser == null or _inside == 0.0 or v < 25.0 or absi(_corner - _judged) < 12 or chaser.speed < v - 1.0:
+		return false
+	_judged = _corner
+	var there := (chaser.beside - me.beside) * _inside > 1.0 and gap > -_length_with(chaser) - 6.0
+	_guarding = not there and randf() < guard * 0.6
+	guards += int(_guarding)
+	return _guarding
+
+
+## Now and then, with somebody on its bumper for long, it brakes too late for a corner.
+func _maybe_slip(braking: bool, delta: float) -> void:
+	_slip = maxf(_slip - delta, 0.0)
+	if braking and not _braked and _inside != 0.0 and _rush <= 0.0 and randf() < SLIP_CHANCE * (1.0 - calm) * _pressure / PRESSED:
+		_slip = randf_range(1.0, 1.8)
+		_pressure = 0.0
+		slips += 1
+	_braked = braking
 
 
 ## Whether it stays behind the car in front on a straight, for its slipstream, and pulls out later: until it has
@@ -244,6 +345,7 @@ func _plan_speeds() -> void:
 	var grip := Circuit.grip_on(Circuit.FEEL["asph"], _car.wetness, _car.snow) * skill
 	var corner := _car.spec.corner_accel * grip
 	var slow := (_car.spec.driver_brake if _car.spec.driver_brake > 0.0 else _car.spec.brake_accel) * grip * lerpf(1.0, WET_BRAKING, _car.wetness)
+	_brakes = slow
 	_speeds.resize(n)
 	_bends.resize(n)
 	for i in n:

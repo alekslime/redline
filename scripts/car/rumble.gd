@@ -43,6 +43,7 @@ var _fall := 0.0            # downward speed while in the air
 var _stripes := 0.0         # metres along the kerb, for its pulses
 var _beat := 0.0            # engine turns, for the beat of a damaged engine
 var _was_on := false
+var _player := 0            # kept, as the car can be gone before this when the circuit changes
 
 
 func _ready() -> void:
@@ -63,6 +64,7 @@ func _on_hit(strength: float, _towards: Vector3) -> void:
 
 func _process(delta: float) -> void:
 	var level: float = GameSettings.VIBRATION_STRENGTH[GameSettings.vibration2 if car.player == 1 else GameSettings.vibration]
+	_player = car.player
 	if level <= 0.0 or get_tree().paused or car.driver != null or not car.is_inside_tree():
 		_stop()
 		return
@@ -171,7 +173,7 @@ func _stop() -> void:
 
 
 func _pads() -> Array[int]:
-	var mine: int = GameSettings.pad_of[car.player] if car.player < GameSettings.pad_of.size() else -2
+	var mine: int = GameSettings.pad_of[_player] if _player < GameSettings.pad_of.size() else -2
 	var out: Array[int] = []
 	if mine == -1:
 		out.assign(Input.get_connected_joypads())

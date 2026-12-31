@@ -55,7 +55,7 @@ static var places: Array = []            ## your place in each race so far
 static var dice := 0                     ## makes the drivers sit in the same cars at every race
 # Chosen before the first race
 static var car := 0
-static var level := 1                    ## index into GameSettings.LEVEL_NAMES
+static var level := 2                    ## index into GameSettings.LEVEL_NAMES
 static var opponents := 1                ## index into GameSettings.FIELD_NAMES; only the open championship asks
 static var length := 2                   ## index into GameSettings.LAP_CHOICES, at least 1
 # The whole career
@@ -130,7 +130,7 @@ static func select(n: int) -> void:
 	gained = _read(which, "gained", {})
 	places = _read(which, "places", [])
 	dice = int(_read(which, "dice", 0))
-	level = clampi(int(_read(which, "level", 1)), 0, GameSettings.LEVEL_NAMES.size() - 1)
+	level = clampi(int(_read(which, "difficulty", int(_read(which, "level", 1)) + 1)), 0, GameSettings.LEVEL_NAMES.size() - 1)
 	opponents = clampi(int(_read(which, "opponents", 1)), 0, GameSettings.FIELD_NAMES.size() - 1)
 	length = clampi(int(_read(which, "length", 2)), 1, GameSettings.LAP_CHOICES.size() - 1)
 	var cars := cars_of(which)
@@ -256,6 +256,6 @@ static func save() -> void:
 	for pair: Array in [["which", which], ["trophies", trophies]]:
 		_file.set_value("career", pair[0], pair[1])
 	for pair: Array in [["running", running], ["round", round], ["points", points], ["gained", gained], ["places", places],
-			["dice", dice], ["car", car], ["level", level], ["opponents", opponents], ["length", length]]:
+			["dice", dice], ["car", car], ["difficulty", level], ["opponents", opponents], ["length", length]]:
 		_file.set_value(_section(which), pair[0], pair[1])
 	_file.save(PATH)

@@ -440,7 +440,7 @@ func _take(name: String, s: Dictionary) -> void:
 	if s.get("race", false):
 		GameSettings.rivals = 1 if s.has("pair") else 3
 		GameSettings.opponents = 1
-		GameSettings.level = 2
+		GameSettings.level = 3
 		if s.has("pair"):
 			_choose_pair(car, s.pair)
 		_game._on_start()

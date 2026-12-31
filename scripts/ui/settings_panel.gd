@@ -17,6 +17,7 @@ const HELP := {
 	"Gearbox": "Automatic shifts for you. Manual: you shift up and down yourself, and can hold a gear through a corner.",
 	"Speed": "The unit of the speed on the screen while you drive.",
 	"Ghost of your best lap": "A see-through car drives your best lap beside you, in practice and time trials.",
+	"Racing line": "A line on the road that shows the way and the speed. Green: full speed. Yellow: let go. Red: brake. Corners only leaves it out on the straights.",
 	"Gamepad vibration": "How hard the gamepad shakes: the engine and gear changes, the road, kerbs and gravel, sliding and locking tyres, landings and crashes.",
 	"Split screen": "How two players share the screen: one above the other, or side by side.",
 	"Player two: traction control": "Player two's own aids, gearbox and vibration in split screen. Numpad 1, 2 and 3 switch the aids during a race.",
@@ -42,6 +43,7 @@ const HELP := {
 var car: Car                    ## the aids shown are those of the car, which the keys 1 to 3 can switch too
 
 var _pages: Array[Control] = []
+var _line: OptionRow
 var _toggles := {}              # option key -> OptionRow
 var _key_rows := {}             # action -> OptionRow
 var _capturing := ""            # the action that waits for its new key
@@ -164,6 +166,7 @@ func _build_driving(page: Control) -> void:
 	_toggles["manual"] = _add_choice(list, "Gearbox", ["Automatic", "Manual"], 0, _on_toggle.bind("manual"))
 	_toggles["mph"] = _add_choice(list, "Speed", ["km/h", "mph"], 0, _on_toggle.bind("mph"))
 	_add_toggle(list, "Ghost of your best lap", "ghost")
+	_line = _add_choice(list, "Racing line", GameSettings.LINE_NAMES, GameSettings.racing_line, _on_choice.bind("line"))
 	_add_choice(list, "Gamepad vibration", GameSettings.VIBRATION_NAMES, GameSettings.vibration, _on_choice.bind("vibration"))
 	_add_choice(list, "Damage", GameSettings.DAMAGE_NAMES, GameSettings.damage, _on_choice.bind("damage"))
 	_add_toggle(list, "All championships open", "all_open")
@@ -283,6 +286,7 @@ func _value_of(key: String) -> bool:
 
 
 func sync() -> void:
+	_line.index = GameSettings.racing_line
 	var sky := GameSettings.time_and_weather(GameSettings.look)
 	for key in _toggles:
 		(_toggles[key] as OptionRow).index = sky[0] if key == "time" else sky[1] if key == "weather" else int(_value_of(key))
@@ -330,6 +334,7 @@ func _on_choice(i: int, key: String) -> void:
 			key = "look"
 		"quality": GameSettings.quality = i
 		"blur": GameSettings.motion_blur = i
+		"line": GameSettings.racing_line = i
 		"damage": GameSettings.damage = i as GameSettings.Damage
 		"vibration": GameSettings.vibration = i
 		"vibration2": GameSettings.vibration2 = i

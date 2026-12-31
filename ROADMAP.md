@@ -1,5 +1,12 @@
 # Roadmap
 
+## In progress (2026-12-31): written, not finished
+- [ ] Opponents pass too rarely in equal cars: 2 to 3 passes in 50 seconds with ten cars at Monza, 15 at Silverstone in a mixed class. Tune `racing_driver.gd` (`guard`, `LATE_BRAKING`, `_sits_in_tow`) and measure with `tools/measure_slipstream.gd`; hits should stay low
+- [ ] Driving school: tried up to the last lesson with the computer driving. Not yet: the end screen and its "A first race", leaving halfway, a gamepad, a person driving
+- [ ] Racing line: see it in yellow and red, at night, in rain and snow, on Spa's hills; it is not made for player two
+- [ ] Look at the new menu camera shot, and change the circuit with a gamepad plugged in (the `rumble.gd` fix)
+- [ ] Not tried since the new motion blur and slipstream: online races, split screen, the ghost car, Linux
+
 ## Next (agreed with the user on 2026-12-29; each part starts when the user says so)
 - [ ] **Online leaderboard: set up its server** (needs an account at Cloudflare; the steps are in `server/leaderboard/README.md`). The game's side is done
 - [ ] **Help for new players**: an introduction to driving, and a line on the road that shows where to brake (the racing line and the target speeds for it exist already)
@@ -17,7 +24,6 @@
 - [ ] Loading a mixed grid the first time took up to 30 s. Cars are now prepared while the menus are open; not measured again since
 - [ ] Measure `lap_seconds` again when a car's engine, grip or aero change
 - [ ] Snow: roofs, walls and parked things stay bare
-- [ ] Changing the circuit prints an error from `rumble.gd`: it stops the gamepad's vibration after its car is already gone
 
 Not planned: open world.
 

@@ -137,8 +137,9 @@ func _make(name: String) -> Dictionary:
 			s.merge({"from": Vector3(side + 0.45, g + 0.15, back + 0.7), "to": Vector3(side + 0.45, g + 0.15, back + 0.3),
 					"look": Vector3(side * 0.5, g + 0.5, front - 25.0), "fov": 80.0, "roll": -10.0}, true)
 		"wing":
-			s.merge({"from": Vector3(0.15, g + 0.22, back + 0.95), "to": Vector3(-0.15, g + 0.22, back + 0.85),
-					"look": Vector3(0.0, roof + 0.35, back - 1.2), "fov": 88.0, "roll": 5.0}, true)
+			# Low behind the tail, far enough back that the whole car is in the picture and not only its underside
+			s.merge({"from": Vector3(0.9, g + 0.42, back + 2.5), "to": Vector3(0.5, g + 0.42, back + 2.3),
+					"look": Vector3(0.0, g + 0.75, back - 1.2), "fov": 58.0, "roll": 4.0}, true)
 		"far":
 			s.merge({"from": Vector3(3.2, g + 0.55, front - 32.0), "to": Vector3(2.2, g + 0.55, front - 32.0),
 					"look": Vector3(0.0, g + 0.55, 0.0), "fov": 9.0}, true)

@@ -12,7 +12,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var o := {"track": 3, "opponents": 0, "seconds": 200, "strength": Slipstream.strength, "seed": 1, "car": 0, "level": 2, "duel": 0, "gap": 30}
+	var o := {"track": 3, "opponents": 0, "seconds": 200, "strength": Slipstream.strength, "seed": 1, "car": 0, "level": 3, "duel": 0, "gap": 30}
 	for a in OS.get_cmdline_user_args():
 		var pair := a.split("=")
 		if pair.size() == 2:
@@ -46,20 +46,34 @@ func _run() -> void:
 	driver.skill = 0.97
 	driver.reset(me.beside)
 	g.car.driver = driver
-	var count := {"hits": 0, "hard": 0}
+	# Hits: at the start (first 12 s), then into the back of a car, side by side, or with no car near (a wall, a kerb)
+	var count := {"hits": 0, "hard": 0, "start": 0, "rear": 0, "side": 0, "alone": 0}
 	for r: Racer in g.rivals.field:
 		r.car.hit.connect(func(strength: float, _towards: Vector3) -> void:
 			count.hits += 1
 			if strength > 6.0:
-				count.hard += 1)
+				count.hard += 1
+			if g.rivals.clock < 12.0:
+				count.start += 1
+				return
+			var kind := "alone"
+			for other: Racer in g.rivals.field:
+				var off: Vector3 = r.car.to_local(other.car.global_position)
+				if other != r and off.length() < 7.5:
+					kind = "side" if absf(off.z) < 3.6 else "rear"
+			count[kind] += 1)
 	var passes := 0
 	var fast := 0
 	var towed := 0.0
 	var fastest := 0.0
 	var stuck := 0.0
 	var behind := {}                 # pair -> who led, once 6 m clear: side by side for a moment is no pass
+	var said := 0
 	while g.rivals.clock < o.seconds:
 		await physics_frame
+		if g.rivals.clock > said + 10:
+			said += 10
+			print("  at %d s, %d s after the start of Godot" % [said, Time.get_ticks_msec() / 1000])
 		var f: Array[Racer] = g.rivals.field
 		for i in f.size():
 			if f[i].car.driver == null:
@@ -76,6 +90,11 @@ func _run() -> void:
 						fast += 1 if minf(f[i].speed, f[k].speed) > 35.0 else 0
 					behind[pair] = d > 0.0
 	var order: Array[Racer] = g.rivals.order
+	for r: Racer in g.rivals.field:
+		if r.driver:
+			count.guards = count.get("guards", 0) + r.driver.guards
+			count.slips = count.get("slips", 0) + r.driver.slips
+	print("HITS seed=%d %s" % [o.seed, count])
 	print("SLIPSTREAM track=%d opponents=%d seed=%d strength=%.2f: %d passes (%d at speed), %d hits, %d hard, %.0f s stuck, %.1f s in the tow per car, top %.0f km/h, leader %.0f m, first to last %.0f m" % [
 			o.track, o.opponents, o.seed, o.strength, passes, fast, count.hits, count.hard, stuck, towed, fastest * 3.6, order[0].metres, order[0].metres - order[-1].metres])
 	quit()
@@ -101,7 +120,7 @@ func _duels(g: Node, o: Dictionary) -> void:
 			GameSettings.car = i
 			g._show_car(i)
 			g.rivals._made_for = []                  # a new one each time
-			await g.rivals.line_up(1, 2)
+			await g.rivals.line_up(1, 3)
 			for f in 10:
 				await physics_frame          # the cars have only just been added
 			g.menu._close()

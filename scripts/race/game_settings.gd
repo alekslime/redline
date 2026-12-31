@@ -102,7 +102,7 @@ const PAINTS := [
 	["Race livery", Color(0.02, 0.2, 0.5)],      # the model's own design; see LIVERY
 ]
 const LIVERY := 6           ## index in PAINTS of the livery; only for cars that have one
-enum Mode { RACE, TRIAL, CHAMPIONSHIP }
+enum Mode { RACE, TRIAL, CHAMPIONSHIP, SCHOOL }
 static var mode := Mode.RACE         ## what the main menu started; not saved
 static var _kept := {}               ## your own choices while a championship or time trial uses others; see lend()
 static var player_name := "DRIVER"   ## what others see online
@@ -143,7 +143,9 @@ const LAP_NAMES := ["Practice", "1 lap", "3 laps", "5 laps", "10 laps"]
 const RIVAL_CHOICES: Array[int] = [0, 3, 6, 9]
 const RIVAL_NAMES := ["Alone", "3 rivals", "6 rivals", "9 rivals"]
 const ALONE := {"race_length": 0, "rivals": 0}             ## what a time trial lends itself
-const LEVEL_NAMES := ["Easy", "Normal", "Hard"]
+const SCHOOL := {"race_length": 0, "rivals": 0, "track": 5, "look": 0, "car": 8}     ## the driving school: Redline Park, clear, a small car
+const LINE_NAMES := ["Off", "Corners only", "Always"]
+const LEVEL_NAMES := ["Beginner", "Easy", "Normal", "Hard"]
 const FIELD_NAMES := ["Same car", "My class", "All cars"]
 const RESOLUTIONS: Array[int] = [0, 60, 70, 80, 90, 100]      ## per cent of the screen the 3D view is drawn at; 0 = Auto
 const MSAA_MODES := [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_8X]
@@ -187,7 +189,9 @@ static var track := 0           ## index into TRACKS
 static var reopen := ""         ## a menu to show once the game has loaded again (after changing the circuit)
 static var field_cars: Array[int] = []      ## the cars opponents may drive, set by the career; empty = `opponents` decides
 static var all_open := false             ## every championship at once, without a podium in the one before
-static var level := 1           ## how good they are, index into LEVEL_NAMES
+static var racing_line := 0              ## a coloured line on the road, index into LINE_NAMES
+static var first_start := false          ## no settings were saved on this computer yet
+static var level := 2           ## how good they are, index into LEVEL_NAMES
 static var car := 0             ## index into CARS
 static var car2 := 4            ## player two's car in split screen
 static var paints2: Array[int] = []    ## player two's colour of each car; filled from paints the first time
@@ -340,6 +344,7 @@ static func _copy_folder(from: String, to: String) -> void:
 
 static func load_all() -> void:
 	_bring_old_saves()
+	first_start = first_start or not FileAccess.file_exists(PATH)
 	var cfg := ConfigFile.new()
 	cfg.load(PATH)    # a missing file just leaves the defaults
 	tc = cfg.get_value("driving", "tc", false)
@@ -348,6 +353,7 @@ static func load_all() -> void:
 	manual = cfg.get_value("driving", "manual", false)
 	use_mph = cfg.get_value("driving", "mph", false)
 	ghost = cfg.get_value("driving", "ghost", true)
+	racing_line = clampi(int(cfg.get_value("driving", "line", 0)), 0, LINE_NAMES.size() - 1)
 	var shake: Variant = cfg.get_value("driving", "vibration", 2)
 	vibration = (2 if shake else 0) if shake is bool else clampi(int(shake), 0, VIBRATION_NAMES.size() - 1)   # was on / off
 	damage = clampi(int(cfg.get_value("driving", "damage", Damage.FULL)), 0, DAMAGE_NAMES.size() - 1) as Damage
@@ -375,7 +381,8 @@ static func load_all() -> void:
 	rivals = clampi(int(cfg.get_value("race", "rivals", 3)), 0, RIVAL_CHOICES.size() - 1)
 	opponents = clampi(int(cfg.get_value("race", "opponents", 0)), 0, FIELD_NAMES.size() - 1)
 	track = clampi(int(cfg.get_value("race", "track", 0)), 0, TRACKS.size() - 1)
-	level = clampi(int(cfg.get_value("race", "level", 1)), 0, LEVEL_NAMES.size() - 1)
+	# "level" is from before there was one below Easy
+	level = clampi(int(cfg.get_value("race", "difficulty", int(cfg.get_value("race", "level", 1)) + 1)), 0, LEVEL_NAMES.size() - 1)
 	car = stand_in(int(cfg.get_value("car", "model", 0)))
 	car2 = stand_in(int(cfg.get_value("car", "model_p2", car2)), 4)
 	paints.resize(CARS.size())    # cars added later start in their first colour
@@ -415,6 +422,7 @@ static func save_all() -> void:
 	cfg.set_value("driving", "manual", manual)
 	cfg.set_value("driving", "mph", use_mph)
 	cfg.set_value("driving", "ghost", ghost)
+	cfg.set_value("driving", "line", racing_line)
 	cfg.set_value("driving", "vibration", vibration)
 	cfg.set_value("player_two", "tc", tc2)
 	cfg.set_value("player_two", "abs", abs2)
@@ -442,7 +450,7 @@ static func save_all() -> void:
 	cfg.set_value("car", "camera", camera)
 	cfg.set_value("race", "length", _mine("race_length", race_length))
 	cfg.set_value("race", "rivals", _mine("rivals", rivals))
-	cfg.set_value("race", "level", _mine("level", level))
+	cfg.set_value("race", "difficulty", _mine("level", level))
 	cfg.set_value("race", "opponents", _mine("opponents", opponents))
 	cfg.set_value("race", "track", _mine("track", track))
 	cfg.set_value("car", "model", _mine("car", car))

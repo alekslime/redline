@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-31, step 60: opponents that fight back, help for new players (in progress, see ROADMAP.md)
+- **Opponents** cover the inside when you come close, brake too late now and then with a car on their bumper, and each has a character of their own (`STYLES` in `rivals.gd`). They leave room to brake and give way where there is none for two: far fewer hits between cars.
+- **Racing line**: dashes on the road, green for full speed, yellow for lift, red for brake, for every car, circuit and weather. Settings > Driving: off, corners only or always.
+- **Driving school** in the main menu: a first lap in a small car, one lesson after the other. At the very first start the game asks whether you are new, and switches the help on if you are.
+- A **Beginner** level below Easy. Saved levels are carried over.
+- Fixed: the error from `rumble.gd` when the circuit changes, and the menu camera that looked at the car's underside.
+
 ## 2026-12-30, step 59: slipstream
 - **Slipstream**: behind another car there is less air to push away, up to 60 % less drag right behind its bumper and a little up to 70 metres back. SLIPSTREAM over the rev bar shows how deep you are in it, and the wind gets quieter. It works for the opponents too, for player two, and online behind the other players' cars.
 - The opponents use it: on a straight they stay behind the car in front, pull out late, and keep the speed they have gained.
