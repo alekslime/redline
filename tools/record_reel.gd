@@ -102,7 +102,7 @@ func _run() -> void:
 			GameSettings.race_length = int(_args.get("laps", 1))
 			GameSettings.rivals = int(_args.get("rivals", 2))
 			GameSettings.opponents = int(_args.get("field", 1))
-			GameSettings.level = int(_args.get("level", 1))
+			GameSettings.level = int(_args.get("level", 2))
 			GameSettings.quality = 0        # nothing is seen: it runs without a window
 		"split":
 			GameSettings.car2 = int(_args.get("car2", 22))

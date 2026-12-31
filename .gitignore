@@ -10,13 +10,3 @@ __pycache__/
 
 # Recordings tools/make_sounds.py downloads from freesound.org; it fetches them again when missing
 /sources/sounds/
-
-# The Scania bus: its licence (Sketchfab Standard) does not allow passing the model on. Build it locally, see the README
-/models/cars/scania_bus/
-/liveries/bus_*.webp
-/liveries/bus_*.webp.import
-# The Bentley "Blue Train": the same licence as the bus. Build it locally, see the README
-/models/cars/bentley_blue_train/
-
-# The game's music: other people's recordings, so they stay on this computer (tools/make_music.py puts them there)
-/audio/music/
