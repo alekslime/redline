@@ -10,6 +10,8 @@ const FROM_SPEED := 18.0      ## m/s the car in front must do before it leaves a
 const EASE_IN := 3.0          ## 1/s: how fast it builds up, and is lost after pulling out
 const EASE_OUT := 1.6
 
+const DAMPING_SHARE := 0.2    ## of `strength` for a car's air_damping: the car that has it then gains about as much as the others
+
 static var strength := 0.6    ## share of the drag that is gone right behind another car; 0 switches it off (the tools do)
 
 

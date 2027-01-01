@@ -513,6 +513,8 @@ func _physics_process(delta: float) -> void:
 	# --- Aero ---
 	apply_force(-global_basis.y * downforce * speed * speed, global_basis * (center_of_mass + Vector3(0.0, 0.0, downforce_rear)))
 	apply_central_force(-linear_velocity * linear_velocity.length() * drag * (1.0 - tow * Slipstream.strength))
+	if tow > 0.0:                # the Maserati's air resistance is mostly damping (air_damping), so some of that goes too
+		apply_central_force(linear_velocity * mass * air_damping * tow * Slipstream.strength * Slipstream.DAMPING_SHARE)
 
 	# --- Reset ---
 	if just_pressed("reset_car"):
