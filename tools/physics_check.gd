@@ -1,13 +1,15 @@
 extends SceneTree
 ## Checks that driving did not change: the computer drives four cars (rear, front and four-wheel drive, and the
 ## lorry) for 15 seconds on Silverstone in the dry, rain and snow, and where each ends up is compared with
-## tools/physics_baseline.json. Prints PHYSICS OK or what moved, and exits with 1 when something did.
+## tools/physics_baseline.json (on Linux physics_baseline_linux.json). Prints PHYSICS OK or what moved, and exits with 1 when something did.
 ##   godot --headless --fixed-fps 60 --path . -s tools/physics_check.gd            compare
 ##   godot --headless --fixed-fps 60 --path . -s tools/physics_check.gd -- save    write a new baseline
 ## Write a new baseline only on purpose: after a change that is meant to change the driving (and then measure the
-## laps again with measure_laps.gd). Jolt gives the same result on the same computer; another may differ a little.
+## laps again with measure_laps.gd), and then on both systems. Jolt gives the same result on the same computer; another
+## may differ a little: Linux and Windows end up to 2.3 cm apart, so each has a baseline of its own.
 
 const BASELINE := "res://tools/physics_baseline.json"
+const BASELINE_LINUX := "res://tools/physics_baseline_linux.json"
 const CARS: Array[int] = [0, 8, 11, 18]       ## Maserati GT3, Golf GTI, Hoonicorn, DAF
 const LOOKS := {"dry": 0, "wet": 4, "snow": 5}
 const STEPS := 60 * 15
@@ -20,6 +22,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var save := "save" in OS.get_cmdline_user_args()
+	var baseline := BASELINE_LINUX if OS.get_name() == "Linux" else BASELINE
 	GameSettings.load_all()
 	GameSettings.track = 0
 	GameSettings.race_length = 0
@@ -48,17 +51,17 @@ func _run() -> void:
 			var v: Vector3 = g.car.linear_velocity
 			now["%s %s" % [GameSettings.CARS[i].get_file().get_basename(), road]] = [p.x, p.y, p.z, v.length()]
 	if save:
-		var f := FileAccess.open(BASELINE, FileAccess.WRITE)
+		var f := FileAccess.open(baseline, FileAccess.WRITE)
 		f.store_string(JSON.stringify(now, "\t") + "\n")
 		f.close()
 		print("PHYSICS BASELINE SAVED, ", now.size(), " runs")
 		quit()
 		return
-	if not FileAccess.file_exists(BASELINE):
+	if not FileAccess.file_exists(baseline):
 		print("PHYSICS no baseline yet: run with -- save")
 		quit(1)
 		return
-	var before: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(BASELINE))
+	var before: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(baseline))
 	var moved := 0
 	for key: String in now:
 		var a: Array = now[key]
