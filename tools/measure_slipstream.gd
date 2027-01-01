@@ -1,5 +1,5 @@
 extends SceneTree
-## Ten computer drivers race, yours too, and it counts passes, hits between cars and time in a slipstream. Run it
+## Ten computer drivers race, yours too, and it counts passes (clean: nobody had just gone off or crashed), hits between cars and time in a slipstream. Run it
 ## with and without, on a circuit with long straights (3 = Monza), in the same car (0) or a class (1):
 ##   godot --headless --fixed-fps 60 --path . -s tools/measure_slipstream.gd -- track=3 opponents=0 seconds=200 strength=0.6 seed=1
 ## duel=1: instead, for a few cars, two of the same kind on the longest straight, one gap=30 m behind the other: how far
@@ -12,6 +12,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	AudioServer.lock()          # no mixing: run faster than real time, Godot 4.8's mixer now and then crashes
 	var o := {"track": 3, "opponents": 0, "seconds": 200, "strength": Slipstream.strength, "seed": 1, "car": 0, "level": 3, "duel": 0, "gap": 30}
 	for a in OS.get_cmdline_user_args():
 		var pair := a.split("=")
@@ -33,6 +34,7 @@ func _run() -> void:
 	Slipstream.strength = o.strength
 	if o.duel:
 		await _duels(g, o)
+		AudioServer.unlock()
 		quit()
 		return
 	seed(o.seed)
@@ -63,6 +65,10 @@ func _run() -> void:
 					kind = "side" if absf(off.z) < 3.6 else "rear"
 			count[kind] += 1)
 	var passes := 0
+	var clean := 0                   # of those, without trouble: neither car stuck, sliding off or hit hard shortly before
+	var trouble := PackedFloat32Array()      # when each car last had some
+	trouble.resize(g.rivals.field.size())
+	trouble.fill(-99.0)
 	var fast := 0
 	var towed := 0.0
 	var fastest := 0.0
@@ -78,6 +84,8 @@ func _run() -> void:
 		for i in f.size():
 			if f[i].car.driver == null:
 				continue
+			if f[i].car.driver.lost > 0.3 or f[i].car.shaken > 0.4 or f[i].car.road_share < 0.3:
+				trouble[i] = g.rivals.clock
 			towed += f[i].car.tow / 60.0 / f.size()
 			fastest = maxf(fastest, f[i].speed)
 			stuck += 1.0 / 60.0 if f[i].car.driver.lost > 1.0 else 0.0
@@ -87,6 +95,7 @@ func _run() -> void:
 					var pair := i * 100 + k
 					if behind.has(pair) and behind[pair] != (d > 0.0) and g.rivals.clock > 15.0:
 						passes += 1
+						clean += 1 if g.rivals.clock - maxf(trouble[i], trouble[k]) > 6.0 else 0
 						fast += 1 if minf(f[i].speed, f[k].speed) > 35.0 else 0
 					behind[pair] = d > 0.0
 	var order: Array[Racer] = g.rivals.order
@@ -95,8 +104,9 @@ func _run() -> void:
 			count.guards = count.get("guards", 0) + r.driver.guards
 			count.slips = count.get("slips", 0) + r.driver.slips
 	print("HITS seed=%d %s" % [o.seed, count])
-	print("SLIPSTREAM track=%d opponents=%d seed=%d strength=%.2f: %d passes (%d at speed), %d hits, %d hard, %.0f s stuck, %.1f s in the tow per car, top %.0f km/h, leader %.0f m, first to last %.0f m" % [
-			o.track, o.opponents, o.seed, o.strength, passes, fast, count.hits, count.hard, stuck, towed, fastest * 3.6, order[0].metres, order[0].metres - order[-1].metres])
+	print("SLIPSTREAM track=%d opponents=%d seed=%d strength=%.2f: %d passes (%d at speed, %d clean), %d hits, %d hard, %.0f s stuck, %.1f s in the tow per car, top %.0f km/h, leader %.0f m, first to last %.0f m" % [
+			o.track, o.opponents, o.seed, o.strength, passes, fast, clean, count.hits, count.hard, stuck, towed, fastest * 3.6, order[0].metres, order[0].metres - order[-1].metres])
+	AudioServer.unlock()
 	quit()
 
 
