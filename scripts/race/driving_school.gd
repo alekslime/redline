@@ -60,7 +60,7 @@ func _lesson() -> Array:
 				"Steer with %s and %s, in short taps." % [_key("steer_left", ""), _key("steer_right", "")])]
 		2: return ["READ THE LINE", "Green: full speed. Yellow: let go. Red: brake with %s." % _key("brake", "the left trigger")]
 		3: return ["SLOW IN, FAST OUT", "Brake while the car is still straight, then turn. Speed up again once you see the way out."]
-		4: return ["IF YOU GO OFF", "%s puts you back on the road. You lose a little time and nothing else." % _key("reset_track", "T on the keyboard")]
+		4: return ["IF YOU GO OFF", "%s puts you back on the road. You lose a little time and nothing else." % _key("reset_track", "The Back button")]
 	return ["ONE WHOLE LAP", "Now drive on until you cross the start line. No hurry."]
 
 
@@ -125,7 +125,7 @@ func _draw() -> void:
 			UiStyle.YELLOW if _done > 0.0 else UiStyle.WHITE)
 	var hint: String = lesson[1]
 	if _off > 3.0 and step != 4:
-		hint = "Stuck? %s puts you back on the road." % _key("reset_track", "T on the keyboard")
+		hint = "Stuck? %s puts you back on the road." % _key("reset_track", "The Back button")
 	draw_multiline_string(UiStyle.font(400), Vector2(x, 48.0), hint, HORIZONTAL_ALIGNMENT_LEFT, WIDTH - 2.0 * x, 13, 2, UiStyle.dim(0.92))
 	for i in LESSONS:                  # how far along it is
 		draw_rect(Rect2(WIDTH - x - (LESSONS - i) * 16.0, 19.0, 12.0, 3.0),
