@@ -17,6 +17,7 @@ var limits: TrackLimits                  ## penalties of the people driving, add
 @export var skills: Array[float] = [0.66, 0.8, 0.9, 0.99]
 @export var pace_to_skill := 2.1         ## measured: 10 % less skill makes a lap 5 % longer
 @export var spread := 0.03               ## how much slower the last opponent is than the first
+@export var mix := 3.0                   ## any other race: the same, so that faster drivers start behind slower ones too
 @export var form := 4.0                  ## championship: places a driver can be better or worse on the day
 @export var nerves: Array[float] = [0.2, 0.45, 0.75, 0.9]     ## how often they risk something
 
@@ -111,8 +112,9 @@ func line_up(count: int, level: int, you_at := -1) -> void:
 		r.name = NAMES[i]
 		r.driver = c.driver if c.driver else RacingDriver.new(c, circuit)
 		c.driver = r.driver
-		# Over a season everybody has good and bad days, or the first driver would win every race
-		var rank := clampf(i + randf_range(-form, form), 0.0, count - 1) if GameSettings.mode == GameSettings.Mode.CHAMPIONSHIP else float(i)
+		# Everybody has good and bad days, or the first driver would win every race, and nobody had a reason to pass
+		var luck := form if GameSettings.mode == GameSettings.Mode.CHAMPIONSHIP else mix
+		var rank := clampf(i + randf_range(-luck, luck), 0.0, count - 1)
 		r.driver.skill = minf((skills[level] - spread * rank / maxf(count - 1, 1)) * _hold_back(c.spec), 1.0)
 		var style: Array = STYLES[NAMES[i]]
 		r.driver.nerve = clampf(nerves[level] + style[0] + randf_range(-0.05, 0.05), 0.0, 1.0)
