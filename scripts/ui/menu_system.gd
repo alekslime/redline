@@ -465,9 +465,10 @@ func _show_page(i: int, enter: bool) -> void:
 	_settings.show_page(i, enter)
 
 
-## Closes any menu and unpauses.
-func start_game() -> void:
-	var first := screen != View.NONE and screen != View.PAUSE and screen != View.RESULTS
+## Closes any menu and unpauses. From the screens a race is set up on, it also asks for its start; not with
+## `may_start` false, on the way back to the main menu.
+func start_game(may_start := true) -> void:
+	var first := may_start and screen != View.NONE and screen != View.PAUSE and screen != View.RESULTS
 	_close()
 	_cover.modulate.a = 1.0
 	fade_cover()

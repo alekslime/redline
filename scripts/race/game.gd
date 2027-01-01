@@ -930,7 +930,7 @@ func _back_to_main() -> void:
 		_round += 1
 		menu.world_runs = false
 		net.quit_race()
-	menu.start_game()     # closes the pause screen and lets time run
+	menu.start_game(false)     # closes the pause screen or the end of the school, and lets time run
 	menu.show_cover()
 	if race:
 		race.stop()
