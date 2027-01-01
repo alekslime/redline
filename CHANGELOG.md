@@ -1,5 +1,17 @@
 # Changelog
 
+## 2027-01-01, step 61: opponents that really pass, the school to its end, Linux
+- **Opponents pass about twice as often in equal cars, without more crashes.** Ten cars, 90 seconds, averages of several races: at Monza in equal cars 5.3 clean passes instead of 2.7; at Silverstone in a mixed class 13 instead of 10, with 0.5 hard hits instead of 3.4 and nobody stuck.
+  - They lifted in the slipstream: a rule for not running into the car ahead took it for one that may stop at any moment, even on an open straight. Now, where neither has a corner to brake for, only the difference in speed counts.
+  - A car beside another on the inside of a corner gets the corner; the other gives way. That goes for you too.
+  - Beside the car they pass they brake later, but no longer carry that speed into the bend.
+  - Outside the career the grid was always sorted from fast to slow, so nobody had a reason to pass. Now everybody has good and bad days (`mix` in `rivals.gd`).
+- **Slipstream for the Maserati GT3**: nearly all of its air resistance is in `air_damping`, which the slipstream left alone. It now gains about as much as the other cars. Driving alone is unchanged.
+- **Fixed: "A first race" at the end of the driving school started a race in secret**, and the one you started then had every opponent on the grid twice.
+- Driving school with a gamepad: the hint names the Back button instead of a key on the keyboard.
+- **Linux**: tried with a ghost, ten cars, split screen, the racing line in dry, rain and snow, and two games online on one computer. `tools/check.sh` has a baseline of its own there.
+- New: `tools/check_school.gd`. `tools/measure_slipstream.gd` counts clean passes.
+
 ## 2026-12-31, step 60: opponents that fight back, help for new players (in progress, see ROADMAP.md)
 - **Opponents** cover the inside when you come close, brake too late now and then with a car on their bumper, and each has a character of their own (`STYLES` in `rivals.gd`). They leave room to brake and give way where there is none for two: far fewer hits between cars.
 - **Racing line**: dashes on the road, green for full speed, yellow for lift, red for brake, for every car, circuit and weather. Settings > Driving: off, corners only or always.

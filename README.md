@@ -190,7 +190,9 @@ The tools in `tools/` make what the game loads from the downloaded models and fr
 | `measure_laps.gd`, `measure_all.py` | lets the computer drive every car in the dry, wet and snow, for the medal times. `python tools/measure_all.py --godot <godot> --write` does every car, circuit and weather on all cores at once (about half an hour) and writes the times into the game |
 | `measure_brakes.gd` | how hard each car really stops when the computer brakes, dry and wet; with `-- write` it sets `driver_brake` in the car's file where the car stops shorter than its numbers say. Run it for a new car |
 | `off_road.gd` | where the computer drivers leave the road, car by car (`track= look= cars= laps=`) |
-| `check.sh` (with `check_scripts.gd`, `physics_check.gd`) | run before a commit: every script compiles, and driving is the same as in `physics_baseline.json`. `-- save` writes a new baseline after a deliberate change to the driving |
+| `check.sh` (with `check_scripts.gd`, `physics_check.gd`) | run before a commit: every script compiles, and driving is the same as in `physics_baseline.json` (on Linux `physics_baseline_linux.json`, as the two systems end up to 2.3 cm apart). `-- save` writes a new baseline after a deliberate change to the driving; do it on both |
+| `check_school.gd` | plays through the driving school with the computer at the wheel, and checks every way out of it (`-- welcome way=race`, `on`, `esc`, `leave`, `again` or `pad`) |
+| `measure_slipstream.gd` | ten computer drivers race: how often they pass, how many passes are clean, hits and cars stuck; `duel=1` lets two cars race down the longest straight |
 | `grid_time.gd`, `profile_shadows.gd` | how long the grid takes to load; what each shadow setting costs |
 | `make_pictures.gd` | the car pictures in the garage |
 | `cinematic.gd` | the pictures above: computer drivers race and a camera follows, pans or waits at the trackside. Each shot is a line at the top of the file. Needs a window: `godot --path . --resolution 1920x1080 -s tools/cinematic.gd -- track=0 out=<folder>`; add `scale=200` for sharper pictures and `shots=<name>,<name>` for some of them |

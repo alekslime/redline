@@ -1,11 +1,11 @@
 # Roadmap
 
-## In progress (2026-12-31): written, not finished
-- [ ] Opponents pass too rarely in equal cars: 2 to 3 passes in 50 seconds with ten cars at Monza, 15 at Silverstone in a mixed class. Tune `racing_driver.gd` (`guard`, `LATE_BRAKING`, `_sits_in_tow`) and measure with `tools/measure_slipstream.gd`; hits should stay low
-- [ ] Driving school: tried up to the last lesson with the computer driving. Not yet: the end screen and its "A first race", leaving halfway, a gamepad, a person driving
-- [ ] Racing line: see it in yellow and red, at night, in rain and snow, on Spa's hills; it is not made for player two
+## In progress (2027-01-01): written, not finished
+- [ ] Opponents pass twice as often in equal cars now (5 clean passes in 90 seconds at Monza), measured with the computer driving all ten: race against them yourself. Not measured in rain and snow
+- [ ] Driving school: every way through it is checked by `tools/check_school.gd`, with the computer driving and a made-up gamepad. Not yet: a person driving, a real gamepad
+- [ ] Racing line: seen in red in the dry, in rain at night and in snow. From behind, the car hides most of it while it is on the line. Not yet: yellow, Spa's hills; it is not made for player two
 - [ ] Look at the new menu camera shot, and change the circuit with a gamepad plugged in (the `rumble.gd` fix)
-- [ ] Not tried since the new motion blur and slipstream: online races, split screen, the ghost car, Linux
+- [ ] Linux: all of it runs; frame rates not measured yet (the computer was busy). Online only between two games on one computer, not over a real network
 
 ## Next (agreed with the user on 2026-12-29; each part starts when the user says so)
 - [ ] **Online leaderboard: set up its server** (needs an account at Cloudflare; the steps are in `server/leaderboard/README.md`). The game's side is done
