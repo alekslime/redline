@@ -20,7 +20,9 @@ const DEFEND_BY := 2.4        ## metres it moves to the inside then
 const DEFEND_AHEAD := 4.5     ## seconds before the corner it makes up its mind
 const PRESSED := 7.0          ## seconds with a car on its bumper until it is as likely to slip as it gets
 const SLIP_CHANCE := 0.5      ## at every corner then, for a driver without any calm
-const LATE_BRAKING := 0.07    ## how much faster into a corner beside the car it is passing, with all the nerve there is
+const LATE_BRAKING := 0.1     ## how much faster towards a corner beside the car it is passing, with all the nerve there is
+const CLOSING := 0.5          ## share of its brakes it counts on to lose what it is faster than a car ahead on a straight
+const GIVE_WAY := 3.0         ## metres: a car on the inside that is no further back than this gets the corner
 const WET_BRAKING := 0.85     ## on a wet road the cars stop shorter than their cornering grip says (measured); planned with this share
 
 var skill := 1.0              ## 1 = uses all the grip there is; 0.9 = brakes earlier and corners slower
@@ -34,6 +36,7 @@ var brake := 0.0
 var steer := 0.0
 var index := 0                ## the point of the racing line it is at
 var offset := 0.0             ## metres it drives beside the line, right is positive
+var open := false             ## fast, and no corner to brake for soon; whoever is behind can count on it
 var lost := 0.0               ## seconds it has got nowhere; rivals.gd puts it back on the road
 
 var me: Racer
@@ -120,7 +123,9 @@ func drive(delta: float) -> void:
 	if me:
 		_maybe_slip(want < v - 1.0, delta)
 		if _attacks:
-			want *= 1.0 + LATE_BRAKING * nerve
+			# Later on the brakes, but no faster through the corner itself: there is no grip left for that
+			var bend := absf(_bends[(index + int(v * 0.6 / Circuit.LINE_STEP)) % _bends.size()])
+			want *= 1.0 + LATE_BRAKING * nerve * (1.0 - smoothstep(0.002, 0.007, bend))
 		if _slip > 0.0:
 			want *= 1.1                    # brakes too late, and runs wide (_watch_traffic)
 	want = minf(want, _limit)
@@ -150,6 +155,8 @@ func _watch_traffic(v: float, delta: float) -> void:
 	_attacks = false
 	var in_way_far := clampf(14.0 + v * 0.9, 15.0, 75.0)
 	var in_way_gap := in_way_far
+	open = v > TOW_SPEED and _speed_at(v * TOW_LOOK) > v + 1.0
+	var turning := absf(_bends[index]) > 0.004 or _speed_at(v) < v            # in one, or about to be
 	for r in field:
 		if r == me or absi(wrapi(r.index - index, -_line.size() / 2, _line.size() / 2)) > FAR_POINTS:
 			continue
@@ -157,6 +164,8 @@ func _watch_traffic(v: float, delta: float) -> void:
 		if gap > -2.0 and gap < 16.0 and r.speed > 20.0 and absf(r.beside - me.beside) > _side_gap(r) - 0.6 \
 				and absf(r.beside - me.beside) < 6.0:
 			_attacks = true
+		if turning and v > 12.0 and gap < 0.5 and gap > -GIVE_WAY and (r.beside - me.beside) * _inside > 1.0:
+			_limit = minf(_limit, maxf(r.speed - 1.5, 8.0))      # it has the inside, beside this car: the corner is its own
 		if absf(gap) < _length_with(r):
 			var wide := beside_gap + _side_gap(r) - SIDE_GAP
 			if r.beside > me.beside:
@@ -174,7 +183,12 @@ func _watch_traffic(v: float, delta: float) -> void:
 		if gap > _length_with(r) - 1.0 and gap < in_way_far and r.speed < v and absf(r.beside - me.beside) < _side_gap(r) - 0.4:
 			# Never faster than it can still brake for, whatever it is up to
 			var left := maxf(gap - _length_with(r) - 0.8, 0.0)
-			_limit = minf(_limit, maxf(sqrt(r.speed * r.speed + 2.0 * _brakes * left), 3.0))
+			var most := sqrt(r.speed * r.speed + 2.0 * _brakes * left)
+			# That is for a car that may brake as hard as it can, as before a corner. On an open straight it drives on, and
+			# only the difference has to go: at 200 km/h the rule above left 3 km/h for using its slipstream
+			if open and (r.driver == null or r.driver.open):       # another kind of car may have to brake much sooner
+				most = maxf(most, r.speed + sqrt(2.0 * _brakes * CLOSING * left))
+			_limit = minf(_limit, maxf(most, 3.0))
 	_rush = maxf(_rush - delta, 0.0)
 	# Somebody close ahead or alongside is a reason to try something
 	if in_way and in_way_gap < 22.0 or free.y - free.x < 9.0:
